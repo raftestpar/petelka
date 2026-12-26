@@ -32,6 +32,8 @@ jobs:
           disable-animations: false
           script: bash sklepy/test/android.sh
       - if: always()
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && cat wynik/*.txt
+      - if: always()
         uses: actions/upload-artifact@v4
         with: { name: android, path: wynik }
   ios:
@@ -45,6 +47,8 @@ jobs:
       - run: xcodebuild -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Release -sdk iphoneos -derivedDataPath sklepy/ios/build -quiet CODE_SIGNING_ALLOWED=NO build
       - run: bash sklepy/test/ios.sh "iPhone 17 Pro Max" iphone
       - run: bash sklepy/test/ios.sh "iPad Pro 13" ipad
+      - if: always()
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && cat wynik/*.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: ios, path: wynik }
