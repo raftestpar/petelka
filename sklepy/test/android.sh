@@ -7,6 +7,8 @@ adb install -r sklepy/android/app/build/outputs/apk/debug/app-debug.apk
 # Świeży emulator jeszcze pracuje w tle, a to zafałszowałoby czasy
 sleep 30; adb shell uptime | tee wynik/czasy.txt
 adb shell am start -W -n $P/.MainActivity | tee -a wynik/czasy.txt; sleep 20; Z 1-start
+node sklepy/test/start.mjs pelna "(() => { const s = JSON.parse(localStorage['mythjong-1']); s.set.fx = false; s.set.calm = true; window.goBack = null; localStorage.setItem('mythjong-1', JSON.stringify(s)); Storage.prototype.setItem = () => {}; })()"; sleep 3
+node sklepy/test/start.mjs spokojna
 adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r')
 node sklepy/test/klik.mjs || touch wynik/BLAD
 adb shell input keyevent BACK; sleep 3; Z 5-wstecz
