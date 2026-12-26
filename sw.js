@@ -1,10 +1,10 @@
 // Trzyma całą grę w telefonie, więc działa bez internetu. Numer wersji wpisuje build.js.
-const WERSJA = 'mythjong-207a001078', PLIKI = ['./', 'manifest.webmanifest', 'ikona-192.png', 'ikona-512.png', 'ikona-pelna-512.png'];
+const WERSJA = 'mythjong-998209dc3b', PLIKI = ['./', 'manifest.webmanifest', 'ikona-192.png', 'ikona-512.png', 'ikona-pelna-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(WERSJA).then(c => c.addAll(PLIKI.map(p => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const stare = (await caches.keys()).filter(n => /^(petelka|mythjong)-/.test(n) && n !== WERSJA);
   await Promise.all(stare.map(n => caches.delete(n))); await self.clients.claim();
-  // Gra otwarta w starej wersji odświeża się sama. Postęp jest już zapisany.
+  // Otwarta gra odświeża się sama (dodatek.html), a wersje sprzed tej zmiany trzeba odświeżyć stąd. Postęp jest już zapisany.
   if (stare.length) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
 })()));
 self.addEventListener('fetch', e => {
