@@ -93,10 +93,17 @@ final class Gra: UIViewController, WKURLSchemeHandler, WKScriptMessageHandler, W
   func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.load(URLRequest(url: Self.adres)) }
 
   #if DEBUG
-  // Test w symulatorze podaje tu polecenia, bo nie umie dotykać ekranu
+  // Test w symulatorze podaje tu polecenia, bo nie umie dotykać ekranu. Wynik i obraz gry trafiają do dokumentów aplikacji.
   func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
-    if let js = ProcessInfo.processInfo.environment["TEST_JS"] {
-      DispatchQueue.main.asyncAfter(deadline: .now() + 3) { w.evaluateJavaScript(js) { o, e in UserDefaults.standard.set("\(String(describing: o)) \(String(describing: e))", forKey: "test") } }
+    guard let js = ProcessInfo.processInfo.environment["TEST_JS"] else { return }
+    let katalog = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
+      w.evaluateJavaScript(js) { o, e in
+        try? "\(o ?? "brak"), błąd: \(e.map { "\($0)" } ?? "nie")".write(to: katalog.appendingPathComponent("test.txt"), atomically: true, encoding: .utf8)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
+          w.takeSnapshot(with: nil) { i, _ in try? i?.pngData()?.write(to: katalog.appendingPathComponent("test.png")) }
+        }
+      }
     }
   }
   #endif

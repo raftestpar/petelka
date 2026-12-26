@@ -1,17 +1,21 @@
-# Uruchamia grę w symulatorze iPhone'a albo iPada i robi zrzuty: ios.sh "iPhone 17 Pro Max" iphone
+# Uruchamia grę w symulatorze iPhone'a albo iPada i zapisuje obraz z samej gry: ios.sh "iPhone 17 Pro Max" iphone
 PS4="+ \t "; set -ex
-mkdir -p wynik; U=$(xcrun simctl list devices available -j | python3 -c "
+NAZWA=$2; mkdir -p wynik; U=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=[x for k,v in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in k for x in v if x['name'].startswith(sys.argv[1])]
 print(d[-1]['udid'])" "$1")
-xcrun simctl boot $U; xcrun simctl bootstatus $U -b
+xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
 xcrun simctl install $U sklepy/ios/build/Build/Products/Debug-iphonesimulator/Mythjong.app
-for j in en pl; do
-  xcrun simctl launch --terminate-running-process $U pl.mythjong.game -AppleLanguages "($j)" -AppleLocale $j; sleep 20
-  xcrun simctl io $U screenshot wynik/$2-$j.png
-done
-# Pierwsza plansza, potem ustawienia po ponownym uruchomieniu
-K() { SIMCTL_CHILD_TEST_JS="$1" xcrun simctl launch --terminate-running-process $U pl.mythjong.game; sleep 18; xcrun simctl io $U screenshot wynik/$2.png; }
-K "document.getElementById('tgraj').click(); document.querySelectorAll('#cells [data-i]').length" $2-plansza
-K "document.getElementById('tust').click(); [typeof Most.kopiuj, !!localStorage['mythjong-1'], !!document.getElementById('prywatnosc')].join()" $2-ustawienia
-xcrun simctl spawn $U defaults read pl.mythjong.game | head -c 3000 > wynik/$2-zapis.txt || true
+D=$(xcrun simctl get_app_container $U pl.mythjong.game data)
+K() {
+  rm -f "$D"/Documents/test.*
+  SIMCTL_CHILD_TEST_JS="$3" xcrun simctl launch --terminate-running-process $U pl.mythjong.game -AppleLanguages "($2)" -AppleLocale $2
+  for i in $(seq 40); do [ -s "$D/Documents/test.png" ] && break; sleep 2; done
+  sleep 1; cp "$D/Documents/test.png" wynik/$1.png; echo "WYNIK $1: $(cat "$D/Documents/test.txt")"
+}
+STAN="[navigator.language, document.documentElement.lang, innerWidth + 'x' + innerHeight, 'gora ' + getComputedStyle(document.querySelector('.screen')).paddingTop, typeof Most.kopiuj, 'zapis ' + !!localStorage['mythjong-1']].join()"
+K $NAZWA-1-en en "$STAN"
+K $NAZWA-2-pl pl "$STAN"
+K $NAZWA-3-plansza pl "document.getElementById('tgraj').click(); 'kostki ' + document.querySelectorAll('#cells [data-i]').length"
+K $NAZWA-4-ustawienia pl "document.getElementById('tust').click(); 'prywatnosc ' + !!document.getElementById('prywatnosc')"
+xcrun simctl spawn $U defaults read pl.mythjong.game | head -c 400
