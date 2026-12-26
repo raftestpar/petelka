@@ -109,7 +109,24 @@ claude-share{--claude-color:#e8257f;--claude-height:48px}
 #play.wide header{position:absolute;left:calc(5px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));width:var(--side);padding:2px 6px 0 2px;justify-content:center;gap:8px}
 #play.wide nav{position:absolute;right:0;top:0;bottom:0;width:calc(112px + env(safe-area-inset-right));padding:8px env(safe-area-inset-right) 8px 0;flex-flow:column nowrap;gap:clamp(4px,2.4vh,22px);box-shadow:-2px 0 0 var(--rim)}#play.wide nav button{flex:0 0 auto}
 @media (max-height:480px){#play.wide nav .kolo{width:44px;height:44px}#play.wide nav button{gap:3px}}
+#lekcja{display:none;width:100%;min-height:112px;padding:12px 16px;align-items:center;justify-content:center;gap:16px;background:var(--felt);box-shadow:0 -2px 0 var(--rim),0 -6px 14px #0004}#lekcja p{margin:0;flex:1;max-width:460px;font-size:1.1875rem;line-height:1.3;font-weight:700;text-wrap:balance}#lekcja button{flex:none;min-height:48px;padding:0 14px;border-radius:14px;box-shadow:inset 0 0 0 2px var(--rim)}
+#play.kurs #lekcja{display:flex}#play.kurs:not(.wide) nav{display:none}#play.kurs.wide nav{visibility:hidden}#play.wide #lekcja{position:absolute;left:16px;bottom:16px;width:calc(var(--side) - 24px);max-width:520px;flex-direction:column;align-items:flex-start;gap:10px;border-radius:20px;box-shadow:0 0 0 2px var(--rim)}
+#play.podpisy:not(.wide) nav button:not(.put){flex-direction:column;gap:3px}#play.podpisy:not(.wide) nav button:not(.put)>span{position:static;width:auto;height:auto;clip-path:none;font-size:.8125rem}
+.mruga .kolo{animation:mruga .5s ease-in-out infinite alternate}@keyframes mruga{to{box-shadow:0 0 0 5px var(--gold),0 0 22px 8px #ffd23faa;transform:scale(1.08)}}
+.ukryte{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#tytul{position:fixed;inset:0;overflow:hidden;background:#1c0b3a}#tcv{position:absolute;inset:0;touch-action:manipulation}
+#tgora{position:absolute;left:0;right:0;top:env(safe-area-inset-top);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}#tgora button{pointer-events:auto}#tgora .kolo{width:44px;height:44px;margin:3px}#tgora .kolo svg{width:24px;height:24px}
+#tportfel{display:flex;gap:14px;align-items:center;min-height:44px;padding:0 14px;border-radius:22px;background:#2b0f3ad0;box-shadow:0 0 0 1.5px var(--rim);font-weight:700}
+#tdol{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom));margin:auto;width:min(440px,calc(100% - 32px));display:flex;flex-direction:column;gap:16px}
+#tgraj{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:78px;border-radius:26px;background:linear-gradient(#ff6fb8,#e8257f 60%,#c41668);box-shadow:inset 0 3px 0 #ffffff70,0 0 0 3.5px var(--gold),0 7px 0 3px #8a1560,0 14px 30px #0008}#tgraj b{font-weight:400;font-size:1.875rem;line-height:1.05;text-shadow:0 2.500px 0 #8a1560}#tgraj span{font:700 1rem/1.2 "Baloo 2",sans-serif}#tgraj:active{transform:translateY(4px);box-shadow:inset 0 3px 0 #ffffff70,0 0 0 3.5px var(--gold),0 3px 0 3px #8a1560}
+#tskroty{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}#tskroty button{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 6px;border-radius:18px;background:var(--felt);box-shadow:0 0 0 2px #a04ac0,0 4px 0 2px #1c0b3a80;font-weight:700;font-size:1rem;line-height:1.2}#tskroty button:active{transform:translateY(2px)}
+#tbonus.jest{box-shadow:0 0 0 3px var(--gold),0 4px 0 2px #1c0b3a80}#tbonus.jest::after{content:"";position:absolute;right:-5px;top:-5px;width:16px;height:16px;border-radius:50%;background:#ff3d5e;box-shadow:0 0 0 2.5px #fff}
+#dary{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0}#dary div{display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:4px;min-height:88px;padding:6px 2px;border-radius:14px;background:#ffffff14;line-height:1.1;text-align:center}#dary div:last-child{grid-column:span 2}#dary span{font-size:.8125rem;opacity:.85}#dary b{display:flex;gap:4px;justify-content:center}#dary b .coin{width:34px;height:34px;margin:0}#dary b .kolo{width:32px;height:32px}#dary b .kolo svg{width:19px;height:19px}#dary div:nth-child(6) b .kolo{width:27px;height:27px}#dary em{font-style:normal;font-weight:700}#dary .teraz{background:#e8257f;box-shadow:0 0 0 2.5px var(--gold)}#dary .teraz span{opacity:1;font-weight:700}#dary .byl{opacity:.45}#dbonus{text-align:center}
+#dom{display:flex;align-items:center;gap:7px;min-height:44px;font-weight:700}#dom svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.200;stroke-linecap:round;stroke-linejoin:round}
+.lada{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between}.lada span{flex:1 1 190px}
 #full2{min-height:40px;padding:0 14px;border-radius:12px;font-weight:700;box-shadow:0 0 0 1.5px currentColor}
+@media (orientation:landscape) and (min-width:560px){#tdol{left:4%;right:auto;margin:0;width:min(400px,36%);bottom:118px}}@media (orientation:landscape) and (max-height:480px){#tdol{gap:10px;bottom:10px}#tgraj{min-height:60px}#tgraj b{font-size:1.5rem}#tskroty button{padding:4px 2px 3px;font-size:.875rem}#tskroty canvas{width:32px!important;height:32px!important}}
+@media (max-height:640px) and (orientation:portrait){#tdol{gap:13px;bottom:12px}#tgraj{min-height:66px}}
 @media (orientation:landscape) and (min-width:800px){
 #home{padding:env(safe-area-inset-top) env(safe-area-inset-right) 12px calc(112px + env(safe-area-inset-left))}#top{max-width:none;padding:0 24px}
 #tabs{top:0;right:auto;width:calc(112px + env(safe-area-inset-left));flex-direction:column;border:0;border-right:2px solid var(--rim);padding:0 0 0 env(safe-area-inset-left)}#tabs button{max-width:none;min-height:0}#tabs button[aria-current=page]{box-shadow:inset 5px 0 0 var(--nitka)}
@@ -138,21 +155,26 @@ claude-share{--claude-color:#e8257f;--claude-height:48px}
     <button id="undo"><i class="kolo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 12h-4"/></svg></i><span>Cofnij</span><b class="ile"></b></button>
     <button id="full" class="fs" hidden><i class="kolo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></i><span>Cały ekran</span></button>
   </nav>
+  <div id="lekcja"><p id="lekt" aria-live="polite"></p><button id="lekno">Pomiń</button></div>
 </main>
+<main id="tytul" hidden><canvas id="tcv" aria-hidden="true"></canvas><h1 class="ukryte">Mythjong</h1>
+  <div id="tgora"><button id="tust" aria-label="Ustawienia"><i class="kolo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg></i></button><button id="tportfel" aria-label="Skarbiec"></button></div>
+  <div id="tdol"><button id="tgraj" class="main"><b>Graj</b><span></span></button><div id="tskroty"><button id="tmapa"><canvas class="ico" data-m="40" data-s="46" style="width:46px;height:46px"></canvas>Mapa</button><button id="tdzis"><canvas class="ico" data-m="41" data-s="46" style="width:46px;height:46px"></canvas>Dziś</button><button id="tbonus"><canvas class="ico" data-m="42" data-s="46" style="width:46px;height:46px"></canvas>Prezent</button><button id="tsklep"><canvas class="ico" data-m="43" data-s="46" style="width:46px;height:46px"></canvas>Sklep</button></div></div></main>
 <div id="home" class="screen" hidden>
-  <div id="top"><span id="level"></span><button id="full2" class="fs" hidden>Cały ekran</button><button id="coins" aria-label="Skarbiec"></button></div>
+  <div id="top"><button id="dom" aria-label="Strona tytułowa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.500L12 4l9 7.500M5.500 9.500V20h13V9.500M10 20v-6h4v6"/></svg><span id="level"></span></button><button id="full2" class="fs" hidden>Cały ekran</button><button id="coins" aria-label="Skarbiec"></button></div>
   <main id="swiat">
     <div id="qtext"><button id="qprev" aria-label="Poprzednie okrążenie">‹</button><div><h1 id="qtitle"></h1><span id="qsub" aria-live="polite"></span></div><button id="qnext" aria-label="Następne okrążenie">›</button></div>
     <div id="globus"><canvas id="gcv" aria-hidden="true"></canvas><div id="piny"></div></div>
     <div id="karta"><div id="ktwarz" aria-hidden="true"></div><div><h2 id="kname"></h2><span id="kmiejsce"></span><div id="kroki" aria-hidden="true"></div></div><div id="kguziki"><button id="next" class="main"></button><button id="hist" class="alt">Opowieść</button></div></div>
   </main>
   <main id="panel" hidden></main>
-  <nav id="tabs" aria-label="Główne"><button data-tab="swiat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>Świat</button><button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2.500v4M16 2.500v4M9 15l2 2 4-4"/></svg>Dziś</button><button data-tab="modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Tryby</button><button data-tab="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.300-2.700-.8-1.500.2-3.300 2-3.300H18a3 3 0 0 0 3-3c0-5-4-9-9-9zM7.500 12h.01M10 7.500h.01M15 7.500h.01"/></svg>Wygląd</button><button data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM3.500 21a8.500 8.500 0 0 1 17 0"/></svg>Ja</button></nav>
+  <nav id="tabs" aria-label="Główne"><button data-tab="swiat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>Świat</button><button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2.500v4M16 2.500v4M9 15l2 2 4-4"/></svg>Dziś</button><button data-tab="modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Tryby</button><button data-tab="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1.500 13h-17zM8.500 10.500V7a3.500 3.500 0 0 1 7 0v3.500"/></svg>Sklep</button><button data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM3.500 21a8.500 8.500 0 0 1 17 0"/></svg>Ja</button></nav>
 </div>
 <div id="bonus" hidden><canvas id="bcv" aria-label="Tajemna plansza"></canvas><div id="bbar"><b id="btime"></b><span class="bar"><i id="bfill"></i></span><b id="bleft"></b><button id="bquit" aria-label="Zakończ">✕</button></div><div id="bintro" role="status"></div><div id="bend" role="dialog" aria-labelledby="bendt" hidden><h2 id="bendt"></h2><p id="bendp"></p><button class="main" id="bback">Wróć na swoją planszę</button></div></div>
 <canvas id="deszcz" popover="manual" aria-hidden="true"></canvas>
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="dboss" aria-labelledby="bossh"><canvas id="bosscv" aria-hidden="true"></canvas><div><h2 id="bossh"></h2><span id="bossgdzie"></span><p id="bossp"></p><p id="bosst" class="note"></p><button class="main" id="bossgo"></button><button class="row" id="bossno" style="border:0;justify-content:center">Wróć na globus</button></div></dialog>
+<dialog id="dbonus" aria-labelledby="bonush"><h2 id="bonush">Codzienny prezent</h2><p id="bonusp"></p><div id="dary"></div><p class="note">Dni nie muszą iść po kolei. Kolejny prezent zawsze czeka.</p><button class="main" id="bonusok"></button></dialog>
 <dialog id="dmenu" aria-labelledby="mh"><h2 id="mh">Menu</h2>
   <button class="row" id="mhome">Wyjdź, plansza poczeka</button><button class="row" id="mrestart">Zacznij planszę od nowa</button><button class="row" id="mrules">Jak grać</button><button class="row" id="mset">Ustawienia</button><claude-share></claude-share>
   <button class="main" id="mclose">Graj dalej</button></dialog>
@@ -322,6 +344,7 @@ const Engine = (() => {
   // Rozdanie układamy od końca, więc zawsze istnieje droga do pustej planszy.
   const infos = new WeakMap();
   const slotInfo = l => {
+    if (l.deal) return { t: l.deal, lock: new Set(), gold: new Set(), hid: new Set(), ice: new Map(), way: l.way }; // samouczek ma ułożone rozdanie
     const r = rng(l.seed), all = l.slots.map((_, i) => i), n = all.length / 2, Q = queue(l, all, r, l.hold || 1), t = l.slots.map(() => -1), two = Array.from({ length: n }, () => []), end = [];
     Q.forEach(([i, p], k) => { two[p].push(i); end[p] = k; });
     const faces = shuffled(Array.from({ length: n }, (_, k) => l.motifs[k % l.motifs.length]), r); two.forEach((q, p) => { for (const i of q) t[i] = faces[p]; });
@@ -521,7 +544,7 @@ const BIG = [
 ];
 // top: ile pięter najwyżej, size: do ilu kostek przyciąć szczyt
 const makeBig = (n, top = 5, size = 999) => {
-  const s = [], rows = BIG[n][1].split('/'), at = new Set(), id = (x, y, z) => x * 2 + ',' + y * 2 + ',' + z;
+  const s = [], rows = (BIG[n] ? BIG[n][1] : n).split('/'), at = new Set(), id = (x, y, z) => x * 2 + ',' + y * 2 + ',' + z;
   const add = (x, y, z) => { s.push([x, y, z]); at.add(id(x, y, z)); };
   rows.forEach((row, y) => [...row].forEach((c, x) => { for (let z = 0; z < Math.min(+c || 0, top); z++) add(x, y, z); }));
   for (let z = 1; z < top; z++) for (const [x, y, b] of s.slice()) if (b === z - 1) {
@@ -540,13 +563,14 @@ const makeBig = (n, top = 5, size = 999) => {
 };
 if (typeof module !== 'undefined') module.exports = { BIG, makeBig };
 
-// Układy i trudność 240 plansz: [układ, piętra, ziarno, obrazki, ile kostek może czekać, specjalne kostki]. Obrazki podmienia boards.js.
+// Układy i trudność 240 plansz: [układ albo jego mapa, piętra, ziarno, obrazki, ile kostek może czekać, specjalne kostki]. Obrazki podmienia boards.js.
 const LEVELS = [
-  [10,4,10,[0,10,4,5,9,7,11,8,2,1,6,3,30],1,{}],
-  [4,2,111,[7,1,4,9,3,11,2,10,5,0,8,6,31,33,12],1,{}],
-  [13,3,201,[2,5,11,3,10,6,9,1,0,4,7,8,23,16,31,20],1,{}],
-  [14,2,305,[8,11,10,4,9,7,1,3,2,5,0,6,32,13,24,18],1,{}],
-  [33,3,400,[6,0,8,5,4,10,2,7,11,1,9,3,33,17,31,25],1,{}],
+  // Pierwsza legenda ma własne, małe układy: 12, 16, 20 i 22 pary, a u smoka 25
+  ['1111/1111/1111/1111',2,10,[0,10,4,5,9,7],1,{"hid":0}],
+  ['.111./11111/11111/11111/.111.',2,111,[7,1,4,9,3,11,2,10,5],1,{"hid":0}],
+  ['.1111./111111/11..11/11..11/111111/.1111.',2,201,[2,5,11,3,10,6,9,1,0,4,7,8],1,{}],
+  ['.1111./111111/.2222./.2222./111111/.1111.',3,305,[8,11,10,4,9,7,1,3,2,5,0,6,32],1,{}],
+  ['11111/11111/11111/11111/11111',3,400,[6,0,8,5,4,10,2,7,11,1,9,3,33,17],1,{}],
   [27,3,504,[11,7,4,5,6,1,10,0,8,3,9,2,26,14,25,24,33],1,{}],
   [2,2,600,[5,10,3,8,9,4,0,11,1,2,6,7,20,25,22,21,27,16],1,{}],
   [21,2,704,[9,2,5,4,10,3,6,1,8,11,7,0,16,26,33,22,24,23,30,12,21,31],1,{}],
@@ -832,6 +856,16 @@ const MODES = { p: 'Mahjong', i: 'Lód', w: 'Wiatr', n: 'Noc', k: 'Klasyczny', t
 // Żywe plansze: zwykły mahjong, w którym coś się dzieje samo
 const LIVE = { i: { ice: .2 }, w: { wind: 7 }, n: { night: 1 } }, SHAPED = 'pkt' + 'iwn';
 const DIFFS = ['Łatwa', 'Średnia', 'Trudna', 'Mistrz'];
+// Samouczek: [x, y, piętro, obrazek, podpowiedź], w kolejności zdejmowania. Trzy obrazki, więc nie da się tu przegrać.
+const KURS = [
+  [0, 0, 0, 11, 'Dotknij jabłka. Wskoczy do okienka na górze.'],
+  [3, 0, 0, 11, 'Teraz drugie jabłko. Dwie takie same kostki znikają.'],
+  [0, 1, 0, 33, 'Możesz brać tylko jasne kostki. Ciemne mają sąsiadów z obu boków. Weź babeczkę z brzegu.'],
+  [3, 1, 0, 33, 'Weź drugą babeczkę, a sowy obok będą wolne.'],
+  [1.5, 2, 1, 33, 'Ta kostka leży na innej. Zdejmij ją, a odsłonisz to, co jest pod spodem.'],
+  [2, 0, 0, 33, 'Babeczka czeka w okienku. Dołóż jej parę.'],
+  [1, 1, 0, 20], [2, 1, 0, 20], [.5, 2, 0, 11], [2.5, 2, 0, 11], [1.5, 2, 0, 20], [1, 0, 0, 20]
+];
 const Boards = (() => {
   const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const GRIDS = [[4, 5], [5, 6], [6, 6], [6, 7]], MEM = [[4, 4], [4, 5], [5, 6], [6, 6]];
@@ -861,6 +895,7 @@ const Boards = (() => {
       if (k !== STEPS - 2 && !(lap && k === 1)) return { ...base, ...tw, ...(first ? { hid: 0 } : {}) };
       const { lock, gold, hid, ...calm } = tw; return { ...base, ...(g.sig.ice || g.sig.lock || g.sig.gold ? calm : tw), ...g.sig }; // zimne i zamknięte kostki nie mieszają się ze sobą
     }
+    if (a === 'u') return { mode: 'slot', slots: KURS.map(k => k.slice(0, 3)), deal: KURS.map(k => k[3]), way: KURS.map((_, i) => i), seed: 1, motifs: [11, 33, 20], c: 11, land: 0, title: 'Pierwsze kroki' };
     const seed = hash(key), r = Engine.rng(seed + 1);
     if (a === 'd') {
       const day = Math.floor(Date.parse(x + 'T00:00Z') / 864e5), k = +y;
@@ -1024,9 +1059,14 @@ const ik=[
  V('M4 80Q26 62 50 72Q74 62 96 80Q92 98 50 98T4 80Z','Cbr')+S('M22 86l4 3M42 88l5 1M64 84l5 3M80 88l4 -2','#ffd9a0',3)+rura('M50 76V46','#58c838',4.500)+V('M49 56Q8 58 5 18Q46 14 49 56Z','Cgr')+V('M51 46Q50 6 95 3Q98 46 51 46Z','Cte')+S('M16 28L44 52M84 13L56 42','#0c6a3c',2.4,.8)+bl(20,25,6,2.6,40,.7)+bl(75,10,7,2.4,-20,.7),
  rura('M6 38H60Q78 37 78 22T62 8Q50 8 50 18','#b48aff',8,'#f4e8ff')+rura('M6 56H80Q95 57 94 72T78 84Q68 83 69 75','#8f5cf0',8,'#e4d0ff')+rura('M8 74H44Q56 75 55 85T43 94','#5fc4ff',8,'#e0f8ff'),
  V('M43 48H57V97H43Z','Cau')+V('M57 66H76V77H57ZM57 84H70V95H57Z','Cau')+V(el(50,28,26),'Cau')+V('M50 46C30 32 32 14 42 14Q48 14 50 21Q52 14 58 14C68 14 70 32 50 46Z','Crd',2.6)+bl(41,22,3.4,2.4)+V('M39 50H61V58H39Z','Cpk',2.4)+S('M47 62V92','#fff',2.6,.7)+bl(31,15,3,7,40,.8),
- rura('M66 26Q68 10 82 14','#fff',4)+V(el(45,59,38),'Cpk')+P('M10 45Q45 26 81 47L83 56Q45 36 7 56ZM8 68Q45 50 83 65L80 74Q45 60 11 77ZM20 88Q45 76 71 86L64 92Q45 84 27 93Z','#fff',.92)+S(el(45,59,38),K,3)+V('M58 21L74 28L69 38L53 31Z','Cvi',2.6)+bl(25,38,10,5)+gw(86,13,14,'#ffb01f')+gw(86,13,7,'#fff6b0')];
+ rura('M66 26Q68 10 82 14','#fff',4)+V(el(45,59,38),'Cpk')+P('M10 45Q45 26 81 47L83 56Q45 36 7 56ZM8 68Q45 50 83 65L80 74Q45 60 11 77ZM20 88Q45 76 71 86L64 92Q45 84 27 93Z','#fff',.92)+S(el(45,59,38),K,3)+V('M58 21L74 28L69 38L53 31Z','Cvi',2.6)+bl(25,38,10,5)+gw(86,13,14,'#ffb01f')+gw(86,13,7,'#fff6b0'),
+ // Znaki strony tytułowej: 40 mapa, 41 dziś, 42 prezent, 43 sklep
+ V(el(50,50,45),'Cbu')+V('M12 34Q24 14 46 12Q54 24 42 32Q46 44 32 48Q22 44 12 34Z','Cgr',2.4)+V('M56 50Q72 40 88 52Q86 74 70 84Q58 76 62 66Q52 60 56 50Z','Cgr',2.4)+V('M22 66Q36 62 40 74Q38 84 32 86Q22 78 22 66Z','Cgr',2.4)+V('M62 48Q46 30 48 20A14 14 0 1 1 76 20Q78 30 62 48Z','Crd',2.8)+P(el(62,20,5.5),'#fff')+bl(24,22,6,3),
+ V('M8 18H92V84Q92 94 82 94H18Q8 94 8 84Z','Cwh')+V('M8 14Q8 10 14 10H86Q92 10 92 14V36H8Z','Cpk')+rura('M28 4V18','#ffc526',4)+rura('M72 4V18','#ffc526',4)+V('M50 42L57 56L73 58L61 69L64 85L50 77L36 85L39 69L27 58L43 56Z','Cau',2.6)+bl(20,18,6,2.4,0),
+ V('M12 46H88V88Q88 95 80 95H20Q12 95 12 88Z','Cvi')+V('M42 46H58V95H42Z','Cau',2.6)+V('M5 28H95V48H5Z','Cpk')+V('M41 28H59V48H41Z','Cau',2.6)+V('M50 28Q22 30 20 14Q24 0 38 8Q48 14 50 28ZM50 28Q78 30 80 14Q76 0 62 8Q52 14 50 28Z','Cau')+V(el(50,26,7),'Cor',2.4)+S('M20 58V82','#fff',4,.5),
+ V('M12 46H88V95H12Z','Cwh')+V('M56 60H78V95H56Z','Cbr',2.6)+V('M20 58H48V80H20Z','Cbu',2.6)+S('M26 74L36 62','#fff',3,.8)+[0,1,2,3,4].map(i=>V(`M${14+i*14.4} 8H${28.4+i*14.4}L${4+(i+1)*18.4} 42Q${-5.2+(i+1)*18.4} 56 ${4+i*18.4} 42Z`,i%2?'Cwh':'Cpk',2.6)).join('')+P(el(74,78,2.4),'#ffd93d')];
 const BOX={meduza:'-24 -16 448 448',drakula:'6 32 388 388',kraken:'-30 -32 466 466'};
-const boss=(n,cale)=>F[n]?`<svg viewBox="${cale?'-10 -30 420 470':BOX[n]}">${F[n](cale?0:1)}</svg>`:`<svg viewBox="-6 -12 212 212">${H[n]()}</svg>`;
+const boss=(n,cale)=>F[n]?`<svg viewBox="${cale?'-10 -30 420 470':BOX[n]}">${wyp3(F[n](cale?0:1),'v4')}</svg>`:`<svg viewBox="-6 -12 212 212">${wyp3(H[n](),'v2')}</svg>`;
 return {defs,defs2:defs+defs2,ik,boss};
 })();
 
@@ -1035,7 +1075,7 @@ const Art = (() => {
   const NAMES = ['Meduza', 'Drakula', 'Kraken', 'Anubis', 'Baba Jaga', 'Minotaur', 'smok', 'czaszka', 'trumna', 'ankh', 'chatka na kurzych nóżkach', 'zatrute jabłko', 'kociołek', 'piramida', 'lizak', 'księżyc', 'pióro', 'miecz', 'korona', 'muchomor', 'sowa', 'kwiat paproci', 'latarnia', 'mikstura', 'kruk', 'zamek', 'serce', 'wilk', 'kotwica', 'diament', 'dynia', 'duch', 'pająk', 'babeczka', 'ogień', 'woda', 'ziemia', 'powietrze', 'klucz', 'cukrowa bomba'];
   const imgs = [], load = (svg, defs = Rysunki.defs) => { const i = new Image(), [, vb] = /viewBox="([^"]+)"/.exec(svg), [, , w, h] = vb.split(' '); i.width = 400; i.height = Math.round(400 * h / w); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${i.width}" height="${i.height}"`).replace('>', `><defs>${defs}</defs>`)); imgs.push(new Promise(r => { i.onload = i.onerror = r; })); return i; };
   const BOSSES = ['smok', 'drakula', 'meduza', 'minotaur', 'anubis', 'dzin', 'yeti', 'oni', 'jaga', 'kraken', 'nessie', 'waz'];
-  const M = Rysunki.ik.map(s => load(`<svg viewBox="-2.5 -2.5 105 105">${s}</svg>`, Rysunki.defs2)), BOSS = Object.fromEntries(BOSSES.map(n => [n, load(Rysunki.boss(n))])), FULL = Object.fromEntries(['meduza', 'drakula', 'kraken'].map(n => [n, load(Rysunki.boss(n, 1))]));
+  const M = Rysunki.ik.map(s => load(`<svg viewBox="-2.5 -2.5 105 105">${s}</svg>`, Rysunki.defs2)), BOSS = Object.fromEntries(BOSSES.map(n => [n, load(Rysunki.boss(n), Rysunki.defs2)])), FULL = Object.fromEntries(['meduza', 'drakula', 'kraken'].map(n => [n, load(Rysunki.boss(n, 1), Rysunki.defs2)]));
   const ready = Promise.all(imgs);
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
   const put = (g, img, x, y, s, rot = 0, flip = 1) => { g.save(); g.translate(x, y); g.rotate(rot * Math.PI / 180); g.scale(flip, 1); g.drawImage(img, -s / 2, -s / 2, s, s); g.restore(); };
@@ -1138,8 +1178,8 @@ const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'
 const pl = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c}`;
 const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, laps: 0, chal: 0, legends: 0 };
 // Zmiana numeru zasad kasuje tylko rozpoczęte plansze mahjonga. Reszta postępu zostaje.
-const RULES = 7;
-const fresh = () => ({ v: 1, rules: RULES, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { cukier: 1, legendy: 1, znaki: 1, kraina: 1, sliwka: 1, rozowa: 1 }, use: { skin: 'cukier', set: 'legendy', bg: 'kraina', thread: 'rozowa' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, help: { s: 3, h: 3, m: 3, u: 3 }, run: { key: '', n: 0 }, door: { rest: 0, miss: 0, key: '' }, ghost: null, nick: '', worlds: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, fx: true, calm: false, full: true } });
+const RULES = 8;
+const fresh = () => ({ v: 1, rules: RULES, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { cukier: 1, legendy: 1, znaki: 1, kraina: 1, sliwka: 1, rozowa: 1 }, use: { skin: 'cukier', set: 'legendy', bg: 'kraina', thread: 'rozowa' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', giftN: 0, basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, help: { s: 3, h: 3, m: 3, u: 3 }, run: { key: '', n: 0 }, door: { rest: 0, miss: 0, key: '' }, ghost: null, nick: '', worlds: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, fx: true, calm: false, full: true } });
 let S = fresh();
 // coins to złoto, gems to diamenty. Jedno i drugie tylko z gry. q[przystanek][plansza] to zdobyte gwiazdki.
 const GEMS = { streak: 1, day: 2, record: 2, chal: 2, lap: 15, event: 10, ach: 2, legend: 4 }, STREAK = 30;
@@ -1250,11 +1290,11 @@ const open = (k, opt = {}) => {
   show('play'); playing = true;
   $('cells').innerHTML = order.map(i => `<button data-i="${i}"></button>`).join('');
   $('third').querySelector('span').textContent = tri() ? 'Odłóż' : 'Magnes'; $('third').classList.toggle('put', tri()); $('third').hidden = L.mode === 'onet' || mem() || !!sprint; $('undo').hidden = mem();
-  refresh(); layout(); save(); if (S.set.music) music();
+  $('play').classList.toggle('kurs', key[0] === 'u'); $('play').classList.toggle('podpisy', /^q:0:/.test(key)); refresh(); layout(); save(); if (S.set.music) music();
   if (Engine.done(L, B)) { finish(true); return; }
   if (isLost()) return lose();
   unstick(); if (boss && lvl() && !G.m.length) enterBoss();
-  if (key === 'q:0:0' || opt.quiet) return;
+  if (key[0] === 'u' || opt.quiet) return;
   const t = ['season', 'hid', 'gold', 'lock', 'spool']  .filter(x => x === 'hid' ? I.hid.size : L[x]); if (L.mode !== 'pair') t.unshift(L.mode); for (const x of ['ice', 'wind', 'night', 'soot']) if (L[x] && !L.boss) t.push(x === 'ice' ? chill() : x === 'wind' && L.maze ? 'maze' : x === 'soot' && L.veil ? 'veil' : x); if (sprint) t.unshift('sprint');
   const n = t.find(x => !S.seen[x]); if (n) { S.seen[n] = 1; save(); tip(n); }
 };
@@ -1272,7 +1312,7 @@ const layout = () => {
   const P = $('play'), wideNow = P.clientWidth > P.clientHeight * 1.15 && P.clientWidth >= 560; P.classList.toggle('wide', wideNow);
   const css = getComputedStyle(P), pad = k => parseFloat(css['padding' + k]) || 0, edge = P.clientWidth < 560 ? 2 : 5, x0 = pad('Left') + edge, y0 = pad('Top') + 5; vw = P.clientWidth; vh = P.clientHeight;
   const nav = P.querySelector('nav'), head = P.querySelector('header'), lift = slot() ? .125 : TH, side = tri() && B.side.length;
-  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - edge, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : nav.offsetTop - 6, foe = L.boss && !wideNow ? Math.min(150, (bottom - top) * .19) : 0, duo = G.duel ? 52 : 0, ah = bottom - top - (wideNow ? 0 : foe + duo);
+  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - edge, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : (key[0] === 'u' ? $('lekcja') : nav).offsetTop - 6, foe = L.boss && !wideNow ? Math.min(150, (bottom - top) * .19) : 0, duo = G.duel ? 52 : 0, ah = bottom - top - (wideNow ? 0 : foe + duo);
   // Na szerokim ekranie próbujemy też okienek obok planszy. Planszy, w której liczą się boki kostek, nie obracamy. Wygrywa układ z największymi kostkami.
   const fit = (turn, beside) => {
     const p = seat(turn), w0 = L.wind || (L.moves || []).some(m => m[0] === 'wind') ? .5 : 0, base = w0 ? L.slots.flatMap(([x, y, z]) => (z ? [-w0, w0] : [0]).map(d => turn ? [y, x + d, z] : [x + d, y, z])) : L.slots.map(([x, y, z]) => turn ? [y, x, z] : [x, y, z]), left = Math.min(...base.map(s => s[0] - s[2] * lift)), up = Math.min(...base.map(s => s[1] * ASPECT - s[2] * lift));
@@ -1344,6 +1384,7 @@ const tile = (m, x, y, s = 1, dark = false, gold = false, sx = 1) => {
 };
 const ring = (x, y) => { for (const [c, w] of [[RED[0], 5], [RED[1], 3.4]]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.roundRect(x + 1, y + 1, W - 2, H - 2, W * .19); g.stroke(); } };
 const cord = (p, w, c = RED) => { g.lineCap = g.lineJoin = 'round'; g.strokeStyle = c[0]; g.lineWidth = w + 2; g.stroke(p); g.strokeStyle = c[1]; g.lineWidth = w; g.stroke(p); g.strokeStyle = c[2]; g.lineWidth = w * .36; g.stroke(p); };
+const HAND = new Path2D('M9 22C7 19 4 16 3.200 14.600C2.400 13.200 4 11.800 5.400 12.900L8 15V4.200C8 2.200 11 2.200 11 4.200V11C11 9.400 14 9.400 14 11V12C14 10.600 17 10.800 17 12.400V13.400C17 12.200 20 12.400 20 14.200V18C20 20 19 21 18.400 22Z');
 const clamp = t => Math.max(0, Math.min(1, t)), out = t => 1 - (1 - t) ** 3, inn = t => t * t * t, FLY = 330, HUG = 130, POP = 260;
 const along = (p, u) => { const seg = p.slice(1).map((q, i) => Math.hypot(q[0] - p[i][0], q[1] - p[i][1])); let d = seg.reduce((a, b) => a + b, 0) * u; for (let i = 0; i < seg.length; i++) { if (d <= seg[i]) { const t = seg[i] ? d / seg[i] : 0; return [p[i][0] + (p[i + 1][0] - p[i][0]) * t, p[i][1] + (p[i + 1][1] - p[i][1]) * t]; } d -= seg[i]; } return p[p.length - 1]; };
 // Warstwy: under to przygaszona kraina, rest to nieruchome kafelki. Odświeżamy je tylko po zmianie planszy.
@@ -1359,7 +1400,7 @@ const draw = () => {
   if (vivid) { g.globalAlpha = vivid; g.drawImage(bright, 0, 0, vw, vh); g.globalAlpha = 1; }
   const airy = !finishing && !bonus && air(T), [qx, qy] = quakeNow(T); if (quake) { live = true; g.translate(qx, qy); }
   fx = fx.filter(f => T - f.t < f.len); if (fx.length) live = true;
-  const first = key === 'q:0:0' && !G.m.length && sel < 0, guide = first ? firstPair() : hinted, wob = calm ? .8 : .55 + .45 * Math.sin(T / 260);
+  const kurs = lesson(), guide = kurs ? [kurs] : hinted, wob = calm ? .8 : .55 + .45 * Math.sin(T / 260);
   if (guide && !calm) live = true;
   const shake = {}; for (const f of fx) if (f.kind === 'blocked') { const u = (T - f.t) / f.len; for (const i of f.by) shake[i] = Math.sin(u * 22) * (1 - u); }
   const blow = gust ? clamp((T - gust.t) / 620) : 1; if (gust && blow >= 1) { gust = null; restId = null; } if (gust) live = true;
@@ -1381,7 +1422,7 @@ const draw = () => {
   const own = i => i === sel || looks.has(i) || (guide && guide.includes(i));
   if (mem() || gone < 1 || gust || Object.keys(shake).length) { order.forEach(one); restId = null; }
   else {
-    const id = [[...looks.keys()].join('.'), sel, guide && !first ? guide.join() : first, S.set.dim].join('|');
+    const id = [[...looks.keys()].join('.'), sel, guide && guide.join(), S.set.dim].join('|');
     if (!restId || restId.b !== B || restId.id !== id) { const m = g; g = rest.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, rest.width, rest.height); g.scale(dpr, dpr); for (const i of order) if (!own(i)) one(i); g = m; restId = { b: B, id }; }
     g.drawImage(rest, 0, 0, cv.width / dpr, cv.height / dpr);
     for (const i of order) if (own(i)) one(i);
@@ -1390,7 +1431,6 @@ const draw = () => {
   if (gust) { g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; g.lineCap = 'round'; g.setLineDash([26, 18]); g.lineDashOffset = -T * .5; for (let k = 0; k < 7; k++) { const y = BY + bh * (k + .5) / 7; g.globalAlpha = Math.sin(blow * Math.PI); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(vw * .3, y - 26, vw * .6, y + 26, vw, y - 8); g.stroke(); } g.globalAlpha = 1; g.setLineDash([]); }
   if (boss && drawBoss(T)) live = true;
   if (G.duel && drawDuel(T)) live = true;
-  if (first && guide.length === 2 && !slot()) { const [a, b] = guide.map(mid), p = new Path2D(); p.moveTo(a[0] + W * .32, a[1] + H * .3); p.lineTo(a[0] + W * (.5 + wob * .2), a[1] + H * .3 + (calm ? 0 : Math.sin(T / 90) * 1.5)); cord(p, 5); }
   if (tri() || slot()) { // tacka albo okienka i odłożone kafelki
     const lt = fx.filter(f => f.kind === 'tray').pop(), f = lt && lt.trio ? lt : null, tray = f ? f.full : B.tray, fly = fx.filter(f => f.kind === 'tray' && T - f.t < 210);
     if (slot()) { // pełne okienka robią się czerwone, zanim będzie za późno
@@ -1416,6 +1456,7 @@ const draw = () => {
     if (h > 0) for (let n = 0; n < (f.big ? 22 : 10); n++) { const o = n * (f.big ? .286 : .628) + .3, r = W * (.55 + (f.big ? 1.6 : .9) * out(clamp((t - f.hit) / 390))), l = W * .16 * (1 - z); g.lineCap = 'round'; g.lineWidth = 3.5; g.strokeStyle = [RED[1], '#ffd23f', '#7fe3cf'][n % 3]; g.beginPath(); g.moveTo(m[0] + Math.cos(o) * r, m[1] + Math.sin(o) * r); g.lineTo(m[0] + Math.cos(o) * (r + l), m[1] + Math.sin(o) * (r + l)); g.stroke(); }
   }
   if (drawFx(T)) live = true;
+  if (kurs !== null && !fx.length) { const [x, y] = mid(kurs), s = Math.min(3, W / 30), z = calm ? 0 : Math.abs(Math.sin(T / 300)) * W * .12; g.save(); g.translate(x - 5 * s + z, y - s + z); g.scale(s, s); g.lineJoin = 'round'; g.strokeStyle = '#2b0f3a'; g.lineWidth = 2.6; g.stroke(HAND); g.fillStyle = '#fff'; g.fill(HAND); g.restore(); }
   chained = live; if (live) kick(); else if (airy && !document.hidden) idle = setTimeout(kick, 40); // samo tło rusza się oszczędniej
 };
 const kick = () => { if (!raf && playing) raf = requestAnimationFrame(draw); };
@@ -1451,14 +1492,19 @@ const play = m => { // każdy ruch przechodzi tędy
   if (L.night && ev.from >= 0) lamp = null, light(mid(ev.from));
   if (ev.from >= 0) weigh(ev.from);
   const door = L.boss || G.duel ? null : secretDoor(m, before, pairs);
-  if (Engine.done(L, B)) finish(); else if (door) setTimeout(() => { if (playing && !lost && !Engine.done(L, B)) enterWorld(door); }, calm ? 200 : 620); else if (isLost()) { lost = true; refresh(); clearTimeout(finT); finT = setTimeout(lose, calm ? 100 : 520); } else if (fate()) {} else if (slot() && ev.type === 'tray' && B.tray.length === 3) { say('Uwaga, zostało jedno okienko'); buzz([15, 40, 15]); }
+  if (Engine.done(L, B)) finish(); else if (door) setTimeout(() => { if (playing && !lost && !Engine.done(L, B)) enterWorld(door); }, calm ? 200 : 620); else if (isLost()) { lost = true; refresh(); clearTimeout(finT); finT = setTimeout(lose, calm ? 100 : 520); } else if (fate()) {} else if (slot() && ev.type === 'tray' && B.tray.length === 3) { { const n = S.seen.uwaga = (S.seen.uwaga || 0) + 1; say(n < 4 && S.help.h ? 'Zostało jedno okienko. Żarówka podpowie ruch' : 'Uwaga, zostało jedno okienko', n < 4 ? 2600 : 1700); if (n < 4 && S.help.h) { $('hint').classList.add('mruga'); setTimeout(() => $('hint').classList.remove('mruga'), 3200); } } buzz([15, 40, 15]); }
   if (slot() && !door && !lost && !Engine.done(L, B)) unstick();
   return true;
 };
 // Zakryta kostka: pierwsze dotknięcie pokazuje obrazek na 2 sekundy, drugie w tym czasie ją zabiera
 const LOOK = 2000, looks = new Map(), showing = i => looks.has(i) && now() - looks.get(i) < LOOK || !!hinted && hinted.includes(i);
+// Samouczek: kostka, którą teraz pokazujemy, albo null, gdy gracz kończy sam
+const lesson = () => { if (key[0] !== 'u') return null; const i = KURS.findIndex((k, n) => k[4] && B.t[n] >= 0); return i < 0 ? null : i; };
+const endLesson = () => { clearTimeout(finT); finishing = 0; S.seen.nauka = S.seen.slot = 1; delete S.games[key]; S.last = null; playing = false; if ((S.q[0] || [])[0]) return go('modes'); go('swiat'); begin(0, 0); };
+$('lekno').onclick = () => { wake(); endLesson(); };
 const tap = i => {
   if (B.t[i] < 0 || finishing || lost) return;
+  const kurs = lesson(); if (kurs !== null && kurs !== i) { felt(.1); return say('Dotknij kostki pod dłonią', 1500); }
   if (mem()) return flip(i);
   if (busy > now()) return;
   if (sooty(i) && !(Engine.blockers(L, B, i) || {}).by?.some(j => j !== i)) { G.soot = G.soot.filter(x => x !== i); restId = null; felt(.2); buzz(6); save(); refresh(); return kick(); }
@@ -1494,7 +1540,8 @@ const refresh = () => {
   $('undo').disabled = !G.m.length || mem() || lost; $('hint').disabled = stuck || over || lost; $('third').disabled = over || lost || (tri() ? !B.tray.length : !Engine.magnet(L, B)); 
   $('shuffle').hidden = mem() || (tri() && (!stuck || B.tray.length > 0)); $('shuffle').disabled = over || lost || (slot() && !G.m.length);
   for (const [id, k] of HELPERS) { const b = $(id), n = S.help[k], open_ = isFree(id); b.querySelector('.ile').hidden = open_; b.querySelector('.ile').textContent = n; b.classList.toggle('zero', !n && !open_); b.setAttribute('aria-label', b.querySelector('span').textContent + (open_ ? '' : `, zostało ${n}`)); }
-  $('sayt').textContent = stuck ? (tri() && B.tray.length ? 'Tacka jest pełna. Odłóż trzy albo cofnij' : 'Brak par. Przetasuj planszę') : flash || (key === 'q:0:0' && G.m.length < 2 ? 'Dotknij obu podświetlonych kostek' : '');
+  $('sayt').textContent = stuck ? (tri() && B.tray.length ? 'Tacka jest pełna. Odłóż trzy albo cofnij' : 'Brak par. Przetasuj planszę') : flash;
+  if (key[0] === 'u') { const k = lesson(); $('lekt').textContent = k !== null ? KURS[k][4] : n ? 'Świetnie, dokończ bez podpowiedzi! W grze uważaj na okienka: cztery kostki bez pary kończą planszę.' : 'Gotowe. Czas na pierwszą legendę!'; }
   $('say').classList.toggle('on', !!$('sayt').textContent);
   for (const b of $('cells').children) {
     const i = +b.dataset.i, m = B.t[i]; b.disabled = m < 0; b.hidden = m < 0; if (m < 0) continue;
@@ -1523,17 +1570,16 @@ $('cells').addEventListener('click', e => { if (e.detail === 0 && e.target.datas
 const streakHelp = () => { const k = EARN[G.run]; if (!k || sprint) return {}; if (S.run.key !== key) S.run = { key, n: 0 }; if (S.run.n >= G.run) return {}; S.run.n = G.run; return give({ [k]: 1 }); };
 const pairsIn = ev => !ev ? 0 : (ev.type === 'pair' || ev.trio ? 1 : 0) + (ev.extra ? 1 : 0);
 const isLost = () => slot() && B.tray.length >= Engine.SLOTS && !Engine.done(L, B);
-const firstPair = () => { const f = Engine.moves(L, B).map(m => m[0]), i = f[0], j = f.slice(1).find(j => Engine.kind(B.t[j]) === Engine.kind(B.t[i])); return [i, j]; };
 // Cztery kostki bez pary to przegrana. Raz na planszę można wykupić drugą szansę.
 const lose = () => {
   if (!playing || !isLost()) return; lost = true; G.run = 0; save(); refresh();
   if (sprint) return endSprint();
   [5, 3, 0].forEach((n, a) => pluck(note(n), a * .16, .07, 1)); buzz([40, 60, 40]);
   $('losep').textContent = `W okienkach są cztery kostki i żadna nie ma pary. Zostało par: ${$('pairs').textContent}.`;
-  $('lose2').hidden = !!G.second; $('lose2').disabled = S.coins < 30; $('dlose').showModal();
+  const free = /^q:0:/.test(key); $('lose2').textContent = free ? 'Druga szansa za darmo' : 'Druga szansa za 30 złota'; $('lose2').hidden = !!G.second; $('lose2').disabled = !free && S.coins < 30; $('dlose').showModal();
 };
 $('loseagain').onclick = () => { $('dlose').close(); restart(); };
-$('lose2').onclick = () => { if (S.coins < 30) return; $('dlose').close(); S.coins -= 30; G.second = 1; G.h++; lost = false; play([Math.floor(Math.random() * 1e9)]); };
+$('lose2').onclick = () => { const cost = /^q:0:/.test(key) ? 0 : 30; if (S.coins < cost) return; $('dlose').close(); S.coins -= cost; G.second = 1; G.h++; lost = false; play([Math.floor(Math.random() * 1e9)]); };
 $('losehome').onclick = () => { $('dlose').close(); $('mhome').click(); };
 $('dlose').addEventListener('cancel', e => { e.preventDefault(); $('losehome').click(); });
 const settle = () => { sel = -1; hinted = null; fx = []; clearFx(); flash = ''; wake(); felt(); save(); if (tri()) layout(); refresh(); kick(); };
@@ -1583,7 +1629,7 @@ const pay = () => { // nagroda za planszę, tylko raz
   return { stars, score, coins, gems, help, ms: G.ms, goal: G.goal };
 };
 const leave = () => {
-  if (!playing || !Engine.done(L, B)) return; clearTimeout(finT);
+  if (!playing || !Engine.done(L, B)) return; clearTimeout(finT); if (key[0] === 'u') return endLesson();
   const r = pay(), k = key; remember(k, r); save(); if (G.duel) r.duel = { ...duelEnd(), game: G.duel };  delete S.games[k]; if (S.last === k) S.last = null; save(); result(k, r);
 };
 const startSprint = () => { sprint = { left: 18e4, pairs: 0, n: 0, seed: Math.floor(Math.random() * 1e9) }; open(`s:${sprint.seed}:0`); };
@@ -1777,7 +1823,7 @@ const quakeNow = T => { if (!quake) return [0, 0]; const u = (T - quake.t) / qua
 // ---------- bossowie ----------
 const foeAt = () => [bossAt[0] - (foeWide() ? 0 : vw * .2), bossAt[1]];
 const enterBoss = () => { // wejście: spada, ląduje i trzęsie ziemią
-  boss.in = now(); const id = L.boss; swish(.42, 300, 90, .12); zaraz(430, () => { const [x, y] = foeAt(), z = bossAt[2]; shake(9, 420); boom(.2); buzz([60, 30, 30]); wave(x, y + z * .3, z * 1.1, Art.LANDS[id].sweet[0], 520); burst(x, y + z * .4, 26, { shapes: ['iskra', 'odlamek'], colors: Art.LANDS[id].sweet, speed: 320, z: 20, g: 500 }); stamp(LEGENDS[L.legend].short + '!', vw / 2, foeWide() ? vh * .5 : y + z * .1, 46, '#ffd23f', 1000); });
+  boss.in = now(); const id = L.boss; swish(.42, 300, 90, .12); zaraz(430, () => { const [x, y] = foeAt(), z = bossAt[2]; shake(9, 420); boom(.2); buzz([60, 30, 30]); wave(x, y + z * .3, z * 1.1, Art.LANDS[id].sweet[0], 520); burst(x, y + z * .4, 26, { shapes: ['iskra', 'odlamek'], colors: Art.LANDS[id].sweet, speed: 320, z: 20, g: 500 }); stamp(LEGENDS[L.legend].short + '!', vw / 2, vh * .5, 58, '#ffd23f', 1000); });
 };
 // Czym atakuje: kształt, kolory, jak leci, ile drobinek
 const ATTACK = {
@@ -1857,7 +1903,7 @@ const drawBlink = (f, T) => { // przejście otwiera się na mgnienie i gaśnie
 };
 // Po każdym ruchu sprawdzamy, czy nie otworzyło się ukryte przejście
 const secretDoor = (m, before, pairs) => {
-  if (sprint || mem() || m.length !== 2 || m[1] === -2) return null;
+  if (sprint || mem() || m.length !== 2 || m[1] === -2 || /^(u|q:0:[01]$)/.test(key)) return null; // pierwsze plansze są spokojne
   if (!pairs) return null;
   const t = now(), last = G.m[G.m.length - 2], left = Engine.left(B) / 2;
   trail.t = trail.t.filter(x => t - x < SECRET.within); trail.t.push(t);
@@ -2069,7 +2115,8 @@ const drawGlobe = () => {
   });
 };
 const sizeGlobe = () => { const e = $('globus'), w = e.clientWidth, h = e.clientHeight, d = Math.min(devicePixelRatio || 1, 2); globe = { w, h, R: Math.min(w * .84, h * .6) }; const c = $('gcv'); c.width = w * d; c.height = h * d; $('piny').style.setProperty('--pin', Math.round(Math.max(50, 62 * globe.R / 345)) + 'px'); };
-const head = (id, px, dark) => { const c = Art.canvas(px, px), g = c.getContext('2d'), s = Art.LANDS[id].sky, v = g.createLinearGradient(0, 0, 0, px); s.forEach((x, i) => v.addColorStop(i / 2, x)); Art.boss(g, id, px / 2, px * .53, px * .98); if (dark) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#1c0b3a'; g.fillRect(0, 0, px, px); } g.globalCompositeOperation = 'destination-over'; g.fillStyle = dark ? '#8a6ab0' : v; g.fillRect(0, 0, px, px); return c; };
+const heads = new Map(), head = (id, px, dark) => { const k = id + px + !!dark; if (!heads.has(k)) heads.set(k, portret(id, px, dark)); const c = Art.canvas(px, px); c.getContext('2d').drawImage(heads.get(k), 0, 0); return c; };
+const portret = (id, px, dark) => { const c = Art.canvas(px, px), g = c.getContext('2d'), s = Art.LANDS[id].sky, v = g.createLinearGradient(0, 0, 0, px); s.forEach((x, i) => v.addColorStop(i / 2, x)); Art.boss(g, id, px / 2, px * .53, px * .98); if (dark) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#1c0b3a'; g.fillRect(0, 0, px, px); } g.globalCompositeOperation = 'destination-over'; g.fillStyle = dark ? '#8a6ab0' : v; g.fillRect(0, 0, px, px); return c; };
 const pins = () => { const cur = current(); $('piny').replaceChildren(...LEGENDS.map((l, i) => { const q = lap * LAP + i, o = unlocked(q), b = document.createElement('button'); b.className = `pin${beaten(q) ? ' won' : ''}${q === cur ? ' cur' : ''}${o ? '' : ' shut'}${i === spot ? ' sel' : ''}`; b.dataset.i = i; b.append(head(l.id, 180, !o)); b.setAttribute('aria-label', `${l.foe}, ${l.place}. ${beaten(q) ? 'Pokonany boss' : o ? `Plansze: ${won(q)} z ${STEPS}` : 'Jeszcze zamknięte'}`); return b; })); };
 const lookAt = i => { const l = LEGENDS[i], k = 57.3 / 345; return [l.at[0] + l.pin[0] * k * .5, Math.max(-60, Math.min(62, l.at[1] - l.pin[1] * k * .5 - 3))]; };
 const flyTo = (i, ms = 900) => { // najkrótszą drogą, z lekkim zwolnieniem na końcu
@@ -2106,7 +2153,7 @@ const story = (q, k, fn) => {
   $('bossgo').textContent = end ? 'Do walki' : 'Zaczynamy'; $('bossgo').onclick = () => { wake(); $('dboss').close(); fn(); }; $('dboss').showModal(); if (end) { pluck(note(-3), 0, .12, 1.6); pluck(note(-5), .25, .12, 1.8); buzz([40, 60, 80]); }
 };
 const begin = (q, k) => { const id = `q:${q}:${k}`; if ((!k || k === STEPS - 1) && !canPlay(id) && !(S.q[q] || [])[k]) story(q, k, () => open(id)); else open(id); };
-$('bossno').onclick = () => $('dboss').close();
+$('bossno').onclick = () => { $('dboss').close(); if ($('home').hidden) go('swiat'); };
 
 // Ekrany poza planszą: świat legend, dzień, tryby, wygląd, profil.
 let tab = 'swiat', calM = null, freeSet = { shape: 0, diff: 1, mode: 'p' };
@@ -2115,9 +2162,9 @@ const paintIcons = root => { const d = Math.min(devicePixelRatio || 1, 3); for (
 const stars = n => `<span class="stars" role="img" aria-label="Gwiazdki: ${n} z 3">${[1, 2, 3].map(i => `<svg viewBox="0 0 20 20" class="${i <= n ? 'on' : ''}"><path d="M10 1.500l2.600 5.400 5.900.8-4.300 4.100 1 5.900L10 14.900l-5.200 2.800 1-5.900L1.500 7.700l5.900-.8z"/></svg>`).join('')}</span>`;
 const coin = '<svg class="coin" viewBox="0 0 24 24" aria-label="złoto" role="img"><circle cx="12" cy="12" r="10.500" fill="#f2b92c" stroke="#7a4a00" stroke-width="2"/><circle cx="12" cy="12" r="7.400" fill="#ffd968" stroke="#b97a10" stroke-width="1.200"/><path d="M12 6.800l1.600 3.400 3.700.4-2.800 2.500.8 3.700-3.300-1.900-3.300 1.900.8-3.700-2.800-2.500 3.700-.4z" fill="#b97a10"/></svg>';
 const gem = '<svg class="coin" viewBox="0 0 24 24" aria-label="diamenty" role="img"><path d="M6.500 3.500h11L22.500 9.500 12 21.500 1.500 9.500z" fill="#5fd0ea" stroke="#0e5f78" stroke-width="1.800" stroke-linejoin="round"/><path d="M6.500 3.500L8 9.500 12 3.500 16 9.500 17.500 3.500z" fill="#d8f7fd"/><path d="M8 9.500h8L12 21.500z" fill="#a4e9f7"/><path d="M1.500 9.500h21M6.500 3.500L8 9.500 12 21.500 16 9.500 17.500 3.500M8 9.500L12 3.500 16 9.500" fill="none" stroke="#0e5f78" stroke-width="1" stroke-linejoin="round"/></svg>';
-const wallet = (c = 0, d = 0) => { $('coins').innerHTML = `<span>${gem}${num(S.gems - d)}</span><span>${coin}${num(S.coins - c)}</span>`; }, gains = r => (r.coins ? `<span>${coin}+${r.coins}</span>` : '') + (r.gems ? ` <span>${gem}+${r.gems}</span>` : '') + Object.entries(r.help || {}).map(([k, n]) => ` <span class="pomoc" title="${HELP[k][0]}"><i class="kolo">${$(HELPERS.find(h => h[1] === k)[0]).querySelector('svg').outerHTML}</i>+${n}</span>`).join('');
+const wallet = (c = 0, d = 0) => { $('coins').innerHTML = $('tportfel').innerHTML = `<span>${gem}${num(S.gems - d)}</span><span>${coin}${num(S.coins - c)}</span>`; }, gains = r => (r.coins ? `<span>${coin}+${r.coins}</span>` : '') + (r.gems ? ` <span>${gem}+${r.gems}</span>` : '') + Object.entries(r.help || {}).map(([k, n]) => ` <span class="pomoc" title="${HELP[k][0]}"><i class="kolo">${$(HELPERS.find(h => h[1] === k)[0]).querySelector('svg').outerHTML}</i>+${n}</span>`).join('');
 const bar = (a, b) => `<div class="bar"><i style="width:${Math.min(100, 100 * a / b)}%"></i></div>`;
-const show = v => { $('play').hidden = v !== 'play'; $('home').hidden = v !== 'home'; if (v !== 'play') { playing = false; sprint = null; } };
+const show = v => { $('play').hidden = v !== 'play'; $('home').hidden = v !== 'home'; $('tytul').hidden = v !== 'tytul'; if (v !== 'play') { playing = false; sprint = null; } };
 const go = (t, q) => { // q: który przystanek pokazać na globusie
   tab = t; show('home'); S.seen.home = 1;
   for (const b of $('tabs').children) b.setAttribute('aria-current', b.dataset.tab === t ? 'page' : 'false');
@@ -2136,7 +2183,7 @@ const today = () => {
   const t = dayKey(), d = calDay || t, [Y, M, D0] = d.split('-').map(Number), v = calM || d.slice(0, 7), [y, m] = v.split('-').map(Number), got = S.day[d] || [], ek = t.slice(0, 7), E = EVENTS[+ek.slice(5) - 1], ed = (S.ev[ek] || []).filter(Boolean).length, dim = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7;
   let full = 0, some = 0; for (let i = 1; i <= dim; i++) { const a = S.day[`${v}-${pad2(i)}`]; if (a) { some++; if (a.every(Boolean)) full++; } }
   const badge = full >= dim ? 3 : full >= 15 ? 2 : full >= 5 ? 1 : 0, next = badge === 3 ? 0 : [5, 15, dim][badge];
-  return `${S.gift !== t ? `<button class="gift" data-act="gift">${icon(29, 52)}<b>Złoto na dziś</b><span class="main small">Weź 20</span></button>` : ''}
+  return `${S.gift !== t ? `<button class="gift" data-act="gift">${icon(42, 56)}<b>Prezent na dziś</b><span class="main small">Odbierz</span></button>` : ''}
   <h2>${d === t ? 'Plansze dnia' : 'Plansze z dnia'} ${D0} ${GEN[M - 1]}</h2>${got.length && got.every(Boolean) ? '' : `<p class="note" style="margin:0 0 10px">Za wszystkie trzy: ${gem}${GEMS.day}</p>`}<div class="cards">${[0, 1, 2].map(i => { const k = `d:${d}:${i}`, L = Boards.get(k); return boardCard(k, L.c, L.title, got[i]); }).join('')}</div>
   <button class="event" data-act="event">${icon(E.c, 84)}<span><b>${E.name}</b><span>Wydarzenie do końca miesiąca</span>${bar(ed, 10)}<span>${ed < 10 ? `Plansze: ${ed} z 10` : 'Medal zdobyty'}</span></span></button>
   <h2>Zadania na dziś</h2><ul class="list">${quests().map(q => `<li><span>${q.text}${bar(q.have, q.n)}</span><b>${q.got ? 'Gotowe' : `${num(q.have)} z ${q.n}`}</b></li>`).join('')}<li><span>Koszyk: co 5 plansz dostajesz 40 złota${bar(S.basket, 5)}</span><b>${S.basket} z 5</b></li></ul>
@@ -2148,7 +2195,7 @@ const eventView = () => { const ek = dayKey().slice(0, 7), E = EVENTS[+ek.slice(
 // ---------- tryby ----------
 const modes = () => {
   const c = (act, m, t, d, r) => `<button class="mode" data-act="${act}">${icon(m, 64)}<span><b>${t}</b><span>${d}</span></span><em>${r}</em></button>`;
-  return `<h2>Tryby gry</h2>${c('free', 25, 'Dowolna plansza', '40 układów, także z lodem, wiatrem i nocą', 'Wybierz')}${c('lin-t', 14, 'Trójki', 'Zbieraj po trzy takie same na tacce', S.lin.t)}${c('lin-o', 16, 'Ścieżka', 'Łącz pary drogą przez puste pola', S.lin.o)}${c('lin-m', 20, 'Pamięć', 'Odkrywaj kostki i szukaj par', S.lin.m)}${c('sprint', 15, 'Na czas', 'Trzy minuty, jak najwięcej par', S.st.sprintBest ? 'Rekord ' + S.st.sprintBest : 'Graj')}${c('code', 31, 'Pojedynek z duchem', 'Wklej link albo kod od znajomego', 'Wklej')}${c('rules', 19, 'Jak grać', 'Zasady wszystkich trybów', 'Czytaj')}`;
+  return `<h2>Tryby gry</h2>${c('free', 25, 'Dowolna plansza', '40 układów, także z lodem, wiatrem i nocą', 'Wybierz')}${c('lin-t', 14, 'Trójki', 'Zbieraj po trzy takie same na tacce', 'Nr ' + S.lin.t)}${c('lin-o', 16, 'Ścieżka', 'Łącz pary drogą przez puste pola', 'Nr ' + S.lin.o)}${c('lin-m', 20, 'Pamięć', 'Odkrywaj kostki i szukaj par', 'Nr ' + S.lin.m)}${c('sprint', 15, 'Na czas', 'Trzy minuty, jak najwięcej par', S.st.sprintBest ? 'Rekord ' + S.st.sprintBest : 'Graj')}${c('code', 31, 'Pojedynek z duchem', 'Wklej link albo kod od znajomego', 'Wklej')}${c('rules', 19, 'Jak grać', 'Zasady wszystkich trybów', 'Czytaj')}`;
 };
 // ---------- legendy ----------
 const legendView = q => {
@@ -2160,7 +2207,7 @@ const freeView = () => {
   const f = freeSet, sh = SHAPED.includes(f.mode), o = [...S.fav, ...Boards['piwn'.includes(f.mode) ? 'big' : 'bySize'].filter(i => !S.fav.includes(i))], seg = (n, a) => `<div class="seg" role="group">${a.map(([v, t]) => `<button data-act="set" data-k="${n}" data-v="${v}" aria-pressed="${String(f[n]) === String(v)}">${t}</button>`).join('')}</div>`;
   return `<button class="back" data-tab="modes">‹ Tryby</button><h2>Dowolna plansza</h2>${seg('mode', Object.entries(MODES))}${seg('diff', DIFFS.map((d, i) => [i, d]))}<button class="main wide" data-act="freego">Zagraj${sh ? ': ' + SHAPES[f.shape][0] : ''}</button>${sh ? `<button class="row" data-act="fav">${S.fav.includes(f.shape) ? 'Usuń układ z ulubionych' : 'Dodaj układ do ulubionych'}</button><div class="shapes">${o.map(i => `<button data-act="set" data-k="shape" data-v="${i}" aria-pressed="${f.shape === i}">${mini(i, 'piwn'.includes(f.mode))}<span>${S.fav.includes(i) ? '♥ ' : ''}${SHAPES[i][0]}</span></button>`).join('')}</div>` : ''}`;
 };
-const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><div class="rules"><p><span><b>Mahjong.</b> Bierz kostki, na których nic nie leży i które mają wolny lewy albo prawy bok. Wskakują do okienek na górze. Dwie takie same w okienkach znikają. Gdy cztery okienka zapełnią się bez pary, przegrywasz.</span></p><p><span><b>Klasyczny.</b> Znajdziesz go w dowolnej planszy. Zbijasz pary od razu, bez okienek.</span></p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><span><b>Przyciski na dole.</b> Od lewej: strzałki przetasują kostki, żarówka podpowie ruch, magnes ściągnie brakującą kostkę do pary, nawet spod innych, a zawinięta strzałka cofnie ruch. Liczba przy przycisku mówi, ile razy możesz go użyć. Pomoc zdobywasz grą: za każdą ukończoną planszę, za serie 20 i 30 par, za zadania dnia, tajne światy i pokonanych bossów.</span></p><p><span><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nie zabiera gwiazdek. W Pamięci liczą się pomyłki.</span></p><p><span><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</span></p><p><span><b>Tajne światy.</b> Ukryte przejścia czasem otwierają się w trakcie zwykłej planszy, ale nie za każdym razem. Łapiesz tam wirujące pary przez 30 sekund, a potem wracasz tam, gdzie była Twoja plansza. Podpowiedzi są w zakładce Ja.</span></p><p><span><b>Bossowie.</b> Na końcu każdego przystanku czeka boss. Co kilka ruchów atakuje swoją sztuczką. Zbij wszystkie kostki, a przegra.</span></p><p><span><b>Złoto i diamenty.</b> Złoto dostajesz za każdą planszę, a diamenty za serie i wyzwania. Dotknij ich u góry, żeby zobaczyć, za co dokładnie. Kupujesz za nie wygląd. Złotem płacisz też za drugą szansę po przegranej.</span></p></div>`;
+const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><button class="main wide" data-act="kurs" style="margin-bottom:14px">Zagraj samouczek</button><div class="rules"><p><span><b>Mahjong.</b> Bierz kostki, na których nic nie leży i które mają wolny lewy albo prawy bok. Wskakują do okienek na górze. Dwie takie same w okienkach znikają. Gdy cztery okienka zapełnią się bez pary, przegrywasz.</span></p><p><span><b>Klasyczny.</b> Znajdziesz go w dowolnej planszy. Zbijasz pary od razu, bez okienek.</span></p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><span><b>Przyciski na dole.</b> Od lewej: strzałki przetasują kostki, żarówka podpowie ruch, magnes ściągnie brakującą kostkę do pary, nawet spod innych, a zawinięta strzałka cofnie ruch. Liczba przy przycisku mówi, ile razy możesz go użyć. Pomoc zdobywasz grą: za każdą ukończoną planszę, za serie 20 i 30 par, za zadania dnia, tajne światy i pokonanych bossów.</span></p><p><span><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nie zabiera gwiazdek. W Pamięci liczą się pomyłki.</span></p><p><span><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</span></p><p><span><b>Tajne światy.</b> Ukryte przejścia czasem otwierają się w trakcie zwykłej planszy, ale nie za każdym razem. Łapiesz tam wirujące pary przez 30 sekund, a potem wracasz tam, gdzie była Twoja plansza. Podpowiedzi są w zakładce Ja.</span></p><p><span><b>Bossowie.</b> Na końcu każdego przystanku czeka boss. Co kilka ruchów atakuje swoją sztuczką. Zbij wszystkie kostki, a przegra.</span></p><p><span><b>Złoto i diamenty.</b> Złoto dostajesz za każdą planszę, a diamenty za serie i wyzwania. Dotknij ich u góry, żeby zobaczyć, za co dokładnie. Kupujesz za nie wygląd. Złotem płacisz też za drugą szansę po przegranej.</span></p></div>`;
 // ---------- wygląd ----------
 // Zwykłe rzeczy są za złoto, najlepsze za diamenty
 const PRICE = { set: 300, skin: 200, bg: 120, thread: 80 }, BEST = { mahjong: 25, porcelana: 15, srebro: 15, zlocony: 30, diament: 40, atrament: 10, zorza: 10, zlote: 10, zlota: 8 };
@@ -2171,7 +2218,7 @@ const swatch = (kind, id) => {
   if (kind === 'bg') return `<span class="bgs" style="background:linear-gradient(${Art.BGS[id][1] || Art.LANDS.jaga.sky})"></span>`;
   const t = Art.THREADS[id]; return `<span class="th" style="background:linear-gradient(${t[2]} 30%,${t[3]} 30% 55%,${t[2]} 55%);border-color:${t[1]}"></span>`;
 };
-const style = () => [['set', 'Obrazki', Object.entries(Art.SETS)], ['skin', 'Kostki', Object.entries(Art.SKINS).map(([k, v]) => [k, v[0]])], ['bg', 'Tło', Object.entries(Art.BGS).map(([k, v]) => [k, v[0]])], ['thread', 'Magiczna smuga', Object.entries(Art.THREADS).map(([k, v]) => [k, v[0]])]]
+const style = () => `<h2>Sklep</h2><div class="lada"><span>Płacisz złotem i diamentami, które zdobywasz w grze.</span><button class="alt" data-act="skarb">Za co je dostaję?</button></div>` + [['set', 'Obrazki', Object.entries(Art.SETS)], ['skin', 'Kostki', Object.entries(Art.SKINS).map(([k, v]) => [k, v[0]])], ['bg', 'Tło', Object.entries(Art.BGS).map(([k, v]) => [k, v[0]])], ['thread', 'Magiczna smuga', Object.entries(Art.THREADS).map(([k, v]) => [k, v[0]])]]
   .map(([kind, t, a]) => `<h2>${t}</h2><div class="shop">${a.map(([id, n]) => `<button data-act="wear" data-kind="${kind}" data-id="${id}" aria-pressed="${S.use[kind] === id}">${swatch(kind, id)}<b>${n}</b><span>${S.use[kind] === id ? 'Używasz' : S.own[id] ? 'Załóż' : cost(kind, id).icon + cost(kind, id).n}</span></button>`).join('')}</div>`).join('');
 // ---------- profil ----------
 const me = () => {
@@ -2216,7 +2263,7 @@ const result = (k, r) => {
   if (end) { const l = legendOf(leg[0]); $('resh').textContent = l.foe; $('resp').innerHTML = `<canvas id="resboss" width="320" height="320" style="width:130px;height:130px"></canvas><b>Boss pokonany!</b><span style="font-size:1.0625rem">${l.outro}</span>` + $('resp').innerHTML; $('resboss').getContext('2d').drawImage(bossSprite(l.id, 320), 0, 0); }
   if (r.duel) { const d = r.duel; $('resh').textContent = d.win ? 'Wygrywasz pojedynek!' : `Duch był szybszy o ${mmss(d.by)}`; $('resp').innerHTML = `<canvas id="resduch" width="220" height="220" style="width:96px;height:96px"></canvas><span class="duelt"></span>` + $('resp').innerHTML; $('resp').querySelector('.duelt').textContent = `Ty ${mmss(r.ms)}, ${d.n} ${mmss(d.t)}`; ghostPic($('resduch').getContext('2d'), 110, 110, 190, 0); $('resnext').textContent = d.win ? 'Dalej' : 'Rewanż'; }
   $('resnext').onclick = () => { $('dres').close(); if (r.duel) { if (r.duel.win) go('modes'); else { S.games[k] = { m: [], p: [], h: 0, ms: 0, duel: r.duel.game }; open(k); } } else if (leg) { if (!end) begin(leg[0], leg[1] + 1); else { const c = current(); lap = lapOf(c); travel(c % LAP); } } else if (lin) open(`${k[0]}:${S.lin[k[0]]}`); else if (f) freeGo(); else if (r.sprint !== undefined) startSprint(); else if (k[0] === 'e') sub(eventView()); else go('today'); };
-  $('resshare').hidden = r.sprint !== undefined || !S.ghost || S.ghost.from !== k; $('resshare').textContent = r.duel ? 'Odeślij swojego ducha' : 'Wyzwij znajomego na pojedynek'; $('resshare').onclick = () => invite();
+  $('resshare').hidden = r.sprint !== undefined || /^q:0:[0-3]$/.test(k) || !S.ghost || S.ghost.from !== k; $('resshare').textContent = r.duel ? 'Odeślij swojego ducha' : 'Wyzwij znajomego na pojedynek'; $('resshare').onclick = () => invite();
   $('dres').showModal(); finale(r, end); lift();
 };
 $('resclose').onclick = () => $('dres').close();
@@ -2234,8 +2281,8 @@ $('home').addEventListener('click', e => {
   if (d.open) return open(d.open);
   if (d.day) { calDay = d.day; calM = d.day.slice(0, 7); return go('today'); }
   const a = d.act; if (!a) return;
-  if (a === 'gift') { S.gift = dayKey(); S.coins += 20; felt(); toast('+20 złota'); redraw(); }
-  if (a === 'event') sub(eventView()); if (a === 'free') sub(freeView()); if (a === 'rules') sub(rules());
+  if (a === 'gift') bonusDnia(); if (a === 'skarb') treasure();
+  if (a === 'event') sub(eventView()); if (a === 'free') sub(freeView()); if (a === 'rules') sub(rules()); if (a === 'kurs') { delete S.games['u:0']; open('u:0'); }
   if (a === 'mon') { const [y, m] = (calM || dayKey().slice(0, 7)).split('-').map(Number), n = new Date(y, m - 1 + +d.d, 1); calM = `${n.getFullYear()}-${pad2(n.getMonth() + 1)}`; redraw(); }
   if (a.startsWith('lin-')) open(`${a[4]}:${S.lin[a[4]]}`); if (a === 'sprint') startSprint(); if (a === 'freego') freeGo();
   if (a === 'code') { $('codeerr').hidden = true; $('dcode').showModal(); }
@@ -2261,7 +2308,7 @@ if (document.fullscreenEnabled) {
 const OPT = [['sound', 'Dźwięk'], ['music', 'Spokojna muzyka'], ['vib', 'Wibracje'], ['dim', 'Przyciemniaj zablokowane'], ['pts', 'Punkty na planszy'], ['time', 'Czas na planszy'], ['fx', 'Wodotryski'], ['calm', 'Mniej ruchu'], ...(document.fullscreenEnabled && touch ? [['full', 'Pełny ekran']] : [])];
 const settings = () => { $('opts').innerHTML = OPT.map(([k, t]) => `<button class="row" role="switch" aria-checked="${S.set[k]}" data-opt="${k}">${t}<i class="sw"></i></button>`).join(''); $('backup').value = ''; if (!$('dset').open) $('dset').showModal(); };
 $('opts').onclick = e => { const k = e.target.closest('[data-opt]')?.dataset.opt; if (!k) return; S.set[k] = !S.set[k]; wake(); save(); if (k === 'vib') buzz(20); if (k === 'music') music(); if (k === 'full') fullScreen(S.set.full); if (k === 'fx') power = 1; theme(); e.target.closest('button').setAttribute('aria-checked', S.set[k]); refresh(); kick(); };
-$('setclose').onclick = () => { $('dset').close(); if (!playing) redraw(); };
+$('setclose').onclick = () => { $('dset').close(); if (!playing && $('tytul').hidden) redraw(); };
 $('menu').onclick = () => { const done = Engine.done(L, B); $('mrestart').hidden = !!sprint || done; $('dmenu').showModal(); };
 // Przycisk Wstecz w aplikacji na Androida; fałsz znaczy, że nie ma już dokąd wracać
 window.goBack = () => {
@@ -2269,12 +2316,13 @@ window.goBack = () => {
   if (d) d.close();
   else if (!$('play').hidden) $('mhome').click();
   else if (!$('panel').hidden && $('panel').querySelector('.back')) $('panel').querySelector('.back').click();
+  else if ($('home').hidden) return false;
   else if (tab !== 'swiat') go('swiat');
-  else return false;
+  else title();
   return true;
 };
 $('mclose').onclick = () => $('dmenu').close();
-$('mhome').onclick = () => { $('dmenu').close(); if (Engine.done(L, B) && !sprint) return leave(); const k = key[0]; if (k === 'q') go('swiat', +key.split(':')[1]); else go(k === 'd' || k === 'e' ? 'today' : 'modes'); };
+$('mhome').onclick = () => { $('dmenu').close(); if (Engine.done(L, B) && !sprint) return leave(); const k = key[0]; if (k === 'u') { S.seen.nauka = 1; delete S.games[key]; S.last = null; return go('swiat'); } if (k === 'q') go('swiat', +key.split(':')[1]); else go(k === 'd' || k === 'e' ? 'today' : 'modes'); };
 const restart = () => { clearTimeout(finT); const o = S.games[key]; S.games[key] = { m: [], p: [], h: 0, ms: 0, goal: o.goal }; open(key); };
 $('mrestart').onclick = () => { $('dmenu').close(); restart(); };
 $('wstecz').onclick = () => $('mhome').click();
@@ -2283,11 +2331,11 @@ $('mrules').onclick = () => { $('dmenu').close(); const k = key; sub(rules()); c
 // Kopia zapisu: tekst do schowka i z powrotem
 $('bcopy').onclick = () => { const t = 'MYTHJONG1.' + btoa(unescape(encodeURIComponent(JSON.stringify(S)))); copy(t); };
 $('bload').onclick = () => { try { const m = /MYTHJONG1\.([A-Za-z0-9+/=]+)/.exec($('backup').value.replace(/\s/g, '')), s = JSON.parse(decodeURIComponent(escape(atob(m[1])))); if (!valid(s)) throw 0; $('dset').close(); ask('Wczytać kopię?', 'Zastąpi obecny postęp na tym urządzeniu.', 'Wczytaj', () => { S = merge(s); save(); theme(); playing = false; go('swiat'); }); } catch { toast('To nie jest kopia zapisu Mythjonga'); } };
-$('breset').onclick = () => { $('dset').close(); ask('Wyczyścić cały postęp?', 'Znikną gwiazdki, złoto, diamenty i osiągnięcia. Nie da się tego cofnąć.', 'Wyczyść', () => { clearTimeout(finT); const o = S.set; S = fresh(); S.set = o; save(); theme(); go('swiat'); begin(0, 0); }); };
+$('breset').onclick = () => { $('dset').close(); ask('Wyczyścić cały postęp?', 'Znikną gwiazdki, złoto, diamenty i osiągnięcia. Nie da się tego cofnąć.', 'Wyczyść', () => { clearTimeout(finT); const o = S.set; S = fresh(); S.set = o; save(); theme(); go('swiat'); open('u:0'); }); };
 // ---------- start ----------
 const theme = () => { const r = document.documentElement; r.style.setProperty('--nitka', Art.THREADS[S.use.thread][2]); r.classList.toggle('spokoj', !lvl()); };
 let rz, lastW = 0, lastH = 0;
-addEventListener('resize', () => { if (innerWidth === lastW && innerHeight === lastH) return; const same = innerWidth === lastW; lastW = innerWidth; lastH = innerHeight; clearTimeout(rz); rz = setTimeout(() => { if (playing) layout(); else if (!$('swiat').hidden && !$('home').hidden) { sizeGlobe(); drawGlobe(); } }, 80); });
+addEventListener('resize', () => { if (innerWidth === lastW && innerHeight === lastH) return; const same = innerWidth === lastW; lastW = innerWidth; lastH = innerHeight; clearTimeout(rz); rz = setTimeout(() => { if (playing) layout(); else if (!$('tytul').hidden) { sizeTytul(); if (!tytRaf) drawTytul(); } else if (!$('swiat').hidden && !$('home').hidden) { sizeGlobe(); drawGlobe(); } }, 80); });
 // Paski systemu, czcionka albo pełny ekran zmieniają miejsce na planszę: liczymy je wtedy od nowa
 let boxes = ''; const watch = new ResizeObserver(() => { if (!playing) return; const id = [...$('play').querySelectorAll('header, nav, #area')].map(e => e.offsetWidth + 'x' + e.offsetHeight).join(); if (id !== boxes) { boxes = id; layout(); } });
 for (const e of [$('play'), $('area'), $('play').querySelector('nav'), $('play').querySelector('header')]) watch.observe(e);
@@ -2296,7 +2344,7 @@ const start = d => {
   S = load(d); lastW = innerWidth; lastH = innerHeight; theme(); quests(); save();
   for (const k in S.games) if (k[0] === 's') delete S.games[k];
   for (const s in SHAPE) for (const c of s === 'moneta' || s === 'klejnot' ? [''] : 'odlamek cukierek gwiazdka iskra'.includes(s) ? SWEET : []) bit(s, c); // gotowe przed pierwszym wybuchem
-  if (S.last && S.games[S.last] && (S.games[S.last].m.length || S.games[S.last].paid)) open(S.last, { quiet: 1 }); else { const hello = !S.seen.home; go('swiat'); if (!/duch\d*=/.test(location.hash) && hello) begin(0, 0); }
+  title();
   duelFromUrl();
 };
 const hot = window.claude?.hot;
@@ -2304,6 +2352,100 @@ hot?.snapshot?.(() => S);
 // Obrazki i kroje pisma muszą być gotowe przed pierwszym rysowaniem
 const set = Promise.all([Art.ready, ...['700 20px "Baloo 2"', '20px "Titan One"'].map(f => document.fonts?.load(f, 'aż').catch(() => {}))]);
 if (hot?.ready) hot.ready(d => set.then(() => start(d))); else set.then(() => start(hot?.data));
+
+// ---------- strona tytułowa ----------
+// Tło, postacie i mur z kostek są namalowane raz. Co klatkę przesuwamy tylko gotowe obrazki.
+const LITERY = [...'MYTHJONG'], BARWY = [['#ff9ad4', '#e8257f', '#8a1560'], ['#ffe680', '#f59a14', '#9a4a00'], ['#8ff0d8', '#14a08c', '#0a5a58'], ['#cfa8ff', '#7a3ae0', '#3c1787']];
+const OBSADA = [['yeti', -.4, .74, -.16], ['minotaur', .4, .76, -.15], ['anubis', -.15, .6, -.6], ['smok', .17, .6, -.58], ['drakula', -.29, .8, -.02], ['kraken', .3, .8, -.04], ['meduza', 0, .98, 0]];
+let tyt = null, tytRaf = 0, tytOd = 0, tytSkok = {};
+const iskry = cloud(130);
+// Kostka z własnym kolorem: gruby bok, wierzch ze światłem i to, co narysuje fn
+const klocek = (w, h, k, d, [a, b, c], fn) => {
+  const D = w * .13, o = Art.canvas((w + D + 12) * k, (h + D + 12) * k), g = o.getContext('2d'), r = w * .2; g.scale(k, k); g.translate(4, 4); g.lineJoin = 'round';
+  const body = (p, q) => { g.beginPath(); for (let u = p; u <= q; u += .5) g.roundRect(u, u, w, h, r); }, lin = (...x) => { const v = g.createLinearGradient(0, 0, w * .4, h); x.forEach((s, n) => v.addColorStop(n / (x.length - 1), s)); return v; };
+  body(0, D); g.strokeStyle = '#2b0f3a'; g.lineWidth = 3; g.stroke(); body(D * .5, D); g.fillStyle = c; g.fill(); body(0, D * .5); g.fillStyle = d || b; g.fill(); body(0, 0); g.fillStyle = lin(a, b); g.fill();
+  g.save(); body(0, 0); g.clip(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = w * .05; g.beginPath(); g.roundRect(w * .025, w * .025, w * 1.2, h * 1.2, r); g.stroke(); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.ellipse(w * .3, -h * .06, w * .9, h * .46, -.2, 0, 7); g.fill(); g.restore();
+  fn(g, w, h); return { c: o, w: w + D + 12, h: h + D + 12 };
+};
+const litera = (z, w, h, k, barwa) => klocek(w, h, k, '', barwa, (g, w, h) => {
+  g.font = `${w * .82}px "Titan One"`; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; const m = g.measureText(z), y = h / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  g.strokeStyle = '#2b0f3a'; g.lineWidth = w * .15; g.strokeText(z, w / 2, y); g.fillStyle = '#2b0f3a'; g.fillText(z, w / 2 + w * .03, y + w * .05); g.fillStyle = '#fff'; g.fillText(z, w / 2, y);
+});
+const sizeTytul = () => {
+  const el = $('tcv'), w = innerWidth, h = innerHeight, k = Math.min(devicePixelRatio || 1, 2.7, Math.sqrt(5e6 / (w * h))), wide = w > h * 1.15 && w >= 560, dol = $('tdol').getBoundingClientRect(), top = $('tgora').getBoundingClientRect().bottom;
+  el.width = w * k; el.height = h * k; Object.assign(el.style, { width: w + 'px', height: h + 'px' });
+  const lw = wide ? Math.min(dol.width / 4.1, h * .17, 118) : Math.min((w - 44) / 4.5, (dol.top - top) * .19, 104), lh = lw * 1.14, mx = wide ? dol.left + dol.width / 2 : w / 2, ly0 = wide ? Math.max(top - 14, (dol.top - 2.1 * lh) / 2 + 4) : top + 4;
+  const cx = wide ? w * .7 : w / 2, szer = wide ? w * .56 : Math.min(w, 620), niski = wide && h < 480, dolPost = wide ? h * .93 : dol.top + 6, gora = wide ? h * .14 : ly0 + lh * 2.12, Z = Math.min((dolPost - gora) * 1.02, szer * (wide ? .66 : .78)), ly = wide ? ly0 : ly0 + Math.max(0, dolPost - gora - Z * 1.02) * .42; // nadmiar miejsca na wysokim telefonie dzielimy nad i pod napisem
+  const tlo = Art.canvas(w * k, h * k), g = tlo.getContext('2d'); g.scale(k, k);
+  Art.sky(g, w, h, ['#160a3e', '#4a1a86', '#c0308a', '#ff8a6a']); Art.stars(g, w, h * .6, Engine.rng(4), 130);
+  const my = dolPost - Z * .72; Art.moon(g, cx, my, Z * .5);
+  // Góry i zamki w dwóch planach
+  const wzgorze = (y, a, n, c, s) => { const r = Engine.rng(s); g.fillStyle = c; g.beginPath(); g.moveTo(-9, h); g.lineTo(-9, y); for (let i = 0; i < n; i++) { const x = (i + 1) * w / n + 9; g.quadraticCurveTo(x - w / n / 2, y - a * (.4 + r()), x, y + (r() - .5) * a * .3); } g.lineTo(w + 9, h); g.fill(); };
+  const wieza = (x, y, a, b) => { g.fillStyle = '#3a1468'; g.fillRect(x - a / 2, y - b, a, b + 40); g.beginPath(); g.moveTo(x - a * .8, y - b); g.lineTo(x, y - b - a * 1.7); g.lineTo(x + a * .8, y - b); g.fill(); g.fillStyle = '#ffe14d'; g.beginPath(); g.roundRect(x - a * .13, y - b * .8, a * .26, a * .4, a * .13); g.fill(); };
+  const m = Math.min(szer, 520); for (const s of [-1, 1]) for (const [d, a, b] of [[.47, .1, .62], [.39, .075, .44], [.55, .08, .4]]) wieza(cx + s * d * m, dolPost - Z * .25, a * m, b * Z);
+  wzgorze(dolPost - Z * .3, Z * .18, 5, '#4a1a7a', 2); wzgorze(dolPost - Z * .12, Z * .12, 6, '#2e1058', 7);
+  // Mur z kostek zasłania dół postaci
+  const kk = Math.max(38, Math.min(58, szer / 8.4)), kh = kk * 1.15, n = Math.ceil(w / kk) + 1, mur = Art.canvas(w * k, (kh * 2.4) * k), q = mur.getContext('2d'), face = Engine.shuffled([1, 7, 9, 11, 14, 18, 20, 25, 29, 30, 31, 33, 22, 21, 17, 13, 26, 27, 23, 15], Engine.rng(9)); q.scale(k, k);
+  const sk = Art.SKINS.cukier, cegla = (i, x, y) => { const f = i % 7 === 3 ? klocek(kk, kh, k, '', ['#9a6cff', '#4a1f9c', '#8a1f8f'], (g, w, h) => Art.motif(g, 7, w / 2, h / 2, w * .62)) : klocek(kk, kh, k, sk[4], ['#ffffff', sk[2], sk[5]], (g, w, h) => Art.motif(g, face[i % 20], w / 2, h / 2, w * .84)); q.drawImage(f.c, x, y, f.w, f.h); };
+  for (let i = -1, x = niski ? w * .4 : -kk * .4; x < w + 9; i++, x += kk) cegla(i + 8, x, kh * .62 + 4); for (let i = 0; i < n + 1; i++) { const x = (niski ? w * .4 : -kk * .4) + (i + .5) * kk; if ([0, 1, n - 2, n - 3, n - 1].includes(i) || i === 4 && w > 380) cegla(i + 21, x, 4); }
+  const cien = g.createLinearGradient(0, dolPost - 30, 0, h); cien.addColorStop(0, 'rgba(28,11,58,0)'); cien.addColorStop(.3, 'rgba(28,11,58,.95)'); cien.addColorStop(1, '#1c0b3a');
+  const post = OBSADA.map(([id, x, z, y]) => { const s = z * Z, c = Art.canvas(s * k, s * k), p = c.getContext('2d'); p.scale(k, k); Art.boss(p, id, s / 2, s / 2, s); if (z < .78) { p.globalCompositeOperation = 'source-atop'; p.fillStyle = 'rgba(58,16,104,.34)'; p.fillRect(0, 0, s, s); } return { id, c, s, x: cx + x * szer, y: dolPost + y * Z - s / 2 - kh * .1 }; });
+  const lit = LITERY.map((z, i) => { const r = i >> 2, a = i & 3, o = litera(z, lw, lh, k, BARWY[(a + r * 2) % 4]), x = mx + (a - 1.5) * lw * 1.09 + (r ? lw * .12 : -lw * .1), y = ly + lh * (.56 + r * 1.03) + Math.abs(a - 1.5) * lw * (r ? -.03 : .07); return { ...o, x, y, kat: (a - 1.5) * .045 + (r ? -.02 : .015) }; });
+  tyt = { w, h, k, tlo, mur, murY: dolPost - kh * 1.35, kh, cien, post, lit, lw, lh, cx, my, Z, mx };
+};
+const odbicie = t => { if (t >= 1) return 1; const n = 7.5625, d = 2.75; return t < 1 / d ? n * t * t : t < 2 / d ? n * (t -= 1.5 / d) * t + .75 : t < 2.5 / d ? n * (t -= 2.25 / d) * t + .9375 : n * (t -= 2.625 / d) * t + .984375; };
+let tytNast = 0, tytPuk = 0;
+const drawTytul = () => {
+  tytRaf = 0; if ($('tytul').hidden || !tyt) return; const T = now(), t = T - tytOd, z = tyt, g = $('tcv').getContext('2d'), moc = lvl(), k = z.k;
+  g.setTransform(k, 0, 0, k, 0, 0); g.drawImage(z.tlo, 0, 0, z.w, z.h);
+  // Promienie księżyca
+  g.save(); g.translate(z.cx, z.my); g.rotate(moc ? T / 26000 : .2); g.fillStyle = 'rgba(255,226,244,.075)'; for (let i = 0; i < 10; i++) { g.rotate(Math.PI / 5); g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, z.Z * 1.25, 0, .3); g.fill(); } g.restore();
+  z.post.forEach((p, i) => {
+    const wej = moc ? out(clamp((t - 120 - i * 70) / 620)) : 1, u = moc && tytSkok[p.id] ? clamp((T - tytSkok[p.id]) / 620) : 1, bob = moc ? Math.sin(T / (900 + i * 90) + i * 1.7) * p.s * .014 : 0, hop = Math.sin(u * Math.PI) * p.s * .14;
+    g.save(); g.translate(p.x, p.y + p.s / 2 + (1 - wej) * p.s * .8 + bob - hop); g.rotate(moc ? Math.sin(T / 1300 + i * 2) * .016 + Math.sin(u * 9.4) * .05 * (1 - u) : 0); g.drawImage(p.c, -p.s / 2, -p.s, p.s, p.s); g.restore();
+  });
+  g.fillStyle = z.cien; g.fillRect(0, z.murY, z.w, z.h);
+  g.drawImage(z.mur, 0, z.murY, z.w, z.kh * 2.4);
+  z.lit.forEach((l, i) => {
+    const od = 260 + i * 95, w = moc ? clamp((t - od) / 720) : 1, y = l.y - (1 - odbicie(w)) * (l.y + l.h), u = moc && tytSkok[i] ? clamp((T - tytSkok[i]) / 520) : 1, bob = moc && w === 1 ? Math.sin(T / 800 + i * .7) * z.lw * .02 : 0;
+    if (moc && w > .37 && !(tytPuk & 1 << i)) { tytPuk |= 1 << i; burst(l.x, l.y + z.lh * .45, 7, { z: 13, speed: 190, life: 620 }, iskry); clack(); }
+    g.save(); g.translate(l.x, y + bob - Math.sin(u * Math.PI) * z.lw * .3); g.rotate(l.kat + Math.sin(u * 12.6) * .16 * (1 - u)); g.drawImage(l.c, -l.w / 2, -l.h / 2, l.w, l.h);
+    const b = moc ? (T % 5200 - i * 90 - 1400) / 360 : 2; if (b > 0 && b < 1 && w === 1) { g.globalCompositeOperation = 'lighter'; g.globalAlpha = Math.sin(b * Math.PI) * .5; g.drawImage(l.c, -l.w / 2, -l.h / 2, l.w, l.h); } g.restore();
+  });
+  if (moc && T > tytNast) { tytNast = T + 210 / moc; const nn = Math.random(); iskry.add(nn < .12 ? { s: bit('nietoperz', '#1c082c'), x: -20, y: rnd(z.murY * .25, z.murY * .8), vx: rnd(60, 120), vy: rnd(-14, 8), drag: 0, z: rnd(20, 34), z1: 1, life: 1e3 * z.w / 70, r: 0, spin: .012 } : { s: bit(any(['iskra', 'iskra', 'gwiazdka', 'cukierek']), any(SWEET)), x: rnd(0, z.w), y: rnd(z.murY * .5, z.murY + z.kh), vx: rnd(-8, 8), vy: rnd(-34, -14), drag: 0, vr: rnd(-1, 1), z: rnd(7, 15), z1: .6, life: rnd(2600, 4600), a: .85, r: rnd(0, 6) }); }
+  iskry.draw(g, T, k);
+  if (moc && !document.hidden) tytRaf = requestAnimationFrame(drawTytul);
+};
+const nowy = () => !S.seen.nauka && !S.xp;
+const title = () => {
+  show('tytul'); const swiezy = nowy(), dalej = S.last && S.games[S.last] && S.games[S.last].m.length ? S.last : null, n = nextNew(), l = n && legendOf(n[0]);
+  $('tgraj').querySelector('b').textContent = dalej ? 'Graj dalej' : 'Graj';
+  $('tgraj').querySelector('span').textContent = swiezy ? 'Zasady poznasz w minutę' : dalej ? Boards.get(dalej).title : n ? n[1] === STEPS - 1 ? `Czeka boss: ${l.foe}` : `${l.foe}, plansza ${n[1] + 1} z ${STEPS}` : 'Plansze dnia';
+  $('tskroty').hidden = $('tportfel').hidden = swiezy; $('tbonus').classList.toggle('jest', S.gift !== dayKey()); wallet(); paintIcons($('tskroty'));
+  tytOd = now(); tytPuk = 0; tytSkok = {}; iskry.clear(); sizeTytul(); cancelAnimationFrame(tytRaf); drawTytul();
+};
+$('tgraj').onclick = () => { wake(); if (nowy()) return open('u:0'); if (S.last && S.games[S.last] && S.games[S.last].m.length) return open(S.last, { quiet: 1 }); const n = nextNew(); if (n) begin(...n); else go('today'); };
+$('tmapa').onclick = () => { wake(); go('swiat'); }; $('tdzis').onclick = () => { wake(); go('today'); }; $('tsklep').onclick = () => { wake(); go('style'); }; $('tbonus').onclick = () => { wake(); bonusDnia(); };
+$('tust').onclick = () => { wake(); settings(); }; $('tportfel').onclick = () => treasure(); $('dom').onclick = () => title();
+$('tcv').addEventListener('pointerdown', e => {
+  if (!tyt) return; wake(); const x = e.clientX, y = e.clientY, i = tyt.lit.findIndex(l => Math.abs(x - l.x) < tyt.lw / 2 && Math.abs(y - l.y) < tyt.lh / 2);
+  if (i >= 0) { tytSkok[i] = now(); pluck(note(i + 2), 0, .1, .9); clack(); buzz(12); return burst(x, y, 12, {}, iskry); }
+  const p = [...tyt.post].reverse().find(p => Math.abs(x - p.x) < p.s * .36 && y > p.y - p.s * .36 && y < p.y + p.s / 2); if (p) { tytSkok[p.id] = now(); pluck(note(-3), 0, .1, 1); buzz(16); burst(p.x, p.y, 14, { shapes: ['gwiazdka', 'iskra'], colors: Art.LANDS[p.id].sweet }, iskry); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !tytRaf) drawTytul(); });
+// ---------- codzienny bonus ----------
+// Siedem prezentów po kolei. Kto opuści dzień, niczego nie traci: następny prezent po prostu czeka.
+const DARY = [{ coins: 20 }, { help: { h: 1 } }, { coins: 30 }, { help: { m: 1 } }, { coins: 40 }, { help: { s: 1, u: 1 } }, { coins: 60, gems: 3 }];
+const znakPomocy = k => `<i class="kolo">${$(HELPERS.find(h => h[1] === k)[0]).querySelector('svg').outerHTML}</i>`;
+const bonusDnia = () => {
+  const jest = S.gift !== dayKey(), n = S.giftN % 7;
+  $('dary').innerHTML = DARY.map((d, i) => { const byl = i < n || !jest && !n && S.giftN, teraz = i === n && jest; return `<div class="${byl ? 'byl' : teraz ? 'teraz' : ''}"><span>${byl ? 'Odebrane' : teraz ? 'Teraz' : i + 1}</span><b>${d.coins ? coin : ''}${d.gems ? gem : ''}${Object.keys(d.help || {}).map(znakPomocy).join('')}</b><em>${[d.coins, d.gems].filter(Boolean).join(' + ') || Object.keys(d.help).map(() => '+1').join(' ')}</em></div>`; }).join('');
+  $('bonusp').textContent = jest ? 'Prezent na dziś jest Twój.' : 'Dzisiejszy prezent już masz. Następny czeka od jutra.'; $('bonusok').textContent = jest ? 'Odbierz' : 'Zamknij'; if (!$('dbonus').open) $('dbonus').showModal();
+};
+$('bonusok').onclick = () => {
+  if (S.gift === dayKey()) return $('dbonus').close(); wake(); const d = DARY[S.giftN % 7], got = give(d.help || {}); let zl = d.coins || 0; for (const k in d.help || {}) if (!got[k]) zl += 20; // pełny licznik pomocy zamienia się w złoto
+  S.gift = dayKey(); S.giftN++; S.coins += zl; S.gems += d.gems || 0; save(); felt(); [4, 7, 9].forEach((x, a) => pluck(note(x), a * .08, .08, 1)); buzz([15, 30, 20]); $('dbonus').close(); toast(`Prezent${prize(zl, d.gems)}${helpText(got)}`.replace(',', ':')); if ($('tytul').hidden) redraw(); else { wallet(); $('tbonus').classList.remove('jest'); burst(innerWidth / 2, innerHeight * .5, 50, { shapes: d.coins ? ['moneta', 'gwiazdka'] : undefined, speed: 460, life: 1200, up: 160 }, iskry); }
+};
 
 }
 </script>
