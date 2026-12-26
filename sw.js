@@ -1,5 +1,5 @@
 // Trzyma całą grę w telefonie, więc działa bez internetu. Numer wersji wpisuje build.js.
-const WERSJA = 'petelka-0aaa298c27', PLIKI = ['./', 'manifest.webmanifest', 'ikona-192.png', 'ikona-512.png', 'ikona-pelna-512.png'];
+const WERSJA = 'petelka-79af1e91bd', PLIKI = ['./', 'manifest.webmanifest', 'ikona-192.png', 'ikona-512.png', 'ikona-pelna-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(WERSJA).then(c => c.addAll(PLIKI.map(p => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const stare = (await caches.keys()).filter(n => n.startsWith('petelka-') && n !== WERSJA);
