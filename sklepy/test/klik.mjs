@@ -11,10 +11,10 @@ assert.equal(await js(`document.getElementById('prywatnosc').textContent.length 
 await js(`document.getElementById('tgraj').click()`); await spij(6); zrzut('2-samouczek');
 assert.ok(await js(`document.querySelectorAll('#cells [data-i]').length`) > 0, 'brak kostek');
 const zapis = await js(`localStorage['mythjong-1']`); assert.ok(zapis, 'brak zapisu');
-await js(`document.querySelectorAll('dialog[open]').forEach(d => d.close()); settings()`); await spij(3); zrzut('3-ustawienia');
+await js(`document.querySelectorAll('dialog[open]').forEach(d => d.close()); document.getElementById('wstecz').click(); document.getElementById('dom').click(); document.getElementById('tust').click()`); await spij(3); zrzut('3-ustawienia');
 // Link do pojedynku nie może prowadzić na adres wewnętrzny
 await js(`navigator.clipboard.writeText(location.origin + '/#duch7=x')`);
-await js(`document.getElementById('setclose').click(); open('q:0:0')`).catch(e => console.log('open', e.message)); await spij(4); zrzut('4-plansza');
-await js(`localStorage['mythjong-lang'] = 'pl'; location.reload()`).catch(() => {}); await spij(6);
+await js(`document.getElementById('setclose').click(); document.getElementById('tmapa').click()`); await spij(3); zrzut('4-mapa');
+await js(`localStorage['mythjong-lang'] = 'pl'; setTimeout(() => location.reload(), 50)`); await spij(8);
 assert.equal(await js(`document.documentElement.lang + document.title`), 'plMythjong');
 console.log('OK'); process.exit();

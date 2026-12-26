@@ -4,6 +4,7 @@ on:
     branches: ['claude/**']
     paths: ['sklepy/**', '.github/workflows/sklepy.yml']
   workflow_dispatch:
+concurrency: { group: sklepy-${{ github.ref }}, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   android:

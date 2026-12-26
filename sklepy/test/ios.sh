@@ -10,4 +10,8 @@ for j in en pl; do
   xcrun simctl launch --terminate-running-process $U pl.mythjong.game -AppleLanguages "($j)" -AppleLocale $j; sleep 20
   xcrun simctl io $U screenshot wynik/$2-$j.png
 done
-xcrun simctl spawn $U defaults read pl.mythjong.game | head -c 600 > wynik/$2-zapis.txt || true
+# Pierwsza plansza, potem ustawienia po ponownym uruchomieniu
+K() { SIMCTL_CHILD_TEST_JS="$1" xcrun simctl launch --terminate-running-process $U pl.mythjong.game; sleep 18; xcrun simctl io $U screenshot wynik/$2.png; }
+K "document.getElementById('tgraj').click(); document.querySelectorAll('#cells [data-i]').length" $2-plansza
+K "document.getElementById('tust').click(); [typeof Most.kopiuj, !!localStorage['mythjong-1'], !!document.getElementById('prywatnosc')].join()" $2-ustawienia
+xcrun simctl spawn $U defaults read pl.mythjong.game | head -c 3000 > wynik/$2-zapis.txt || true

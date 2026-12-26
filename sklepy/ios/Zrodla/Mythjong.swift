@@ -92,6 +92,15 @@ final class Gra: UIViewController, WKURLSchemeHandler, WKScriptMessageHandler, W
 
   func webViewWebContentProcessDidTerminate(_ w: WKWebView) { w.load(URLRequest(url: Self.adres)) }
 
+  #if DEBUG
+  // Test w symulatorze podaje tu polecenia, bo nie umie dotykać ekranu
+  func webView(_ w: WKWebView, didFinish n: WKNavigation!) {
+    if let js = ProcessInfo.processInfo.environment["TEST_JS"] {
+      DispatchQueue.main.asyncAfter(deadline: .now() + 3) { w.evaluateJavaScript(js) { o, e in UserDefaults.standard.set("\(String(describing: o)) \(String(describing: e))", forKey: "test") } }
+    }
+  }
+  #endif
+
   // MARK: Prośby z gry
 
   func userContentController(_ u: WKUserContentController, didReceive m: WKScriptMessage) {
