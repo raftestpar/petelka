@@ -39,7 +39,8 @@ header h1,#count,#pts:not(:empty){background:var(--felt);color:var(--dark);borde
 #play nav{width:100%;display:flex;justify-content:center;gap:clamp(4px,3vw,34px);padding:12px 8px 8px;background:var(--len);box-shadow:0 -2px 0 #d99a1c,0 -6px 14px #0002}
 #play nav button{position:relative;flex:0 1 92px;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:.9375rem;line-height:1.1;color:var(--ink)}
 #play nav .kolo{width:58px;height:58px}#play nav .kolo svg{width:30px;height:30px}#play nav button:active .kolo{transform:translateY(2px)}#play nav button:disabled{cursor:default}#play nav button:disabled .kolo{opacity:.4}
-@media (max-height:620px){#play nav .kolo{width:48px;height:48px}#play nav{padding:9px 6px 6px}}
+/* Na telefonie pasek jest niski: same znaki, a nazwy czyta czytnik ekranu. Na szerokim ekranie nazwy zostają. */
+#play:not(.wide) nav{padding:6px 8px 5px}#play:not(.wide) nav .kolo{width:42px;height:42px}#play:not(.wide) nav .kolo svg{width:25px;height:25px}#play:not(.wide) nav button{flex-direction:row;justify-content:center;gap:6px;min-height:44px}#play:not(.wide) nav button:not(.put)>span:not(#price){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#play:not(.wide) #price{left:calc(50% + 12px);top:-3px;font-size:.8125rem;min-width:26px;padding:1px 5px}
 .main{background:var(--btn);color:#fff;font-weight:700;font-size:1.375rem;min-height:58px;padding:10px 28px;border-radius:16px;box-shadow:0 4px 0 #123b37}
 .main:active{transform:translateY(3px);box-shadow:0 1px 0 #123b37}
 .main.small{font-size:1.125rem;min-height:48px;padding:6px 18px}
@@ -1218,7 +1219,7 @@ const music = () => {
 };
 
 // Plansza na Canvas: haft to tysiące ściegów, więc rysujemy je raz i potem tylko przesuwamy gotowe obrazki.
-const cv = $('cv'), ASPECT = 1.15, TH = .13;
+const cv = $('cv'), TH = .13; let ASPECT = 1.15; // wysokość kostki do szerokości; na wysokim telefonie kostki rosną w górę
 let g = cv.getContext('2d', { alpha: false }), key, L, B, G, I, sel = -1, hinted = null, fx = [], finishing = 0, dpr = 1, spr = {}, haft, cloth, order = [], raf = 0, RED = [], peek = [], sprint = null, playing = false;
 let W = 60, H = 69, D = 8, minX = 0, minY = 0, cw = 0, ch = 0, bh = 0, tw = 0, lost = false;
 let vw = 0, vh = 0, OX = 0, BY = 0, SX = 0, SY = 0, at = [], clothId = ''; // ekran, lewy górny róg planszy, środek i góra okienek, miejsca kostek na ekranie
@@ -1244,7 +1245,7 @@ const open = (k, opt = {}) => {
   lead = leadAt = ghostN = 0; freshTrail(); sel = -1; hinted = null; fx = []; finishing = 0; flash = ''; peek = []; looks.clear(); lost = false; trimGames();
   show('play'); playing = true;
   $('cells').innerHTML = order.map(i => `<button data-i="${i}"></button>`).join('');
-  $('third').querySelector('span').textContent = tri() ? 'Odłóż' : 'Magnes'; $('third').hidden = L.mode === 'onet' || mem() || !!sprint; $('undo').hidden = mem();
+  $('third').querySelector('span').textContent = tri() ? 'Odłóż' : 'Magnes'; $('third').classList.toggle('put', tri()); $('third').hidden = L.mode === 'onet' || mem() || !!sprint; $('undo').hidden = mem();
   refresh(); layout(); save(); if (S.set.music) music();
   if (Engine.done(L, B)) { finish(true); return; }
   if (isLost()) return lose();
@@ -1265,9 +1266,9 @@ const reseat = blow => {
 const layout = () => {
   if (!playing) return; shown = B.slots || L.slots;
   const P = $('play'), wideNow = P.clientWidth > P.clientHeight * 1.15 && P.clientWidth >= 560; P.classList.toggle('wide', wideNow);
-  const css = getComputedStyle(P), pad = k => parseFloat(css['padding' + k]) || 0, x0 = pad('Left') + 5, y0 = pad('Top') + 5; vw = P.clientWidth; vh = P.clientHeight;
+  const css = getComputedStyle(P), pad = k => parseFloat(css['padding' + k]) || 0, edge = P.clientWidth < 560 ? 2 : 5, x0 = pad('Left') + edge, y0 = pad('Top') + 5; vw = P.clientWidth; vh = P.clientHeight;
   const nav = P.querySelector('nav'), head = P.querySelector('header'), lift = slot() ? .1 : TH, side = tri() && B.side.length;
-  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - 5, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : nav.offsetTop - 8, foe = L.boss && !wideNow ? Math.min(150, (bottom - top) * .19) : 0, duo = G.duel ? 52 : 0, ah = bottom - top - (wideNow ? 0 : foe + duo);
+  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - edge, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : nav.offsetTop - 6, foe = L.boss && !wideNow ? Math.min(150, (bottom - top) * .19) : 0, duo = G.duel ? 52 : 0, ah = bottom - top - (wideNow ? 0 : foe + duo);
   // Na szerokim ekranie próbujemy też okienek obok planszy. Planszy, w której liczą się boki kostek, nie obracamy. Wygrywa układ z największymi kostkami.
   const fit = (turn, beside) => {
     const p = seat(turn), w0 = L.wind || L.boss === 'diabel' ? .5 : 0, base = w0 ? L.slots.flatMap(([x, y, z]) => (z ? [-w0, w0] : [0]).map(d => turn ? [y, x + d, z] : [x + d, y, z])) : L.slots.map(([x, y, z]) => turn ? [y, x, z] : [x, y, z]), left = Math.min(...base.map(s => s[0] - s[2] * lift)), up = Math.min(...base.map(s => s[1] * ASPECT - s[2] * lift));
@@ -1276,7 +1277,10 @@ const layout = () => {
     else w = Math.min((x1 - x0) / uw, slot() ? (ah - 28) / (uh + 1.06 * ASPECT) : tri() ? (ah - (side ? 34 : 18)) / (uh + uw * (side ? 2 : 1) * ASPECT / 7) : ah / uh); // tacka ma 7 miejsc na szerokość planszy
     return { p, turn, left, up, uw, uh, beside, w: Math.min(w, 170) };
   };
-  let best = fit(false, false); if (wideNow) { const more = []; if (slot()) more.push(fit(false, true)); if (L.mode !== 'pair' && !slot()) more.push(fit(true, false)); for (const m of more) if (m.w > best.w * 1.06) best = m; }
+  ASPECT = 1.15; let best = fit(false, false);
+  if (!wideNow && !mem() && L.mode !== 'onet') while (ASPECT > 1.08) { ASPECT -= .01; const f = fit(false, false); if (f.w < best.w + .01) { ASPECT += .01; break; } best = f; } // na niskim kostki robią się szersze
+  if (!wideNow && !mem() && L.mode !== 'onet') while (ASPECT < 1.32) { ASPECT += .01; const f = fit(false, false); if (f.w < best.w - .01) { ASPECT -= .01; break; } best = f; } // kostki już na całą szerokość biorą wolną wysokość
+  if (wideNow) { const more = []; if (slot()) more.push(fit(false, true)); if (L.mode !== 'pair' && !slot()) more.push(fit(true, false)); for (const m of more) if (m.w > best.w * 1.06) best = m; }
   turned = best.turn; at = best.p; minX = best.left; minY = best.up; W = best.w; H = W * ASPECT; D = W * lift; cw = best.uw * W; bh = best.uh * W; dpr = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(6e6 / (vw * vh)));
   if (wideNow) {
     tw = tri() ? cw / 7 : slot() ? W * 1.06 : 0; if (best.beside) tw = Math.max(tw, Math.min(W * 1.35, tw + (x1 - x0 - cw - 4 * (tw + 12) - 12) * .12)); const need = best.beside ? 4 * (tw + 12) + 12 : 168, spare = x1 - x0 - need - cw; OX = x0 + need + spare / 2; P.style.setProperty('--side', OX - x0 + 'px');
@@ -1315,7 +1319,7 @@ const sprite = (what, gold) => {
   t.strokeStyle = gold ? '#7a4a00' : k[3]; t.lineWidth = gold ? 2 : 1.2; t.stroke();
   if (what === 'back') { t.setLineDash([4, 4]); t.strokeStyle = '#ffffffaa'; t.lineWidth = 1.4; t.beginPath(); t.roundRect(5, 5, W - 10, H - 10, r * .6); t.stroke(); t.setLineDash([]); Art.parts(t, Art.BLOOM(k[4]), W / 2, H / 2, W * .56, 0, 1, 3); return c; }
   if (what >= Engine.SEASON) { t.strokeStyle = '#7a4a00'; t.lineWidth = 4; t.beginPath(); t.roundRect(4.5, 4.5, W - 9, H - 9, r * .65); t.stroke(); t.strokeStyle = '#e8ae2e'; t.lineWidth = 2.4; t.stroke(); }
-  Art.face(t, S.use.set, what, W / 2, H / 2, W * (what >= Engine.SEASON ? .7 : .86)); return c;
+  Art.face(t, S.use.set, what, W / 2, H / 2, W * (what >= Engine.SEASON ? .7 : .86) * Math.max(1, Math.min(1.12, ASPECT / 1.15))); return c;
 };
 const tile = (m, x, y, s = 1, dark = false, gold = false, sx = 1) => {
   g.save(); g.translate(x + W / 2, y + H / 2); g.scale(s * sx, s); g.translate(-W / 2 - 4, -H / 2 - 4);
@@ -1976,7 +1980,7 @@ const freeView = () => {
   const f = freeSet, sh = SHAPED.includes(f.mode), o = [...S.fav, ...Boards['piwn'.includes(f.mode) ? 'big' : 'bySize'].filter(i => !S.fav.includes(i))], seg = (n, a) => `<div class="seg" role="group">${a.map(([v, t]) => `<button data-act="set" data-k="${n}" data-v="${v}" aria-pressed="${String(f[n]) === String(v)}">${t}</button>`).join('')}</div>`;
   return `<button class="back" data-tab="modes">‹ Tryby</button><h2>Dowolna plansza</h2>${seg('mode', Object.entries(MODES))}${seg('diff', DIFFS.map((d, i) => [i, d]))}<button class="main wide" data-act="freego">Zagraj${sh ? ': ' + SHAPES[f.shape][0] : ''}</button>${sh ? `<button class="row" data-act="fav">${S.fav.includes(f.shape) ? 'Usuń układ z ulubionych' : 'Dodaj układ do ulubionych'}</button><div class="shapes">${o.map(i => `<button data-act="set" data-k="shape" data-v="${i}" aria-pressed="${f.shape === i}">${mini(i, 'piwn'.includes(f.mode))}<span>${S.fav.includes(i) ? '♥ ' : ''}${SHAPES[i][0]}</span></button>`).join('')}</div>` : ''}`;
 };
-const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><div class="rules"><p><span><b>Mahjong.</b> Bierz kostki, na których nic nie leży i które mają wolny lewy albo prawy bok. Wskakują do okienek na górze. Dwie takie same w okienkach znikają. Gdy cztery okienka zapełnią się bez pary, przegrywasz.</span></p><p><span><b>Klasyczny.</b> Znajdziesz go w dowolnej planszy. Zbijasz pary od razu, bez okienek.</span></p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><span><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nic nie kosztuje. W Pamięci liczą się pomyłki.</span></p><p><span><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</span></p><p><span><b>Tajne światy.</b> Ukryte przejścia otwierają się w trakcie zwykłej planszy. Łapiesz tam wirujące pary przez 30 sekund, a potem wracasz tam, gdzie była Twoja plansza. Podpowiedzi są w zakładce Ja.</span></p><p><span><b>Złoto i diamenty.</b> Złoto dostajesz za każdą planszę, a diamenty za serie i wyzwania. Dotknij ich u góry, żeby zobaczyć, za co dokładnie. Kupujesz za nie wygląd. Złotem płacisz też za Magnes, który ściąga brakującą kostkę do pary, nawet spod innych, i na drugą szansę po przegranej.</span></p></div>`;
+const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><div class="rules"><p><span><b>Mahjong.</b> Bierz kostki, na których nic nie leży i które mają wolny lewy albo prawy bok. Wskakują do okienek na górze. Dwie takie same w okienkach znikają. Gdy cztery okienka zapełnią się bez pary, przegrywasz.</span></p><p><span><b>Klasyczny.</b> Znajdziesz go w dowolnej planszy. Zbijasz pary od razu, bez okienek.</span></p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><span><b>Przyciski na dole.</b> Od lewej: strzałki przetasują kostki, żarówka podpowie ruch, magnes ściągnie brakującą kostkę, a zawinięta strzałka cofnie ruch.</span></p><p><span><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nic nie kosztuje. W Pamięci liczą się pomyłki.</span></p><p><span><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</span></p><p><span><b>Tajne światy.</b> Ukryte przejścia otwierają się w trakcie zwykłej planszy. Łapiesz tam wirujące pary przez 30 sekund, a potem wracasz tam, gdzie była Twoja plansza. Podpowiedzi są w zakładce Ja.</span></p><p><span><b>Złoto i diamenty.</b> Złoto dostajesz za każdą planszę, a diamenty za serie i wyzwania. Dotknij ich u góry, żeby zobaczyć, za co dokładnie. Kupujesz za nie wygląd. Złotem płacisz też za Magnes, który ściąga brakującą kostkę do pary, nawet spod innych, i na drugą szansę po przegranej.</span></p></div>`;
 // ---------- wygląd ----------
 // Zwykłe rzeczy są za złoto, najlepsze za diamenty
 const PRICE = { set: 300, skin: 200, bg: 120, thread: 80 }, BEST = { mahjong: 25, krzyzyk: 25, porcelana: 15, srebro: 15, zlocony: 30, diament: 40, stol: 10, wieczor: 10, noc: 10, zlota: 8 };
