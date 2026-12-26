@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Pętelka</title>
-<meta name="claude:search" content="Pętelka to spokojna gra po polsku w stylu mahjong solitaire. Gracz zbija parami haftowane kafelki ułożone w piętra i z ukończonych plansz zszywa kołdry. Ma 240 plansz, plansze dnia z kalendarzem, wydarzenia, trójki, łączenie nitką, pamięć i grę na czas. Jasny len, ludowe kwiaty i ptaki, bez reklam i bez przegranej.">
+<meta name="claude:search" content="Pętelka to spokojna gra po polsku w stylu mahjong solitaire. Gracz zbiera haftowane kafelki ułożone w piętra do czterech okienek, gdzie znikają parami, i z ukończonych plansz zszywa kołdry. Ma 240 plansz, plansze dnia z kalendarzem, wydarzenia, trójki, łączenie nitką, pamięć i grę na czas. Jasny len, ludowe kwiaty i ptaki, bez reklam.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1f5a54">
 <style>
@@ -129,22 +129,25 @@ claude-share{--claude-color:#1f5a54;--claude-height:48px}
 </div>
 <div id="toast" role="status" popover="manual" hidden></div>
 <dialog id="dmenu" aria-labelledby="mh"><h2 id="mh">Menu</h2>
-  <button class="row" id="mhome">Wyjdź, plansza poczeka</button><button class="row" id="mrestart">Zacznij planszę od nowa</button><button class="row" id="mrules">Jak grać</button><button class="row" id="mset">Ustawienia</button><claude-share></claude-share>
+  <button class="row" id="mhome">Wyjdź, plansza poczeka</button><button class="row" id="mshuffle">Przetasuj planszę (liczy się jako pomoc)</button><button class="row" id="mrestart">Zacznij planszę od nowa</button><button class="row" id="mrules">Jak grać</button><button class="row" id="mset">Ustawienia</button><claude-share></claude-share>
   <button class="main" id="mclose">Graj dalej</button></dialog>
 <dialog id="dset" aria-labelledby="sh"><h2 id="sh">Ustawienia</h2><div id="opts"></div>
   <h2 style="margin-top:18px">Kopia zapisu</h2><p>Postęp jest tylko na tym urządzeniu. Skopiuj go i zachowaj w notatkach.</p>
   <button class="row" id="bcopy">Skopiuj mój postęp</button><textarea id="backup" rows="2" aria-label="Wklej kopię zapisu" placeholder="Tu wklej kopię"></textarea><button class="row" id="bload">Wczytaj wklejoną kopię</button><button class="row" id="breset">Wyczyść cały postęp</button>
   <button class="main" id="setclose">Gotowe</button></dialog>
 <dialog id="dask" aria-labelledby="askt"><h2 id="askt"></h2><p id="askp"></p><button class="main" id="askyes"></button><button class="row" id="askno" style="border:0;justify-content:center">Zostaw</button></dialog>
+<dialog id="dlose" aria-labelledby="loseh"><h2 id="loseh">Okienka pełne, przegrana</h2><p id="losep"></p><button class="main" id="loseagain">Zagraj od nowa</button><button class="row" id="lose2" style="justify-content:center">Druga szansa za 30 guzików</button><button class="row" id="losehome" style="border:0;justify-content:center">Wyjdź</button></dialog>
 <dialog id="dtip" aria-labelledby="tiph"><div id="tipi"></div><h2 id="tiph"></h2><p id="tipp"></p><button class="main" id="tipok">Rozumiem</button></dialog>
 <dialog id="dres" aria-labelledby="resh"><h2 id="resh"></h2><p id="resp"></p><button class="main" id="resnext"></button><button class="row" id="resshare" style="justify-content:center">Wyzwij znajomego</button><button class="row" id="resclose" style="justify-content:center">Zamknij</button></dialog>
 <dialog id="dcode" aria-labelledby="codeh"><h2 id="codeh">Kod od znajomego</h2><input type="text" id="codein" aria-label="Kod" placeholder="P-..." autocomplete="off"><p id="codeerr" hidden>Ten kod jest niepełny. Skopiuj go jeszcze raz.</p><button class="main" id="codeok">Zagraj</button><button class="row" id="codeno" style="border:0;justify-content:center">Wróć</button></dialog>
 <script>
 // Zasady gry. Ten plik nie zna ekranu, czasu ani zapisu.
-// Plansza (l): {mode: 'pair'|'tri'|'onet'|'mem', slots: [[x, y, piętro]], motifs, seed, season, spool, lock, gold, hid}
-// Stan (s): {t: obrazek na miejscu albo -1, open: supełki rozwiązane, tray, side, ev: co się właśnie stało}
+// 'slot' to główny tryb: wolna kostka leci do jednego z czterech okienek, a dwie takie same w okienkach znikają.
+// Plansza (l): {mode: 'slot'|'pair'|'tri'|'onet'|'mem', slots: [[x, y, piętro]], motifs, seed, season, spool, lock, gold, hid}
+// Stan (s): {t: obrazek na miejscu albo -1, open: supełki rozwiązane, tray, src: skąd wzięły się kostki w okienkach, side, ev: co się właśnie stało}
 const Engine = (() => {
-  const VERSION = 3, SEASON = 34, KEY = 38, SPOOL = 39, TRAY = 7;
+  const VERSION = 4, SEASON = 34, KEY = 38, SPOOL = 39, TRAY = 7, SLOTS = 4;
+  const room = l => l.mode === 'slot' ? SLOTS : TRAY;
   const rng = seed => () => {
     seed = (seed + 0x6D2B79F5) | 0;
     let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
@@ -158,11 +161,12 @@ const Engine = (() => {
   const links = s => {
     if (cache.has(s)) return cache.get(s);
     const l = s.map(([x, y, z]) => {
-      const o = { up: [], left: [], right: [], near: [] };
+      const o = { up: [], down: [], left: [], right: [], near: [] };
       s.forEach(([a, b, c], j) => {
         if (c === z && Math.abs(a - x) + Math.abs(b - y) === 1) o.near.push(j);
         if (Math.abs(b - y) >= 1) return;
-        if (c === z + 1 && Math.abs(a - x) < 1) o.up.push(j);
+        if (c > z && Math.abs(a - x) < 1) o.up.push(j);
+        if (c < z && Math.abs(a - x) < 1) o.down.push(j);
         if (c === z && a === x - 1) o.left.push(j);
         if (c === z && a === x + 1) o.right.push(j);
       });
@@ -170,7 +174,7 @@ const Engine = (() => {
     });
     cache.set(s, l); return l;
   };
-  // Kafelek jest wolny, gdy nic na nim nie leży i ma odsłonięty lewy albo prawy bok. W Trójkach wystarczy, że nic nie leży.
+  // Kafelek jest wolny, gdy nic na nim nie leży i ma odsłonięty lewy albo prawy bok. W okienkach i Trójkach wystarczy, że nic nie leży.
   const cover = (slots, t, i, sides = true) => {
     const l = links(slots)[i], on = a => a.filter(j => t[j] >= 0), up = on(l.up);
     if (up.length) return { why: 'up', by: up };
@@ -180,7 +184,7 @@ const Engine = (() => {
   };
   const blockers = (l, s, i) => {
     if (l.mode === 'onet' || l.mode === 'mem') return null;
-    const c = cover(l.slots, s.t, i, l.mode !== 'tri');
+    const c = cover(l.slots, s.t, i, l.mode === 'pair');
     return c || (!s.open && info(l).lock.has(i) ? { why: 'lock', by: [i] } : null);
   };
   const free = (l, s) => s.t.reduce((o, v, i) => (v >= 0 && !blockers(l, s, i) && o.push(i), o), []);
@@ -201,7 +205,44 @@ const Engine = (() => {
     f.forEach((i, a) => { for (const j of f.slice(a + 1)) if (check(l, s, i, j) === 'pair') o.push([i, j]); });
     return o;
   };
+  // Najlepsze kostki na początku: ta z parą w okienku, potem para na wierzchu, potem ta, która najwięcej odsłania
+  const ranked = (l, s) => {
+    const f = free(l, s), have = new Set(s.tray.map(kind)), n = {}, L = links(l.slots);
+    f.forEach(i => n[kind(s.t[i])] = (n[kind(s.t[i])] || 0) + 1);
+    const score = i => { const k = kind(s.t[i]); return have.has(k) ? 1000 : (n[k] > 1 && s.tray.length < SLOTS - 1 ? 500 : 0) + L[i].down.filter(j => s.t[j] >= 0).length; };
+    return f.map(i => [score(i), i]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
+  };
+  // Szybka próba dokończenia planszy. Zwraca listę ruchów albo null, gdy okienka się zapełniły.
+  // sly: patrzy też na to, co leży pod spodem (do podpowiedzi); bez tego gra jak uważny człowiek (do mierzenia trudności)
+  const attempt = (l, s, r, sly) => {
+    const L = links(l.slots), I = info(l), t = s.t.slice(), n = t.map((_, i) => 0), tray = s.tray.map(kind), list = [], gold = l.gold ? I.gold : null; let open = s.open, left = 0, goldLeft = 0;
+    const on = new Set(), put = i => { if (t[i] >= 0 && !n[i]) on.add(i); };
+    t.forEach((v, i) => { if (v < 0) return; left++; n[i] = L[i].up.filter(j => t[j] >= 0).length; if (gold && gold.has(i)) goldLeft++; }); if (gold) goldLeft += s.src.filter(i => gold.has(i)).length;
+    t.forEach((_, i) => put(i));
+    const held = s.src.slice(), off = i => { on.delete(i); t[i] = -1; left--; for (const d of L[i].down) if (t[d] >= 0) { n[d]--; put(d); } };
+    while (left && !(gold && !goldLeft)) {
+      const by = new Map(); for (const i of on) if (open || !I.lock.has(i)) { const k = kind(t[i]); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }
+      let go = null; for (let a = 0; a < tray.length && !go; a++) if (by.has(tray[a])) { const b = by.get(tray[a]); go = [b[Math.floor(r() * b.length)]]; }
+      if (!go && tray.length < SLOTS - 1) { const two = [...by.values()].filter(b => b.length > 1); if (two.length) { const b = two[Math.floor(r() * two.length)]; go = [b[0], b[1]]; } }
+      if (!go) {
+        if (tray.length >= SLOTS - 1) return null;
+        let best = -1; for (const [k, b] of by) for (const i of b) {
+          let v = r() * (sly ? 2.5 : 1.5);
+          for (const d of L[i].down) if (t[d] >= 0) { if (n[d] === 1) { v += .6; if (sly || !I.hid.has(d)) { const q = kind(t[d]); if (q === k || tray.includes(q)) v += 3; else if (by.has(q)) v += 1.5; } } else v += .1; }
+          if (v > best) { best = v; go = [i]; }
+        }
+        if (!go) return null;
+      }
+      for (const i of go) {
+        const k = kind(t[i]), at = tray.indexOf(k); list.push(i); off(i);
+        if (at < 0) { tray.push(k); held.push(i); } else { tray.splice(at, 1); const h = held.splice(at, 1)[0]; if (gold) goldLeft -= gold.has(h) + gold.has(i); if (k === KEY) open = true; }
+      }
+    }
+    return list;
+  };
+  const solve = (l, s, tries, seed = 1) => { const r = rng(seed); if (s.tray.length >= SLOTS) return null; for (let k = 0; k < tries; k++) { const a = attempt(l, s, r, true); if (a) return a; } return null; };
   const moves = (l, s) => {
+    if (l.mode === 'slot') return s.tray.length >= SLOTS ? [] : ranked(l, s).map(i => [i, -1]);
     if (l.mode !== 'tri') return pairsOf(l, s);
     if (s.tray.length >= TRAY) return [];
     const f = free(l, s), have = {}, seen = {};
@@ -230,10 +271,35 @@ const Engine = (() => {
     return order;
   };
   const peelAny = (l, slots, r, tries, n = 2) => { for (let k = 0; k < tries; k++) { const o = peel(l, slots, r, n); if (o) return o; } return null; };
+  // Kolejność zdejmowania do okienek: naraz czeka najwyżej tyle kostek bez pary, ile pozwala hold
+  const queue = (l, on, r, hold) => {
+    const t = l.slots.map(() => -1), out = [], wait = []; let left = on.length, id = 0; on.forEach(i => t[i] = 0);
+    while (left) {
+      const i = pick(t.reduce((o, v, i) => (v >= 0 && !cover(l.slots, t, i, false) && o.push(i), o), []), r), shut = wait.length && (wait.length >= hold || left <= wait.length || r() < .3);
+      const p = shut ? pick(wait, r) : id++; if (!shut) wait.push(p); out.push([i, p, shut ? 1 : 0]); t[i] = -1; left--;
+    }
+    return out;
+  };
   // Rozdanie układamy od końca, więc zawsze istnieje droga do pustej planszy.
   const infos = new WeakMap();
+  const slotInfo = l => {
+    const r = rng(l.seed), all = l.slots.map((_, i) => i), n = all.length / 2, Q = queue(l, all, r, l.hold || 1), t = l.slots.map(() => -1), two = Array.from({ length: n }, () => []), end = [];
+    Q.forEach(([i, p], k) => { two[p].push(i); end[p] = k; });
+    const faces = shuffled(Array.from({ length: n }, (_, k) => l.motifs[k % l.motifs.length]), r); two.forEach((q, p) => { for (const i of q) t[i] = faces[p]; });
+    const lock = new Set(), gold = new Set(), hid = new Set(), spare = shuffled(two.map((_, p) => p).filter(p => p > n / 4), r);
+    for (let q = 0; q < (l.season || 0); q++) for (const i of two[spare.pop()]) t[i] = SEASON + Math.floor(r() * 4);
+    if (l.spool) for (const i of two[spare.pop()]) t[i] = SPOOL;
+    for (let q = 0; q < (l.gold || 0); q++) for (const i of two[spare.pop()]) gold.add(i);
+    if (l.lock) { // nożyczki schodzą przed każdą zasupłaną kostką
+      const k = 1 + Math.floor(r() * (n / 5)); for (const i of two[k]) t[i] = KEY;
+      for (const p of spare.filter(p => two[p].every(i => Q.findIndex(q => q[0] === i) > end[k])).slice(0, l.lock)) lock.add(two[p][0]);
+    }
+    if (l.hid) for (const i of shuffled(all.filter(i => cover(l.slots, t, i, false) && !lock.has(i) && !gold.has(i) && t[i] !== KEY), r).slice(0, Math.round(all.length * l.hid))) hid.add(i);
+    return { t, lock, gold, hid, way: Q.map(q => q[0]) };
+  };
   const info = l => {
     if (infos.has(l)) return infos.get(l);
+    if (l.mode === 'slot') { const o = slotInfo(l); infos.set(l, o); return o; }
     const r = rng(l.seed), all = l.slots.map((_, i) => i), size = l.mode === 'tri' ? 3 : 2, n = all.length / size;
     const order = peelAny(l, all, r, 500, size), t = l.slots.map(() => -1);
     const faces = shuffled(Array.from({ length: n }, (_, k) => l.motifs[k % l.motifs.length]), r);
@@ -252,11 +318,17 @@ const Engine = (() => {
     }
     const o = { t, lock, gold, hid }; infos.set(l, o); return o;
   };
-  const deal = l => ({ t: info(l).t, open: !l.lock, tray: [], side: [], ev: null });
+  const deal = l => ({ t: info(l).t, open: !l.lock, tray: [], src: [], side: [], ev: null });
   const left = s => s.t.filter(v => v >= 0).length + s.tray.length + s.side.length;
-  const done = (l, s) => l.gold ? ![...info(l).gold].some(i => s.t[i] >= 0) : !left(s);
+  const done = (l, s) => l.gold ? ![...info(l).gold].some(i => s.t[i] >= 0 || s.src.includes(i)) : !left(s);
   // Przełożenie: te same obrazki, układ na pewno do ukończenia (w Trójkach: losowy). Supełki puszczają.
   const reshuffle = (l, s, seed) => {
+    if (l.mode === 'slot') { // kostki z okienek wracają na swoje miejsca
+      const r = rng(seed), t = s.t.slice(); s.src.forEach((i, k) => t[i] = s.tray[k]);
+      const wait = {}, pairs = []; t.forEach(m => { if (m < 0) return; const g = kind(m); if (wait[g] !== undefined) { pairs.push([wait[g], m]); delete wait[g]; } else wait[g] = m; });
+      const p = shuffled(pairs, r), used = {}; for (const [i, k] of queue(l, t.reduce((o, v, i) => (v >= 0 && o.push(i), o), []), r, 1)) { t[i] = p[k][used[k] || 0]; used[k] = 1; }
+      return { ...s, t, tray: [], src: [], open: true, ev: { type: 'reshuffle' } };
+    }
     const r = rng(seed), on = s.t.reduce((o, v, i) => (v >= 0 && o.push(i), o), []), t = l.slots.map(() => -1);
     if (l.mode === 'tri') { const f = shuffled(on.map(i => s.t[i]), r); on.forEach((i, k) => t[i] = f[k]); return { ...s, t, ev: { type: 'reshuffle' } }; }
     const wait = {}, pairs = [];
@@ -266,7 +338,14 @@ const Engine = (() => {
     return { ...s, t, open: true, ev: { type: 'reshuffle' } };
   };
   // Magnes zdejmuje parę, której nie da się jeszcze zdjąć zwykłym ruchem.
+  // Przy okienkach ściąga brakującą kostkę do pary, nawet spod innych.
   const magnet = (l, s) => {
+    if (l.mode === 'slot') {
+      const ok = i => s.t[i] >= 0 && (s.open || !info(l).lock.has(i)), deep = i => links(l.slots)[i].up.filter(j => s.t[j] >= 0).length, on = s.t.map((_, i) => i).filter(ok).sort((a, b) => deep(b) - deep(a));
+      for (const m of s.tray) { const i = on.find(i => kind(s.t[i]) === kind(m)); if (i !== undefined) return [i, -2]; }
+      for (const i of on.slice().reverse()) { const j = on.find(j => twins(s, i, j)); if (j !== undefined) return [i, j, 1]; }
+      return null;
+    }
     const f = s.t.reduce((o, v, i) => (v >= 0 && !cover(l.slots, s.t, i, false) && (s.open || !info(l).lock.has(i)) && o.push(i), o), []);
     const o = [];
     f.forEach((i, a) => { for (const j of f.slice(a + 1)) if (twins(s, i, j)) o.push([i, j, 1]); });
@@ -285,6 +364,17 @@ const Engine = (() => {
   const step = (l, s, m) => {
     if (m.length === 1) return reshuffle(l, s, m[0]);
     const [i, j] = m;
+    if (l.mode === 'slot' && !m[2]) {
+      const v = s.t[i], at = v >= 0 ? s.tray.findIndex(x => kind(x) === kind(v)) : -1;
+      if (v === undefined || v < 0 || (j === -2 ? at < 0 : s.tray.length >= SLOTS || blockers(l, s, i))) return s;
+      const t = s.t.slice(), to = at < 0 ? s.tray.length : at + 1, full = s.tray.slice(), src = s.src.slice(); t[i] = -1; full.splice(to, 0, v); src.splice(to, 0, i);
+      const ev = { type: 'tray', from: i, at: to, full, trio: at >= 0, hit: at >= 0 ? [at, to] : [], face: v, faces: at >= 0 ? [s.tray[at], v] : [] };
+      if (at < 0) return { ...s, t, tray: full, src, ev };
+      let n = { ...s, t, tray: full.filter((_, k) => k !== at && k !== to), src: src.filter((_, k) => k !== at && k !== to), ev };
+      if (v === KEY && !s.open) { n.open = true; ev.opened = true; }
+      if (v === SPOOL) { const p = pairsOf(l, n)[0]; if (p) { const e = take(l, n, p[0], p[1], 'pair'); n = { ...e, ev: { ...ev, opened: ev.opened || e.ev.opened, extra: e.ev } }; } }
+      return n;
+    }
     if (l.mode === 'tri') {
       if (i === -1) return s.tray.length ? { ...s, side: [...s.side, ...s.tray.slice(0, 3)], tray: s.tray.slice(3), ev: { type: 'aside' } } : s;
       const v = i === -3 ? s.side[j] : s.t[i];
@@ -292,13 +382,13 @@ const Engine = (() => {
       const t = s.t.slice(), side = s.side.slice(); if (i >= 0) t[i] = -1; else side.splice(j, 1);
       const at = s.tray.lastIndexOf(v) + 1 || s.tray.length, full = [...s.tray.slice(0, at), v, ...s.tray.slice(at)];
       const trio = full.filter(x => x === v).length === 3;
-      return { ...s, t, side, tray: trio ? full.filter(x => x !== v) : full, ev: { type: 'tray', from: i, k: j, at, full, trio, face: v } };
+      return { ...s, t, side, tray: trio ? full.filter(x => x !== v) : full, ev: { type: 'tray', from: i, k: j, at, full, trio, hit: trio ? [at - 2, at - 1, at] : [], face: v } };
     }
     if (m[2] ? !twins(s, i, j) : l.mode === 'mem' ? !twins(s, i, j) : check(l, s, i, j) !== 'pair') return s;
     return take(l, s, i, j, 'pair');
   };
   const replay = (l, list) => list.reduce((s, m) => step(l, s, m), deal(l));
-  return { VERSION, SEASON, KEY, SPOOL, TRAY, rng, shuffled, kind, info, deal, free, blockers, route, check, moves, magnet, step, replay, left, done };
+  return { VERSION, SEASON, KEY, SPOOL, TRAY, SLOTS, room, attempt, solve, rng, shuffled, kind, info, deal, free, blockers, route, check, moves, magnet, step, replay, left, done };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -334,253 +424,313 @@ const makeSlots = (n, k = 2) => {
 const gridSlots = (w, h) => Array.from({ length: w * h }, (_, i) => [i % w, (i / w) | 0, 0]);
 if (typeof module !== 'undefined') module.exports = { SHAPES, makeSlots, gridSlots };
 
-// Pierwsza kołdra: 12 plansz ułożonych ręcznie.
-const FIRST = [
-  {"c":0,"motifs":[0,2,1,8],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[1,1,1],[2,1,1]],"seed":1006},
-  {"c":7,"motifs":[7,3,0,2,6],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[1,1,1],[2,1,1],[1,2,1],[2,2,1]],"seed":2006},
-  {"c":2,"motifs":[2,6,11,4,9,3],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[0.5,1,1],[1.5,1,1],[2.5,1,1],[0.5,2,1],[1.5,2,1],[2.5,2,1],[1,1.5,2],[2,1.5,2]],"seed":3003},
-  {"c":8,"motifs":[8,1,9,0,5,7,2],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[4,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[4,3,0],[1,1,1],[2,1,1],[3,1,1],[1,2,1],[2,2,1],[3,2,1],[1.5,1.5,2],[2.5,1.5,2]],"seed":4010},
-  {"c":6,"motifs":[6,0,2,3,10,5,11,7],"slots":[[1,0,0],[2,0,0],[3,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[4,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[4,3,0],[1,4,0],[2,4,0],[3,4,0],[1,1,1],[2,1,1],[3,1,1],[1,2,1],[2,2,1],[3,2,1],[1,3,1],[2,3,1],[3,3,1],[1.5,1.5,2],[2.5,1.5,2]],"seed":5002},
-  {"c":11,"motifs":[11,8,5,2,4,6,1,9,3],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[0,4,0],[1,4,0],[2,4,0],[3,4,0],[0,1,1],[1,1,1],[2,1,1],[3,1,1],[0,2,1],[1,2,1],[2,2,1],[3,2,1],[0,3,1],[1,3,1],[2,3,1],[3,3,1],[1,1.5,2],[2,1.5,2],[1,2.5,2],[2,2.5,2]],"seed":6041},
-  {"c":5,"motifs":[5,1,3,0,9,7,11,6,2,8],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[4,1,0],[0,2,0],[1,2,0],[3,2,0],[4,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[4,3,0],[0,4,0],[1,4,0],[2,4,0],[3,4,0],[4,4,0],[0,0,1],[1,0,1],[2,0,1],[3,0,1],[4,0,1],[0,4,1],[1,4,1],[2,4,1],[3,4,1],[4,4,1],[1,0,2],[2,0,2],[3,0,2],[1,4,2],[2,4,2],[3,4,2]],"seed":7022},
-  {"c":9,"motifs":[9,7,6,4,2,10,3,11,8,5],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[4,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[4,3,0],[0,4,0],[1,4,0],[2,4,0],[3,4,0],[4,4,0],[0.5,0.5,1],[1.5,0.5,1],[2.5,0.5,1],[3.5,0.5,1],[0.5,1.5,1],[1.5,1.5,1],[2.5,1.5,1],[3.5,1.5,1],[0.5,2.5,1],[1.5,2.5,1],[2.5,2.5,1],[3.5,2.5,1],[0.5,3.5,1],[1.5,3.5,1],[2.5,3.5,1],[3.5,3.5,1],[1,2,2],[2,2,2],[3,2,2]],"seed":8022},
-  {"c":1,"motifs":[1,5,8,11,0,9,6,3,2,7,4],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[4,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[4,3,0],[0,4,0],[1,4,0],[2,4,0],[3,4,0],[4,4,0],[0,1,1],[1,1,1],[0,2,1],[1,2,1],[0,3,1],[1,3,1],[3,1,1],[4,1,1],[3,2,1],[4,2,1],[3,3,1],[4,3,1],[2,2,1],[0.5,1,2],[0.5,2,2],[0.5,3,2],[3.5,1,2],[3.5,2,2],[3.5,3,2]],"seed":9025},
-  {"c":4,"motifs":[4,7,3,1,2,6,9,11,5,8,0],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[4,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[4,3,0],[0,4,0],[1,4,0],[2,4,0],[3,4,0],[4,4,0],[0,5,0],[1,5,0],[2,5,0],[3,5,0],[4,5,0],[1,1,1],[2,1,1],[3,1,1],[1,2,1],[2,2,1],[3,2,1],[1,3,1],[2,3,1],[3,3,1],[1,4,1],[2,4,1],[3,4,1],[1.5,2,2],[2.5,2,2],[1.5,3,2],[2.5,3,2],[1.5,2.5,3],[2.5,2.5,3]],"seed":10013},
-  {"c":3,"motifs":[3,0,10,5,2,6,8,11,7,9,4],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[4,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[4,3,0],[0,4,0],[1,4,0],[2,4,0],[3,4,0],[4,4,0],[0,5,0],[1,5,0],[2,5,0],[3,5,0],[4,5,0],[0,2,1],[1,2,1],[2,2,1],[3,2,1],[4,2,1],[0,3,1],[1,3,1],[2,3,1],[3,3,1],[4,3,1],[2,0,1],[2,1,1],[2,4,1],[2,5,1],[1,2,2],[2,2,2],[3,2,2],[1,3,2],[2,3,2],[3,3,2],[1.5,2.5,3],[2.5,2.5,3]],"seed":11009},
-  {"c":10,"motifs":[10,4,2,7,8,3,9,5,11,6,0],"slots":[[0,0,0],[1,0,0],[2,0,0],[3,0,0],[4,0,0],[0,1,0],[1,1,0],[2,1,0],[3,1,0],[4,1,0],[0,2,0],[1,2,0],[2,2,0],[3,2,0],[4,2,0],[0,3,0],[1,3,0],[2,3,0],[3,3,0],[4,3,0],[0,4,0],[1,4,0],[2,4,0],[3,4,0],[4,4,0],[0,5,0],[1,5,0],[2,5,0],[3,5,0],[4,5,0],[0.5,0.5,1],[1.5,0.5,1],[2.5,0.5,1],[3.5,0.5,1],[0.5,1.5,1],[1.5,1.5,1],[2.5,1.5,1],[3.5,1.5,1],[0.5,2.5,1],[1.5,2.5,1],[2.5,2.5,1],[3.5,2.5,1],[0.5,3.5,1],[1.5,3.5,1],[2.5,3.5,1],[3.5,3.5,1],[0.5,4.5,1],[1.5,4.5,1],[2.5,4.5,1],[3.5,4.5,1],[1,2,2],[2,2,2],[3,2,2],[1,3,2],[2,3,2],[3,3,2],[1.5,2.5,3],[2.5,2.5,3]],"seed":12019}
+// Duże układy do gry z okienkami, w tej samej kolejności co SHAPES. Cyfra mówi, ile kostek leży jedna na drugiej.
+// Wyższe piętra dokłada makeBig: kostka staje na styku czterech niższych, więc zakrywa po ćwiartce każdej z nich.
+const BIG = [
+  ['Schody', '3332222/3332222/3332222/2222111/2222111/2222111/1111111/1111111'],
+  ['Studnia', '2222222/2222222/22...22/22.1.22/22.1.22/22.1.22/22...22/2222222/2222222'],
+  ['Ramka', '3222223/2111112/21...12/21.3.12/21.3.12/21.3.12/21...12/2111112/3222223'],
+  ['Krzyżyk', '..222../..222../1122211/1111111/1111111/1111111/1122211/..222../..222..'],
+  ['Romb', '...1.../..111../.11111./1111111/1111111/1111111/.11111./..111../...1...'],
+  ['Dwie wieże', '222.222/222.222/222.222/222.222/1111111/1111111/1111111/2211122/2211122'],
+  ['Most', '222.222/222.222/1111111/1111111/1111111/1111111/1111111/222.222/222.222'],
+  ['Serce', '.22.22./2222222/1111111/1111111/1111111/.11111./.11111./..111../...1...'],
+  ['Piramida', '1111111/1111111/1111111/1111111/1111111/1111111/1111111/1111111'],
+  ['Motyl', '22...22/222.222/1111111/.11111./..333../.11111./1111111/222.222/22...22'],
+  ['Choinka', '...2.../..222../.11111./..111../.11111./1111111/.11111./1111111/...3.../..333..'],
+  ['Domek', '...2.../..222../.22222./1111111/1111111/1111111/11...11/11.2.11/11.2.11'],
+  ['Kotek', '2.....2/22...22/2222222/1111111/1111111/1111111/1111111/.11111./..222..'],
+  ['Klepsydra', '2222222/1111111/.11111./..111../...3.../..111../.11111./1111111/2222222'],
+  ['Koszyk', '..222../.2...2./2.....2/2.....2/1111111/1111111/1111111/1111111/.11111.'],
+  ['Płotek', '2.2.2.2/3.3.3.3/1111111/1111111/3.3.3.3/1111111/1111111/3.3.3.3/2.2.2.2'],
+  ['Fala', '1111.../11111../1111111/..11111/...1111/..11111/1111111/11111../1111...'],
+  ['Grzybek', '..111../.11111./1111111/1111111/1111111/2222222/..333../..222../..222../.22222.'],
+  ['Zamek', '2.2.2.2/2222222/1111111/1111111/1111111/1111111/11...11/11...11/22...22'],
+  ['Kwiat', '.11.11./1111111/1111111/.11111./..111../...2.../33.2.33/.33233./..222..'],
+  ['Rybka', '...22../..1111.2/.1111112/11111122/11111122/.1111112/..1111.2/...22..'],
+  ['Szachownica', '2121212/1212121/2121212/1212121/2121212/1212121/2121212/1212121/2121212'],
+  ['Tort', '..2.2../..222../..111../.11111./.11111./.22222./1111111/1111111/2222222'],
+  ['Okno', '2222222/2..2..2/2..2..2/2222222/1111111/2222222/2..2..2/2..2..2/2222222'],
+  ['Łódka', '...2..../...22.../...222../...2222./...2..../11111111/11111111/.111111./..1111..'],
+  ['Czapka', '...3.../..111../.11111./.11111./1111111/1111111/1111111/2222222/3333333'],
+  ['Dzban', '.22222./..222../..111../.11111./1111111/1111111/1111111/1111111/.11111./..222..'],
+  ['Gwiazda', '...2.../..111../1111111/1111111/.11111./.11111./1111111/1111111/..111../...2...'],
+  ['Pasy', '3333333/1111111/1111111/3333333/1111111/1111111/3333333/1111111/1111111'],
+  ['Kopiec', '..111../.11111./1111111/1111111/1111111/1111111/1111111/.11111./..111..'],
+  ['Ósemka', '.11111./1111111/11...11/11...11/1111111/1111111/11...11/11...11/1111111/.11111.'],
+  ['Sowa', '2.....2/2222222/1121211/1121211/1111111/1111111/1111111/.11111./.22.22.'],
+  ['Brama', '.11111./1111111/1111111/1111111/22...22/22...22/22...22/22...22/33...33'],
+  ['Wiatrak', '222...2/222..22/.11.222/..111../..131../..111../222.11./22..222/2...222'],
+  ['Mur', '11111111/11111111/22222222/11111111/11111111/22222222/11111111/11111111'],
+  ['Korona', '2..2..2/2..2..2/22.2.22/2222222/1111111/1111111/1111111/3333333'],
+  ['Labirynt', '2222222/2.....2/2.222.2/2.2.2.2/2.2.2.2/2.2...2/2.22222/2....../2222222'],
+  ['Tarcza', '2222222/1111111/1111111/1111111/1111111/1111111/.11111./..111../...2...'],
+  ['Twierdza', '333.333/333.333/1111111/1111111/1111111/1111111/1111111/333.333/333.333'],
+  ['Wielka góra', '.111111./11111111/11111111/11111111/11111111/11111111/11111111/11111111/.111111.']
 ];
-if (typeof module !== "undefined") module.exports = FIRST;
+// top: ile pięter najwyżej, size: do ilu kostek przyciąć szczyt
+const makeBig = (n, top = 5, size = 999) => {
+  const s = [], rows = BIG[n][1].split('/'), at = new Set(), id = (x, y, z) => x * 2 + ',' + y * 2 + ',' + z;
+  const add = (x, y, z) => { s.push([x, y, z]); at.add(id(x, y, z)); };
+  rows.forEach((row, y) => [...row].forEach((c, x) => { for (let z = 0; z < Math.min(+c || 0, top); z++) add(x, y, z); }));
+  for (let z = 1; z < top; z++) for (const [x, y, b] of s.slice()) if (b === z - 1) {
+    const u = x + .5, v = y + .5; if (![[x, y], [x + 1, y], [x, y + 1], [x + 1, y + 1]].every(p => at.has(id(...p, z - 1)))) continue;
+    let ok = true; for (const dx of [-.5, 0, .5]) for (const dy of [-.5, 0, .5]) if (at.has(id(u + dx, v + dy, z))) ok = false;
+    if (ok) add(u, v, z);
+  }
+  const mx = (Math.min(...s.map(p => p[0])) + Math.max(...s.map(p => p[0]))) / 2, my = (Math.min(...s.map(p => p[1])) + Math.max(...s.map(p => p[1]))) / 2, d = p => Math.abs(p[0] - mx) * 1.01 + Math.abs(p[1] - my);
+  s.sort((a, b) => a[2] - b[2] || d(a) - d(b)); // ze szczytu znikają najpierw kostki przy brzegu, symetrycznie
+  while (s.length > size) s.pop();
+  if (s.length % 2) { // liczba kostek jest parzysta: znika jedna ze środka na wierzchu
+    const top = s.map((_, i) => i).filter(i => !s.some(p => p[2] > s[i][2] && Math.abs(p[0] - s[i][0]) < 1 && Math.abs(p[1] - s[i][1]) < 1)), mid = top.filter(i => Math.abs(s[i][0] - mx) < .1);
+    s.splice((mid.length ? mid : top).pop(), 1);
+  }
+  return s.sort((a, b) => a[2] - b[2] || a[1] - b[1] || a[0] - b[0]);
+};
+if (typeof module !== 'undefined') module.exports = { BIG, makeBig };
 
-// Przygotowane przez generate.js i join.js: [układ, ziarno, obrazki, specjalne kafelki]
+// Przygotowane przez generate.js i join.js: [układ, piętra, ziarno, obrazki, ile kostek może czekać, specjalne kostki]
 const LEVELS = [
-  [14,10001,[32,18,7,19,8,9,17],{"season":2}],
-  [0,10104,[2,9,25,12,17,7],{"season":2}],
-  [7,10201,[12,16,9,7,17,19],{"season":2}],
-  [1,10311,[13,18,8,16,12,9],{}],
-  [4,10411,[19,2,27,9,7,32],{"season":2}],
-  [5,10503,[9,25,17,12,8,11,2],{"season":2}],
-  [15,10603,[12,19,13,18,9,25,8,17],{"season":2}],
-  [30,10707,[2,16,9,18,25,13,27,12,8,32],{}],
-  [20,10811,[32,27,17,8,7,2,19,25,9,18,12,11,16,13],{"season":3}],
-  [36,10910,[18,32,9,11,17,8,13,2,12,19,16],{"season":3}],
-  [6,11001,[27,9,19,17,12,2,25,8],{"season":2}],
-  [28,11106,[25,18,27,7,17,11,32,13,16,19,12,9,2,8],{}],
-  [4,20004,[28,22,8,4,25,13],{"hid":0.3}],
-  [13,20102,[8,9,3,16,5,20,11],{"hid":0.3}],
-  [11,20202,[19,5,20,28,25,9,11],{"hid":0.3}],
-  [12,20304,[19,20,25,8,5,9,16,4],{}],
-  [1,20400,[19,8,22,28,20,13],{"hid":0.3}],
-  [24,20501,[28,7,13,25,19,22,11],{"season":2}],
-  [8,20608,[8,11,19,9,3,13,4,7,20,22],{"hid":0.3}],
-  [6,20709,[5,8,20,16,19,11,3,25],{}],
-  [26,20801,[28,25,19,11,5,22,3,8,16,9,20,13,7],{"hid":0.3}],
-  [16,20905,[28,22,4,5,3,7,8,20,19,11],{"hid":0.3}],
-  [20,21002,[3,16,28,25,20,19,22,8,13,9,11,5,7],{"hid":0.3}],
-  [36,21102,[11,5,28,20,19,9,16,22,3,25,7,8,13],{}],
-  [2,30008,[31,14,8,7,15,24,2],{"gold":2}],
-  [13,30105,[31,24,14,25,12,33,5],{"season":2}],
-  [24,30207,[24,0,26,33,2,5,14],{"gold":2}],
-  [1,30302,[12,7,25,14,33,0],{}],
-  [15,30402,[5,12,25,31,26,24,7,15],{"gold":2}],
-  [33,30506,[24,27,8,33,25,2,7,12,26,31,15],{"hid":0.3}],
-  [9,30609,[14,8,26,24,33,25,7,31,0,12],{"gold":2}],
-  [16,30707,[8,31,7,26,33,12,14,15,24,25],{}],
-  [21,30803,[15,31,26,5,0,27,14,7,12,33,25,2,24,8],{"gold":3}],
-  [25,30904,[5,14,0,26,2,25,7,24,33,15,31,12,8],{"hid":0.3}],
-  [36,31002,[25,14,24,5,31,0,27,26,7,15,33,2,8],{"gold":3}],
-  [19,31100,[27,5,14,15,31,0,33,25,8,7,2,26,24,12],{}],
-  [14,40011,[4,20,21,12,7,29,33],{"lock":2}],
-  [10,40101,[29,13,12,33,20,1],{"gold":2}],
-  [11,40204,[26,20,12,2,33,6,29],{"lock":2}],
-  [9,40303,[1,26,2,7,20,6,29,4,12,15],{}],
-  [30,40413,[10,13,26,21,6,7,15,2,29,12],{"lock":2}],
-  [18,40508,[13,21,15,2,1,7,6,20,12,33,26],{"gold":3}],
-  [17,40603,[2,15,7,4,20,12,29,21,26,10],{"lock":2}],
-  [12,40706,[21,13,2,6,12,1,29,15],{}],
-  [27,40804,[12,10,26,13,21,7,15,6,20,29,33,2],{"lock":3}],
-  [8,40904,[1,15,21,4,33,13,29,26,20,7,12,6,2],{"hid":0.3}],
-  [30,41009,[2,21,29,10,7,33,6,26,15,12,20,13],{"lock":2}],
-  [31,41112,[26,7,13,2,29,21,33,1,12,6,20,15],{}],
-  [5,50002,[33,9,24,5,31,10,15],{"spool":1}],
-  [15,50103,[33,9,7,15,24,31,27,13],{"season":2}],
-  [8,50213,[27,10,12,15,13,7,24,26,33,8],{"spool":1}],
-  [16,50300,[24,15,13,7,12,4,8,31,26,5],{}],
-  [17,50401,[31,33,27,7,8,15,13,5,26,9],{"spool":1}],
-  [30,50504,[8,15,13,27,9,24,26,7,5,31,33,12],{"season":2}],
-  [12,50601,[10,7,15,4,33,8,13,12],{"spool":1}],
-  [36,50706,[13,8,24,5,9,12,27,26,31,7,15,33],{}],
-  [20,50801,[8,10,26,27,13,33,9,15,24,5,7,12,31],{"spool":1}],
-  [25,50900,[13,33,4,26,7,15,5,8,12,31,24,9],{"gold":3}],
-  [28,51007,[15,7,31,24,5,9,33,10,12,8,13,26,27],{"spool":1}],
-  [39,51109,[31,27,15,9,13,24,5,26,7,33,12,8],{}],
-  [14,60006,[30,4,28,15,26,7,23],{"gold":2}],
-  [15,60102,[16,18,30,23,14,29,28,7],{"spool":1}],
-  [12,60201,[15,18,10,16,29,28,26,22],{"spool":1}],
-  [24,60305,[30,28,6,18,22,16,23],{}],
-  [18,60402,[10,18,23,28,29,22,6,16,15,7,30],{"spool":1}],
-  [30,60513,[23,26,22,30,29,16,7,14,6,28,18,15],{"season":2}],
-  [25,60607,[29,4,26,23,28,15,6,14,16,22,30,10,7,18],{"spool":1}],
-  [27,60707,[7,29,16,30,28,18,15,14,23,22,26,6],{}],
-  [22,60805,[10,28,22,29,30,26,18,23,14,6,15,16,7],{"lock":3,"gold":3}],
-  [20,60901,[7,28,23,4,18,29,30,15,6,26,16,22,14],{"season":3,"hid":0.3}],
-  [23,61005,[10,29,28,16,6,30,14,7,18,26,15,23,22],{"season":3,"lock":3}],
-  [35,61101,[26,14,16,28,22,6,7,29,18,15,23,30],{"spool":1}],
-  [16,70004,[0,7,11,33,14,15,20,13,19,5],{"season":2}],
-  [6,70105,[17,7,15,20,5,19,27,11],{"spool":1}],
-  [33,70203,[13,11,12,14,5,17,15,33,27,7,20],{"gold":3}],
-  [15,70302,[33,5,11,0,7,13,14,20],{}],
-  [17,70400,[13,7,0,11,20,17,12,14,33,27],{"season":2}],
-  [26,70513,[5,7,15,14,20,13,17,1,0,11,12,19,27,33],{"hid":0.3}],
-  [30,70601,[5,15,13,20,19,7,11,0,14,17,12,33],{"spool":1}],
-  [20,70701,[13,17,15,0,20,14,5,19,27,7,11,12,1,33],{}],
-  [32,70801,[27,33,17,20,7,5,19,14,11,12,0,15,13],{"lock":3,"spool":1}],
-  [22,70906,[33,5,11,13,1,14,7,12,15,19,20,0,17],{"hid":0.3,"spool":1}],
-  [28,71001,[14,5,13,12,11,27,20,19,0,17,33,15,7],{"hid":0.3,"season":3}],
-  [31,71103,[15,33,20,14,11,27,5,1,17,19,0,7,12,13],{"hid":0.3}],
-  [6,80008,[20,17,32,13,19,6,18,26],{"hid":0.3}],
-  [17,80106,[0,8,19,20,2,21,27,6,26,5],{"lock":2}],
-  [33,80208,[17,27,20,6,2,19,8,26,0,32,18,21,13],{"hid":0.3}],
-  [18,80300,[6,19,8,21,17,0,18,20,26,13,5],{}],
-  [21,80400,[6,18,32,26,21,8,17,13,20,0,2,19,27,5],{"hid":0.3}],
-  [36,80510,[5,6,19,26,27,17,2,18,21,8,0,20,13],{"gold":3}],
-  [20,80604,[0,32,8,2,17,20,18,6,13,21,5,19,26],{"gold":3}],
-  [19,80700,[21,8,27,18,6,20,32,2,5,0,13,19,26,17],{}],
-  [22,80807,[8,19,18,0,20,2,17,21,6,13,5,26,27,32],{"gold":3,"spool":1}],
-  [27,80905,[13,19,18,26,6,20,8,0,17,21,5,2,32],{"spool":1,"hid":0.3}],
-  [37,81006,[26,0,6,13,5,2,20,21,27,17,19,18,8,32],{"lock":3,"hid":0.3}],
-  [31,81113,[17,21,13,20,19,18,2,6,27,32,5,0,26,8],{"gold":3}],
-  [8,90012,[25,9,16,15,31,18,3,33,24,20],{"gold":2}],
-  [36,90102,[33,3,8,31,18,15,20,9,32,14,16],{"hid":0.3}],
-  [27,90200,[28,18,8,20,16,15,25,33,9,24,3,14,32,31],{"hid":0.3}],
-  [30,90303,[24,25,9,14,16,28,18,15,32,33,31,8,20],{}],
-  [16,90400,[8,28,15,18,33,16,20,32,9,25,31,3],{"hid":0.3}],
-  [26,90503,[20,31,14,15,24,16,32,3,8,33,18,25,28,9],{"gold":3}],
-  [21,90604,[24,16,28,25,33,32,8,20,14,15,31,3,9,18],{"spool":1}],
-  [25,90701,[20,3,24,33,18,14,16,9,15,28,8,32,31,25],{}],
-  [27,90803,[9,3,18,15,32,25,16,14,33,8,28,31,20,24],{"spool":1,"hid":0.3}],
-  [23,90910,[9,8,24,25,32,16,18,14,15,3,31,20,33,28],{"season":3,"gold":3}],
-  [35,91000,[28,18,20,24,8,25,9,31,15,32,33,3,16,14],{"gold":3,"spool":1}],
-  [38,91107,[25,8,14,18,20,33,28,31,32,9,24,16,3,15],{"season":3}],
-  [8,100003,[0,7,11,17,10,8,12,29,13,26],{"spool":1}],
-  [15,100112,[12,0,8,11,5,2,29,17],{"season":2}],
-  [26,100207,[8,5,29,10,12,11,17,32,26,7,0,2,13],{"gold":3}],
-  [30,100304,[4,5,13,32,2,17,7,29,0,11,26,8,12],{}],
-  [22,100408,[2,29,10,8,0,13,32,12,7,26,5,11,17],{"hid":0.3}],
-  [19,100506,[17,11,5,2,0,26,32,29,13,7,8,12],{"spool":1}],
-  [28,100602,[12,5,17,29,7,8,32,10,11,0,13,2,26,4],{"spool":1}],
-  [25,100703,[11,5,13,29,8,32,0,26,17,7,2,12],{}],
-  [23,100800,[7,11,13,0,29,12,2,5,32,10,17,26,8],{"spool":1}],
-  [35,100900,[26,4,5,0,8,29,12,2,13,7,11,32,17],{"season":3,"lock":3}],
-  [29,101008,[10,2,13,17,7,12,26,8,5,0,29,32,11],{"hid":0.3,"season":3}],
-  [38,101101,[17,7,26,11,13,5,8,12,32,2,0,29],{"hid":0.3}],
-  [8,110007,[9,25,11,3,10,29,20,22,13,28],{"hid":0.3}],
-  [36,110100,[25,14,13,20,3,28,11,29,15,9,30,21,22],{"hid":0.3}],
-  [20,110205,[14,29,9,20,13,10,3,25,30,22,15,28,21,11],{"spool":1}],
-  [21,110303,[13,28,25,3,21,29,11,20,14,30,22,9,15],{}],
-  [22,110404,[10,22,15,13,11,21,3,20,9,25,14,28,29,30],{"gold":3}],
-  [26,110503,[9,15,21,13,29,25,22,30,3,28,20,11,14],{"spool":1}],
-  [31,110602,[9,3,14,30,10,22,15,20,25,28,13,21,11,29],{"hid":0.3}],
-  [19,110700,[9,30,28,15,22,11,25,29,20,21,14,13,3],{}],
-  [39,110803,[14,21,13,29,25,28,20,9,10,15,30,3,11,22],{"season":3,"lock":3}],
-  [27,110903,[14,15,9,21,28,29,22,20,11,3,25,30,13],{"hid":0.3}],
-  [38,111000,[13,22,9,29,25,15,10,3,30,20,14,11,21,28],{"spool":1}],
-  [35,111113,[25,20,29,11,30,21,9,15,22,13,28,3,14],{"gold":3}],
-  [25,120002,[26,18,24,5,4,16,32,14,6,8,31,17,9],{"gold":3}],
-  [30,120102,[5,16,18,27,17,24,9,26,31,32,6,8,14],{"spool":1}],
-  [28,120213,[5,8,6,16,32,31,24,9,17,27,26,18,14],{"gold":3}],
-  [27,120301,[18,16,17,6,5,32,24,9,4,8,14,31,26],{}],
-  [34,120400,[8,26,24,6,27,17,32,16,31,9,18,14,5],{"hid":0.3}],
-  [29,120512,[27,17,16,5,8,18,6,9,14,32,24,31,26],{"season":3}],
-  [22,120608,[6,31,9,26,18,5,17,16,32,4,14,24,8],{"season":3}],
-  [32,120708,[31,16,32,27,24,5,26,8,9,18,6,14,17],{}],
-  [23,120800,[17,5,27,16,14,18,8,24,9,32,6,26,31],{"gold":3,"season":3}],
-  [19,120900,[16,32,18,17,26,31,9,6,14,24,8,4,5],{"hid":0.3,"lock":3}],
-  [38,121013,[6,9,32,27,5,31,18,8,16,26,17,14,24],{"gold":3,"spool":1}],
-  [29,121113,[24,8,14,9,5,31,17,26,6,27,16,18,32],{"gold":3}],
-  [16,130005,[19,11,32,5,15,28,17,7,20,3,2,12],{"spool":1}],
-  [17,130100,[32,28,11,17,20,2,19,13,5,3,15,1],{"spool":1}],
-  [26,130200,[17,5,11,20,12,19,3,7,2,32,13,15,28],{"lock":3}],
-  [21,130304,[7,13,19,11,20,15,1,5,32,2,17,28,12,3],{}],
-  [31,130406,[3,5,12,11,20,15,32,7,17,19,28,2,13],{"season":3}],
-  [39,130504,[19,1,5,20,11,12,28,17,15,32,13,2,3,7],{"lock":3}],
-  [37,130602,[19,2,3,11,5,13,28,7,32,15,20,12,17],{"hid":0.3}],
-  [32,130700,[1,32,15,13,17,7,20,19,28,2,3,11,12,5],{}],
-  [35,130811,[13,32,20,3,12,2,11,28,15,7,19,17,5],{"spool":1,"gold":3}],
-  [19,130908,[19,12,5,20,13,1,3,7,17,32,28,2,11,15],{"season":3}],
-  [31,131005,[2,32,15,12,19,3,28,11,17,20,13,7,5],{"lock":3}],
-  [38,131106,[19,11,17,5,12,20,1,15,2,28,7,32,3,13],{"lock":3}],
-  [30,140000,[13,8,18,2,24,32,25,20,12,26,19,31],{"season":2}],
-  [8,140109,[25,2,8,32,18,27,19,24,26,13,31,12,20],{"spool":1}],
-  [26,140202,[24,2,26,25,18,31,32,19,12,20,27,13,8],{"lock":3}],
-  [28,140303,[1,19,32,12,13,31,20,2,26,25,18,8,24],{}],
-  [31,140402,[19,32,27,8,18,26,24,13,25,20,2,12,31],{"hid":0.3}],
-  [38,140511,[27,18,2,19,24,8,26,20,13,12,25,31,32,1],{"spool":1}],
-  [35,140612,[2,20,19,18,32,8,13,25,26,31,24,12],{"gold":3}],
-  [29,140705,[26,8,32,18,1,31,2,27,25,19,13,20,12,24],{}],
-  [39,140805,[2,26,24,27,20,32,13,12,8,19,25,18,31],{"season":3,"spool":1}],
-  [23,140900,[12,2,19,24,25,13,26,18,31,8,20,32,1],{"gold":3,"season":3}],
-  [32,141007,[18,26,2,31,25,8,24,13,12,20,32,19,27],{"season":3,"gold":3}],
-  [38,141107,[32,12,1,13,26,27,18,31,19,24,8,20,2,25],{"hid":0.3}],
-  [28,150005,[28,16,3,15,29,5,10,9,23,22,25,0,30,7],{"hid":0.3}],
-  [25,150100,[7,9,3,25,0,29,30,16,5,15,23,28,22],{"gold":3}],
-  [26,150207,[9,28,7,10,25,0,16,5,30,29,3,23,22,15],{"hid":0.3}],
-  [23,150313,[23,7,5,28,3,9,15,30,16,29,25,22,0],{}],
-  [22,150403,[5,16,7,0,25,23,9,30,10,3,28,22,15,29],{"hid":0.3}],
-  [38,150500,[0,29,28,3,22,23,16,25,5,15,30,9,7],{"lock":3}],
-  [37,150600,[15,30,22,0,9,16,29,3,10,7,5,28,25,23],{"lock":3}],
-  [32,150708,[9,30,0,29,22,15,5,3,7,23,16,28,25],{}],
-  [35,150813,[16,5,29,23,9,15,22,28,30,10,25,7,0,3],{"gold":3}],
-  [29,150902,[29,23,9,22,5,25,3,30,15,16,0,7,28],{"lock":3,"hid":0.3}],
-  [31,151012,[22,29,9,23,25,10,28,0,30,3,7,16,15,5],{"gold":3}],
-  [39,151107,[30,3,16,7,22,25,29,15,23,5,28,9,0],{"lock":3}],
-  [23,160000,[5,30,23,28,25,10,4,6,9,8,26,15,22,29],{"lock":3}],
-  [19,160102,[25,22,5,30,15,23,9,29,26,6,28,8],{"gold":3}],
-  [27,160200,[22,6,23,9,5,28,29,25,10,26,30,8,15],{"spool":1}],
-  [22,160308,[9,22,4,6,25,26,23,30,29,15,5,8,28],{}],
-  [35,160413,[15,23,10,8,5,9,25,28,29,30,22,6,26],{"gold":3}],
-  [38,160509,[28,30,25,8,15,6,9,22,23,29,26,5],{"gold":3}],
-  [32,160609,[10,6,29,25,30,9,4,15,26,23,5,22,28,8],{"lock":3}],
-  [29,160700,[29,25,26,28,30,15,22,8,23,9,5,6],{}],
-  [39,160811,[9,22,26,29,5,15,25,8,30,6,10,23,28],{"hid":0.3}],
-  [37,160908,[30,15,4,22,29,8,9,6,28,25,5,23,26],{"gold":3,"season":3}],
-  [35,161004,[30,22,29,5,9,25,6,26,10,23,28,8,15],{"spool":1,"hid":0.3}],
-  [38,161111,[9,6,15,25,29,23,5,30,8,26,28,22],{"gold":3}],
-  [22,170000,[19,15,28,16,5,9,7,25,14,20,6,24,31,13],{"hid":0.3}],
-  [31,170100,[6,13,16,14,19,5,20,7,15,28,31,9,25,24],{"spool":1}],
-  [35,170200,[9,28,16,31,13,19,15,14,5,7,6,20,25,24],{"gold":3}],
-  [26,170301,[14,13,7,6,24,28,20,19,31,15,25,5,9,16],{}],
-  [27,170406,[25,31,16,28,24,19,14,9,6,20,5,7,15,13],{"season":3}],
-  [38,170509,[19,14,28,16,6,25,13,31,24,9,15,20,7,5],{"season":3}],
-  [32,170602,[14,19,13,9,31,15,5,28,25,20,6,16,7,24],{"spool":1}],
-  [31,170700,[15,28,9,13,24,25,14,6,7,16,19,5,20,31],{}],
-  [29,170806,[7,14,9,16,13,6,31,19,28,25,15,20,24,5],{"season":3}],
-  [35,170909,[31,6,20,7,9,5,25,24,13,28,14,19,16,15],{"season":3,"hid":0.3}],
-  [39,171012,[13,20,7,15,5,25,16,14,31,19,6,28,24,9],{"lock":3,"spool":1}],
-  [37,171107,[5,28,9,16,6,24,31,19,14,13,25,7,15,20],{"hid":0.3}],
-  [26,180003,[30,32,21,29,33,14,10,11,12,17,26,15,4],{"gold":3}],
-  [20,180102,[30,29,11,33,21,32,17,1,15,12,26,14],{"spool":1}],
-  [38,180204,[30,12,26,17,14,10,32,21,29,33,15,11],{"hid":0.3}],
-  [22,180313,[26,11,33,1,32,14,4,12,15,30,21,17,29],{}],
-  [39,180400,[30,21,33,10,32,14,12,11,26,17,15,29],{"lock":3}],
-  [35,180507,[26,29,32,30,15,12,17,21,1,33,14,11],{"spool":1}],
-  [29,180606,[10,21,17,33,4,30,15,12,32,11,29,26,14],{"season":3}],
-  [37,180710,[11,32,26,1,30,12,15,17,21,33,29,14],{}],
-  [38,180801,[29,30,11,12,21,14,10,17,26,33,15,32],{"spool":1,"gold":3}],
-  [32,180903,[33,1,29,4,26,17,15,12,14,21,11,32,30],{"lock":3,"spool":1}],
-  [39,181009,[10,14,30,17,29,33,11,21,12,15,32,26],{"hid":0.3,"lock":3}],
-  [35,181102,[21,30,17,14,1,15,33,32,29,12,11,26],{"season":3}],
-  [23,190004,[7,2,14,22,4,13,28,5,15,6,10,0,3],{"lock":3}],
-  [39,190104,[2,5,0,22,7,6,1,3,15,13,14,28],{"gold":3}],
-  [38,190204,[6,5,15,2,7,14,28,0,10,3,13,22],{"season":3}],
-  [35,190302,[3,4,28,13,2,22,6,0,15,7,5,1,14],{}],
-  [37,190410,[14,10,0,3,28,15,5,2,7,6,13,22],{"gold":3}],
-  [29,190508,[28,6,2,3,1,7,22,0,13,14,15,5],{"hid":0.3}],
-  [32,190602,[14,0,10,7,13,2,22,5,3,15,6,28,4],{"lock":3}],
-  [31,190700,[13,5,22,14,1,0,15,3,7,28,2,6],{}],
-  [39,190803,[22,0,7,14,28,6,3,5,15,10,2,13],{"hid":0.3,"gold":3}],
-  [38,190904,[14,1,3,6,0,4,15,22,28,2,7,13,5],{"hid":0.3,"season":3}],
-  [37,191000,[0,3,13,10,5,7,14,28,15,22,6,2],{"hid":0.3,"gold":3}],
-  [35,191106,[6,0,5,1,28,2,3,15,13,7,22,14],{"season":3}]
+  [24,2,0,[0,9,6,8,1,11,4],1,{}],
+  [10,2,100,[7,1,8,3,0,6,11,9],1,{}],
+  [22,3,200,[2,9,5,3,7,1,8,11],1,{}],
+  [14,2,300,[8,2,3,7,11,6,10,4,5],1,{}],
+  [27,2,400,[6,2,4,9,10,11,0,7,3],1,{}],
+  [9,2,500,[11,0,6,5,4,8,1,2,7,3],1,{}],
+  [4,4,610,[5,6,1,3,2,7,8,4,9,0,11,18,20,15,14,29,17,13,30,24],1,{}],
+  [2,2,700,[9,0,7,3,10,6,11,5,8,2,4],1,{}],
+  [37,2,800,[1,11,7,3,0,6,2,5,8,9,4],1,{}],
+  [7,3,900,[4,11,5,0,2,1,7,3,6,8,9,16],1,{}],
+  [15,3,1000,[3,11,4,1,0,6,2,8,7,5,9,31],1,{}],
+  [35,3,1100,[10,9,5,7,8,2,11,0,4,3,6,14,16],2,{}],
+  [20,4,10000,[8,25,19,18,32,2,16,27,7,11,13,17,9],1,{"season":3}],
+  [21,2,10100,[17,25,2,13,16,18,7,27,12,8,11,32,9],1,{"season":3}],
+  [12,4,10200,[18,27,9,11,32,7,8,12,17,25,19,16,13,2,24],2,{"season":3}],
+  [28,2,10300,[27,16,2,11,19,32,17,7,8,13,25,12,18,9],1,{}],
+  [5,2,10400,[32,2,17,13,18,7,27,12,8,11,19,9,16,25],2,{"season":3}],
+  [26,5,10514,[13,9,12,18,17,11,16,32,2,25,8,19,27,7,30,14,28,6,24,0,20,33,5,26,1,23,29,31,3,21,22,4],2,{"season":4}],
+  [25,4,10604,[7,27,11,17,12,19,18,8,25,9,32,2,13,16,1,22,24,31,21,30,28,5,0,14,20,29,15],2,{"season":3}],
+  [37,5,10714,[25,9,16,11,8,18,12,19,32,2,17,27,7,13,22,21,20,31,4,3,1,30,5,14,26,28,23,29,15,33,6,0],2,{}],
+  [8,3,10813,[16,32,27,19,2,12,17,25,18,11,8,7,13,9,10,30,21,26,22,28,20,14,5,23,0,33,4,31,24,6,3,29],2,{"season":4}],
+  [0,3,10900,[9,32,2,12,27,16,18,7,8,17,13,25,19,11,31,1,23],2,{"season":4}],
+  [1,3,11000,[12,11,16,27,32,2,18,8,13,25,9,17,19,7,0,30,21],2,{"season":4}],
+  [38,3,11115,[19,16,12,18,8,17,11,25,32,2,9,27,13,7,14,31,33,15,21,24,4,28,10,5,6,22,30,20,23,26,3,0],2,{}],
+  [7,4,20010,[9,7,19,16,25,3,20,4,5,8,11,28,22,13,2,30,31,1,14,33,32,15,23],1,{"hid":0.2}],
+  [8,2,20124,[3,5,8,19,4,13,20,11,7,22,9,25,28,16,1,2,21,32,24,29,0,26,23,31,12,17,33,18,27,15,14,30],1,{"hid":0.2}],
+  [25,4,20208,[16,11,3,8,19,4,7,25,13,5,22,28,20,9,23,24,31,29,18,14,33,30,15,1,26,6,21,32,17,0,2,12],2,{"hid":0.2}],
+  [6,2,20300,[25,13,4,9,19,3,28,7,11,5,16,8,20,22,30],2,{}],
+  [38,2,20400,[28,19,11,9,8,25,3,4,5,20,13,7,22,16,15],2,{"hid":0.2}],
+  [37,5,20503,[5,8,4,22,7,9,11,25,16,13,19,28,3,20,12,15,24,21,14,32,0,30,1,6,33,26],2,{"season":4}],
+  [17,4,20618,[20,25,9,19,5,22,11,28,3,16,13,4,8,7,24,31,29,21,12,14,10,15,32,30,27,18,0,23,17,2,26,33],2,{"hid":0.2}],
+  [26,5,20706,[19,5,11,22,25,16,7,13,8,4,28,9,20,3,15,12,6,21,29,10,24,18,30,26,33,17,27,31,2,14,0,32],2,{}],
+  [5,4,20806,[4,25,13,5,19,22,3,11,20,8,9,28,16,7,29,0,32,27,2,21,31,24,6,30,18,10,14,33,23,26,17,15],2,{"hid":0.2}],
+  [29,5,20903,[22,3,19,20,7,28,9,16,25,5,4,13,8,11,21,23,24,12,14,29,18,33,30,31,27,17],2,{"hid":0.2}],
+  [1,3,21000,[7,22,9,28,3,4,8,20,13,5,11,19,25,16,26,6,24,14],2,{"hid":0.2}],
+  [0,4,21100,[11,25,16,9,28,20,3,13,8,4,19,5,7,22,2,29,31,24,10],3,{}],
+  [7,4,30000,[5,33,27,15,0,25,26,31,2,12,14,8,24,7],1,{"gold":5}],
+  [12,3,30117,[14,25,27,24,15,12,0,5,33,8,31,7,2,26,13,29,30,10,19,20,32,16,22,9,17,4,18,6,23,21,28,11],1,{"hid":0.2}],
+  [1,3,30200,[15,31,24,7,26,27,2,33,12,0,5,14,8,25,6,18],2,{"gold":6}],
+  [26,3,30300,[26,15,12,27,0,7,31,2,14,8,25,5,33,24,30],2,{}],
+  [37,3,30400,[24,25,14,15,12,2,26,5,7,27,0,33,31,8,29],2,{"gold":5}],
+  [29,5,30525,[31,12,26,2,8,24,0,27,5,15,25,33,7,14,23,10,6,30,16,11,18,29,22,9,13,32,21,19,20,3,28,17],2,{"season":4}],
+  [0,3,30600,[8,26,24,27,25,12,33,31,2,14,15,0,5,7,17,20],2,{"gold":6}],
+  [28,3,30700,[7,8,15,31,0,26,14,27,24,25,33,2,12,5,29,4,19],2,{}],
+  [5,4,30807,[12,24,25,7,33,8,14,31,27,5,26,2,15,0,29,19,20,6,16,3,22,4,23,30,17,28,21,1,18,32,9,11],2,{"gold":6}],
+  [8,3,30904,[25,26,24,5,8,27,7,2,33,0,14,12,31,15,3,4,1,6,28,21,23,30,32,29,18,19,17,9,13,22],2,{"hid":0.2}],
+  [6,5,31018,[2,8,27,26,5,33,0,25,7,12,14,31,15,24,9,20,11,23,22,32,17,21,1,6,19,13,18,30,16,3,28,4],2,{"gold":6}],
+  [38,3,31100,[33,14,2,31,25,15,12,8,24,0,5,26,27,7,1,11,22,4,23,18],3,{}],
+  [25,3,40000,[6,4,7,10,33,21,13,29,26,2,12,15,20,25],2,{"lock":3}],
+  [38,2,40100,[21,1,15,13,26,29,12,20,4,2,7,33,6,32,0],2,{"gold":5}],
+  [29,4,40221,[10,4,7,13,12,6,33,20,15,2,29,26,21,23,9,8,28,17,11,32,16,30,25,24,5,18,27,14,3,0,31,22],2,{"lock":5}],
+  [26,4,40319,[29,1,26,13,20,7,6,33,2,12,15,21,4,28,27,19,30,17,5,14,23,18,8,32,11,24,9,3,0,31,16,25],2,{}],
+  [0,3,40400,[33,21,4,15,12,6,7,29,1,20,2,26,13,16,28,31],2,{"lock":5}],
+  [6,3,40500,[7,26,12,13,15,4,21,29,33,2,10,6,20,8,16,24,9,5],2,{"hid":0.2}],
+  [8,3,40600,[2,6,12,26,7,4,15,10,13,29,21,20,33,28,24,30,16],2,{"lock":5}],
+  [5,3,40716,[20,1,29,21,15,33,7,26,12,2,6,4,13,9,22,32,0,23,16,3,24,11,8,18,17,19,5,31,27,28,30,25],2,{}],
+  [28,3,40800,[13,21,20,6,4,12,1,7,26,2,29,33,15,11,16,24,14,3,19],3,{"lock":5}],
+  [38,3,40911,[15,29,4,12,2,10,20,13,33,21,6,26,7,32,9,27,14,8,24,0,31,19,30,28,3,18,22,17,5,11,25,16],2,{"gold":6}],
+  [1,3,41000,[26,12,13,4,15,2,10,7,33,21,20,6,29,32,5,0,31,11,17],2,{"lock":5}],
+  [39,3,41100,[4,13,2,15,20,26,6,21,7,10,12,29,33,31,3,9,0,30,8,16,5],3,{}],
+  [17,4,50006,[4,27,8,15,26,5,24,12,9,31,10,33,13,7,0,30,23,19,2,14,3],2,{"spool":1}],
+  [12,4,50110,[5,26,12,13,4,31,27,8,15,24,9,10,33,7,14,29,19,22,2,3,16,25,30,20,21,18,6,28,32,17,11,23],2,{"gold":5}],
+  [0,3,50200,[26,9,4,13,5,8,24,12,27,10,15,7,33,31,30,14,2],2,{"spool":1}],
+  [37,4,50313,[33,4,24,10,7,8,27,26,15,13,5,9,31,12,25,3,30,19,6,2,16,18,11,32,20,21,0,23,14,29,28,17],2,{}],
+  [26,5,50418,[8,13,15,10,24,4,7,26,12,31,27,5,9,33,32,30,2,22,21,0,14,16,20,6,25,29,23,18,17,28,3,19],2,{"spool":1}],
+  [6,5,50504,[10,15,24,13,4,26,27,5,33,12,8,7,31,9,29,11,25,20,18,16,32,22,14,3,17,21,23,0,6,2],2,{"season":4}],
+  [29,4,50607,[15,31,10,4,5,13,7,33,12,9,8,26,27,24,11,23,28,25,3,18,22,32,16,2,6,30,29,0,20,19,14,21],2,{"spool":1}],
+  [5,4,50700,[31,7,26,12,10,15,24,4,9,33,13,5,8,27,19,2,32,14],2,{}],
+  [38,3,50805,[13,8,12,7,27,31,10,5,24,33,9,26,15,4,20,25,14,17,23,2,21,22,29,32,28,3,30,16,18,11,19,6],3,{"spool":1}],
+  [8,3,50912,[12,10,15,7,31,33,13,4,27,5,8,9,24,26,30,32,3,21,11,28,18,16,6,29,20,22,25,23,17,0,2,19],2,{"lock":5}],
+  [0,4,51007,[9,8,5,4,33,27,7,24,15,10,31,13,12,26,21,19,32,6,11,30,28,20,25,3,14,22,16,18,2,0,17,23],3,{"spool":1}],
+  [39,3,51100,[7,10,15,12,9,4,8,33,5,26,27,13,31,24,6,25,3,29,32,20,16],3,{}],
+  [37,3,60012,[23,16,14,6,30,18,28,15,4,22,7,29,26,10,21,25,24,11,27,20,0,17,19,32,12,3,13,33,9,8,5,2],2,{"hid":0.2}],
+  [26,4,60105,[22,26,18,6,15,28,10,7,29,4,16,14,30,23,0,31,19,2,32,13,8,17,12,11,27,21,3,5,25,9,20],2,{"lock":5}],
+  [5,3,60200,[30,6,28,22,14,16,7,4,23,26,29,10,15,18,17,11,33,20],2,{"lock":5}],
+  [1,3,60300,[28,22,18,10,6,26,29,15,16,7,14,30,4,23,5,0,31],2,{}],
+  [29,5,60408,[10,22,28,26,6,30,29,7,16,14,4,23,18,15,21,13,0,9,2,33,32,8,27,24,19,12,3,31,25,20,5,17],2,{"season":4}],
+  [6,5,60507,[15,10,7,16,22,14,26,29,4,23,18,28,30,6,11,31,25,5,32,9,0,17,12,33,19,24,20,3,8,21,2,27],2,{"hid":0.2}],
+  [0,5,60615,[14,29,26,30,18,4,15,16,28,23,6,10,22,7,24,9,11,19,33,27,5,17,21,31,32,2,13,8,0,12,20,3],2,{"lock":5}],
+  [8,3,60716,[26,22,4,16,29,18,30,14,7,15,23,6,10,28,17,19,21,12,25,3,0,24,9,11,27,5,31,32,20,2,33,13],2,{}],
+  [38,3,60820,[4,28,26,7,10,23,14,15,30,29,18,16,6,22,12,2,3,20,19,21,24,5,8,33,27,13,25,11,17,31,32,0],3,{"lock":5,"spool":1}],
+  [39,3,60911,[29,4,28,6,18,15,30,23,7,14,16,26,22,10,17,9,8,0,20,19,32,13,33,21,25,3,31,11,12,2,5,24],3,{"hid":0.2,"spool":1}],
+  [5,4,61008,[16,14,30,23,15,18,10,28,26,6,22,7,4,29,32,2,0,9,24,5,3,33,8,31,21,11,17,19,12,25,13,27],3,{"gold":6}],
+  [37,5,61111,[7,22,15,23,18,30,29,26,6,10,28,16,14,4,32,11,3,27,19,5,12,9,21,25,8,24,13,31,20,17,2,33],3,{"gold":6}],
+  [37,4,70004,[12,33,5,11,7,20,13,15,27,14,0,17,19,1,31,26,29,3,9,6,16,25,8,18,24,28],2,{"season":4}],
+  [28,3,70100,[13,1,19,15,11,0,33,12,14,7,20,5,17,27,6,32],2,{"lock":5}],
+  [0,5,70200,[19,0,20,27,1,15,7,13,11,14,33,12,17,5,16,6,31,32],2,{"hid":0.2}],
+  [26,5,70301,[7,15,19,27,12,5,13,20,0,11,17,14,1,33,24,8,18,31,23,9],2,{}],
+  [6,3,70400,[0,11,5,17,15,14,27,13,12,20,33,19,7,1,28,29,3,25],2,{"spool":1}],
+  [38,3,70500,[11,7,27,1,19,5,33,14,0,12,13,17,20,15,3,22,8,26,30],3,{"spool":1}],
+  [5,4,70600,[14,1,33,19,5,13,0,12,15,20,17,11,7,27,22,2,32,31,9],2,{"hid":0.2}],
+  [8,4,70718,[33,19,5,1,12,11,17,14,13,20,27,15,7,0,4,30,21,6,9,24,32,8,18,23,22,3,16,29,2,28,26,25],2,{}],
+  [39,3,70805,[1,14,0,13,27,33,20,15,19,7,5,12,11,17,21,23,32,29,22,9,24,25,3,16,30,8,28,26,4,6,18,2],3,{"gold":6,"spool":1}],
+  [29,5,70915,[20,5,19,13,12,7,0,14,27,17,11,33,15,1,23,29,28,25,21,18,26,32,2,16,6,31,4,3,24,8,30,9],3,{"lock":5,"season":4}],
+  [0,5,71006,[17,15,11,20,13,0,12,19,14,33,1,27,5,7,9,4,26,16,30,29,23,24,8,21,22,25,6,3,18,2,32,28],3,{"lock":5,"spool":1}],
+  [26,4,71108,[5,20,11,13,14,1,0,33,15,27,17,12,19,7,29,18,21,4,9,28,31,6,22,24,23,30,2,16,8,32,25,3],3,{"gold":6}],
+  [28,3,80000,[27,13,17,26,20,18,6,0,8,21,5,2,32,19,30,28],2,{"season":4}],
+  [26,5,80107,[2,19,17,20,21,0,13,6,8,27,5,26,18,32,24,16,11,30,31,15,7,29,33,3,4,1,25,14,28,12,9,23],2,{"gold":6}],
+  [0,4,80218,[21,6,26,2,13,0,5,8,19,32,20,27,18,17,7,1,22,33,9,29,25,28,12,4,16,14,24,11,23,15,31,3],2,{"season":4}],
+  [8,3,80314,[17,32,13,5,26,6,0,19,20,21,27,8,2,18,33,10,23,15,22,11,9,4,25,16,7,24,30,29,28,12,14,31],2,{}],
+  [5,3,80400,[20,13,2,18,32,19,26,5,17,8,0,21,6,27,29,22,15,1],2,{"hid":0.2}],
+  [38,3,80500,[6,17,8,32,2,21,27,26,5,13,18,19,0,20,22,3,24,30,1,23],3,{"season":4}],
+  [6,5,80607,[13,18,26,5,21,32,19,17,27,6,20,8,0,2,4,15,11,14,28,7,25,12,23,31,9,24,16,33,30,22,1,3],2,{"gold":6}],
+  [29,5,80704,[19,8,13,27,32,17,0,20,5,26,6,2,18,21,9,31,23,11,3,29,24,15,28,25,33,30,7,12,4,16,14,22],3,{}],
+  [39,3,80825,[8,19,2,32,6,18,21,13,20,17,5,27,0,26,11,25,28,15,23,24,14,9,16,22,3,10,31,33,4,30,12,29],3,{"season":4,"lock":5}],
+  [28,3,80914,[32,26,19,27,17,13,5,2,6,21,18,0,8,20,15,12,29,25,16,10,7,24,23,28,4,9,31,3,33,14,11,30],3,{"lock":5}],
+  [0,4,81000,[26,13,19,17,8,18,21,20,5,2,27,0,32,6,15,11,23,1,33,12,30],3,{"spool":1}],
+  [8,6,81118,[18,2,17,6,21,13,0,20,8,19,27,32,26,5,12,23,1,7,33,29,28,16,24,30,31,4,15,3,11,22,9,25],3,{"spool":1}],
+  [8,3,90005,[31,16,18,33,20,32,3,15,14,28,8,25,9,24,6,11,21,17,1,5,22,7,2,0,30,26,27,4,13,12,23,29],2,{"lock":5}],
+  [29,5,90122,[16,24,14,8,28,9,15,31,18,3,33,25,20,32,21,1,2,0,4,6,7,26,11,17,12,23,19,5,29,27,22,30],2,{"lock":5}],
+  [6,4,90203,[25,20,24,33,9,18,31,3,15,8,16,28,32,14,22,4,23,7,30,13,27,17,0,6,2,26,29,19],3,{"lock":5}],
+  [5,3,90300,[9,31,18,24,16,32,20,15,14,8,3,28,25,33,19,2,23,10],2,{}],
+  [0,5,90408,[3,20,32,24,31,14,9,33,28,8,15,25,18,16,22,5,6,21,7,1,23,0,26,17,12,30,2,11,29,19,4,13],2,{"spool":1}],
+  [39,3,90515,[18,3,9,16,33,15,32,8,20,14,24,25,31,28,11,1,27,0,19,12,2,4,26,17,6,7,5,21,22,23,30,29],3,{"spool":1}],
+  [38,3,90600,[32,18,28,33,9,31,14,8,25,15,20,3,16,24,23,12,1,21,13,30],3,{"lock":5}],
+  [1,3,90700,[28,14,15,32,3,8,31,24,33,16,9,20,25,18,5,1,26,22,2,7],3,{}],
+  [8,5,90804,[33,31,28,3,16,8,25,32,18,24,15,9,14,20,22,21,17,7,27,4,13,1,19,0,23,5,29,2,6,26,11,12],3,{"lock":5}],
+  [29,4,90924,[8,25,14,15,31,16,28,18,9,20,32,3,24,33,4,29,22,30,7,21,11,23,17,27,12,2,19,13,10,0,6,5],3,{"spool":1,"gold":6}],
+  [6,5,91004,[20,25,14,9,32,33,3,28,18,8,16,24,31,15,11,13,21,22,23,17,4,27,0,6,26,30,7,19,1,29,12,5],3,{"hid":0.2,"lock":5}],
+  [5,3,91100,[24,16,8,28,25,14,33,31,20,9,18,15,32,3,29,2,1,19,0,30,6,23,5],3,{"gold":6}],
+  [8,3,100004,[4,10,5,0,17,11,32,13,26,7,2,12,8,29,25,30,21,3,9,28,15,16,18,14,22,31,24,27,19],2,{"lock":5}],
+  [6,3,100100,[0,8,7,13,4,12,11,2,26,10,29,17,32,5,24,9,23,27],2,{"lock":5}],
+  [38,3,100200,[26,17,8,12,0,32,4,7,5,13,2,11,10,29,27,3,21,15,14,22],3,{"season":4}],
+  [0,5,100315,[13,5,11,4,8,2,0,17,7,32,26,12,10,29,23,19,9,27,14,24,16,31,30,22,33,21,28,3,20,25,18,6],2,{}],
+  [5,4,100416,[12,10,26,8,4,29,13,32,5,2,0,11,7,17,21,28,31,16,25,30,23,3,6,27,14,9,19,18,15,22,33,20],3,{"hid":0.2}],
+  [39,3,100522,[5,11,29,4,0,10,2,13,26,32,17,7,8,12,9,33,31,16,24,27,21,30,22,3,18,23,28,25,14,15,19,20],3,{"gold":6}],
+  [29,5,100619,[17,7,10,13,12,2,32,8,29,11,4,0,5,26,6,19,28,9,16,3,25,20,27,18,14,31,22,21,15,33,30,24],3,{"gold":6}],
+  [26,4,100710,[10,13,32,29,5,7,26,12,8,0,2,11,17,4,31,19,25,3,18,27,9,24,23,21,14,30,28,16,22,15,33,6],3,{}],
+  [8,6,100818,[7,11,17,13,12,8,29,2,10,32,5,0,4,26,28,27,33,21,6,31,19,9,25,23,20,30,22,18,24,16,15,14],3,{"season":4,"lock":5}],
+  [6,5,100925,[32,29,26,10,7,11,4,12,8,0,2,17,5,13,28,25,14,33,24,19,16,3,23,31,22,15,20,18,30,9,27,6],3,{"lock":5}],
+  [38,5,101008,[11,12,4,26,0,10,29,17,2,7,5,13,32,8,19,24,23,21,16,14,3,25,30,6,27,20,22,31,9,28,33,18],3,{"lock":5,"season":4}],
+  [0,5,101103,[8,11,2,13,4,32,10,7,17,12,29,5,26,0,14,25,22,33,9,20,16,6,21,15,31,28,23,24,18,19,30,27],3,{"lock":5}],
+  [0,4,110003,[29,3,9,14,10,15,22,30,28,11,25,21,20,13,32,33,16,6,31,7,8,5,24,27,18,12,4],2,{"hid":0.2}],
+  [6,3,110100,[28,13,3,29,22,15,11,9,21,30,20,14,10,25,32,18,23,19],2,{"hid":0.2}],
+  [8,4,110214,[14,11,21,25,29,20,9,13,22,30,15,3,10,28,4,32,27,26,6,18,16,33,23,2,7,0,12,24,19,17,5,8],3,{"hid":0.2}],
+  [5,4,110307,[10,13,30,21,3,9,22,11,15,28,25,29,14,20,12,4,33,0,26,24,2,19,6,32,16,17,31,7,18,27,8,23],3,{}],
+  [39,3,110406,[25,11,13,21,30,10,14,15,22,20,28,3,29,9,26,24,17,2,7,19,5,6,27,12,16,18,33,31,0,23,8,32],3,{"season":4}],
+  [38,5,110503,[15,29,30,11,14,22,20,21,9,25,10,28,3,13,23,24,6,0,26,32,33,12,19,2,8,31,18,17,4,16,27],3,{"hid":0.2}],
+  [29,5,110621,[30,11,10,9,21,25,28,20,15,13,29,14,22,3,31,7,2,4,33,6,18,0,12,24,16,32,23,27,17,5,19,8],3,{"season":4}],
+  [37,5,110719,[9,14,13,3,11,28,21,29,30,25,20,10,15,22,27,31,7,6,19,17,32,16,18,24,0,26,33,4,8,23,5,12],3,{}],
+  [0,5,110820,[13,20,30,3,9,21,11,22,10,14,29,15,28,25,16,12,19,32,26,33,5,6,27,2,8,18,7,31,0,4,24,23],3,{"lock":5,"season":4}],
+  [6,5,110900,[11,13,25,3,28,15,20,22,14,30,10,21,29,9,17,19,16,27,7,4,8,18],3,{"season":4,"hid":0.2}],
+  [8,5,111010,[22,10,28,21,11,14,9,13,30,25,20,15,3,29,18,27,26,24,19,2,4,6,16,12,17,7,32,5,8,0,31,33],3,{"spool":1,"hid":0.2}],
+  [5,4,111111,[20,14,11,13,22,10,29,21,9,30,3,15,25,28,7,2,6,5,0,18,24,23,19,17,33,32,16,26,31,8,27,12],3,{"lock":5}],
+  [0,4,120000,[26,6,5,17,24,32,16,18,31,14,8,4,27,9,2,33,19,25,29],2,{"gold":6}],
+  [6,4,120106,[24,6,16,14,26,32,5,18,31,17,27,8,4,9,15,29,23,19,7,11,22,3,0,1,25,28,30,12,21,2,20,33],2,{"hid":0.2}],
+  [38,4,120217,[9,5,17,16,4,18,31,24,26,14,8,6,27,32,10,22,7,29,0,15,2,28,19,21,33,11,20,25,3,23,12,13],3,{"season":4}],
+  [8,4,120300,[31,16,27,24,9,5,26,6,14,17,32,8,18,4,2,12,13,23,10,30],3,{}],
+  [5,4,120400,[18,14,27,26,32,24,6,17,16,8,5,31,4,9,28,10,7,25,0,23],3,{"gold":6}],
+  [39,3,120509,[6,4,27,17,32,8,16,31,18,26,9,14,24,5,33,29,2,20,28,21,13,23,15,10,30,25,12,19,11,7,22,0],3,{"spool":1}],
+  [29,5,120605,[27,24,4,32,26,9,17,14,31,18,16,6,5,8,10,19,2,21,15,29,11,13,23,7,0,22,33,3,20,30,12,28],3,{"gold":6}],
+  [28,3,120700,[32,5,27,17,8,9,4,14,18,26,24,31,16,6,20,33,30,28,21,22,23,12],3,{}],
+  [0,5,120802,[8,32,17,6,5,27,26,24,4,18,31,16,14,9,2,3,28,22,12,7,30,25,33,23,15,20,13,10,19,11],3,{"lock":5,"spool":1}],
+  [6,5,120920,[17,8,5,24,31,32,6,26,9,4,27,18,16,14,0,3,33,7,1,28,25,29,15,19,23,30,12,11,22,20,21,2],3,{"lock":5,"gold":6}],
+  [38,4,121002,[14,4,5,18,17,26,16,6,8,24,32,9,31,27,28,25,19,15,3,11,21,0,12,7,30,33,23,29,20],3,{"lock":5,"gold":6}],
+  [8,6,121103,[4,8,26,9,16,27,31,17,18,5,24,32,14,6,12,7,29,19,0,21,23,3,20,22,10,11,2,13,15,33,28,30],3,{"spool":1}],
+  [38,3,130025,[7,15,1,3,2,20,19,32,5,11,28,13,17,12,33,29,22,0,8,14,21,4,27,31,23,30,18,6,25,9,16,24],3,{"hid":0.2}],
+  [6,5,130117,[13,1,28,12,20,5,15,19,11,7,3,17,2,32,31,9,0,25,21,8,26,16,4,30,18,22,27,29,24,14,23,33],3,{"season":4}],
+  [8,5,130204,[5,1,17,7,3,12,2,28,13,19,20,11,15,32,22,23,27,26,9,8,16,24,14,25,29,6,30,31,33,4,21,0],3,{"season":4}],
+  [5,4,130300,[28,20,1,15,32,13,19,2,5,11,12,17,7,3,0,16,23,21,30,18],3,{}],
+  [39,3,130412,[19,11,20,15,5,17,32,3,28,2,12,1,13,7,24,25,33,22,6,14,16,27,9,8,0,26,29,4,18,31,23,30],3,{"lock":5}],
+  [0,5,130509,[1,15,5,19,20,3,2,32,12,7,28,17,13,11,8,6,16,9,31,24,30,27,21,26,0,29,25,18,23,33,22,14],3,{"lock":5}],
+  [29,4,130601,[12,2,28,13,5,3,7,32,1,20,19,11,17,15,16,24,22,23,9,4,0,6,25,27,31],3,{"season":4}],
+  [37,5,130721,[17,12,11,32,1,19,2,28,20,15,5,7,3,13,21,22,23,29,24,33,6,18,30,9,27,31,0,26,4,16,8,14],3,{}],
+  [38,5,130814,[3,2,7,32,1,28,12,11,13,5,20,19,15,17,14,26,25,16,18,21,27,31,30,22,8,0,6,33,29,24,4,23],3,{"gold":6,"spool":1}],
+  [6,5,130924,[15,17,12,28,5,19,32,11,13,1,2,7,3,20,23,26,29,9,27,24,33,22,8,14,16,6,4,30,25,0,21,18],3,{"gold":6,"lock":5}],
+  [8,6,131017,[2,15,12,1,28,20,17,19,13,3,11,5,7,32,0,25,26,4,14,29,30,16,22,6,33,18,27,31,23,8,9,21],3,{"gold":6}],
+  [1,3,131100,[11,1,13,5,28,7,12,19,15,32,17,3,20,2,25,23,33,14,21,4,22,27,30,31],3,{"hid":0.2}],
+  [8,4,140004,[24,12,19,18,8,26,27,31,25,1,32,2,20,13,22,17,33,6,16,7,14,0,5,3,21,9,30,23,28,15,4,29],3,{"spool":1}],
+  [6,4,140106,[20,26,18,32,27,8,12,1,24,25,13,31,2,19,30,22,6,4,29,3,9,17,21,0,28,14,33,7,23,11,5,16],3,{"hid":0.2}],
+  [39,3,140204,[27,1,20,13,19,25,18,31,26,12,2,32,8,24,28,4,0,5,11,9,22,7,16,23,29,6,3,30,17,33,21,14],3,{"season":4}],
+  [38,5,140304,[31,26,19,18,2,12,1,27,20,24,8,13,32,25,28,14,5,4,7,0,30,22,16,33,11,17,15,29,3,9,6,21],3,{}],
+  [5,4,140409,[12,24,8,2,1,27,20,25,26,31,32,19,18,13,0,9,23,5,29,28,16,11,30,14,3,22,7,4,33,17,6,15],3,{"lock":5}],
+  [29,5,140524,[25,13,1,32,8,20,19,2,27,18,24,26,12,31,15,7,30,0,16,11,3,6,21,33,9,14,29,5,4,22,17,23],3,{"spool":1}],
+  [0,4,140608,[2,32,1,25,27,24,26,13,19,12,8,31,20,18,4,28,9,14,11,17,23,6,7,21,33,16,5,30,15,0,22,3],3,{"hid":0.2}],
+  [26,5,140714,[32,20,12,2,31,8,13,1,27,25,18,19,26,24,6,17,16,15,7,3,29,33,28,0,9,30,14,11,5,4,23,22],3,{}],
+  [8,6,140824,[19,26,24,8,18,25,12,32,1,13,31,20,2,27,11,3,17,30,5,21,4,33,23,15,22,14,28,7,9,0,16,29],3,{"hid":0.2,"spool":1}],
+  [6,5,140906,[18,12,24,32,13,1,25,26,20,8,27,31,19,2,5,3,9,22,23,30,7,28,11,0,16,17,21,29,15,6,4,33],3,{"season":4,"hid":0.2}],
+  [39,4,141015,[1,27,24,19,31,18,13,12,26,32,2,20,25,8,6,4,0,3,17,29,14,22,5,28,21,30,7,23,33,9,15,11],3,{"season":4,"gold":6}],
+  [38,5,141123,[8,25,2,32,24,12,31,26,13,19,18,27,20,1,16,28,7,14,33,30,21,23,15,9,5,11,22,0,29,17,3,4],3,{"gold":6}],
+  [8,4,150008,[15,22,30,7,0,28,25,29,16,10,3,9,23,5,8,6,18,19,32,26,33,13,14,17,4,20,24,11,21,27,12,31],3,{"spool":1}],
+  [6,4,150103,[28,30,23,25,3,29,15,10,7,22,5,9,0,16,2,20,13,17,11,26,31,27,21,12,6,8,32,4,14,24],3,{"hid":0.2}],
+  [38,5,150208,[22,5,28,16,7,0,9,30,25,29,3,15,10,23,8,2,20,31,17,13,21,4,33,27,11,26,6,12,19,24,14,18],3,{"gold":6}],
+  [39,3,150321,[5,29,7,25,30,16,0,3,9,22,28,23,10,15,33,4,12,21,2,6,26,20,24,13,11,14,17,19,8,27,18,32],3,{}],
+  [5,4,150400,[3,28,15,29,30,23,0,5,22,10,25,9,16,7,14,26,24,20,2,17,6,21],3,{"spool":1}],
+  [0,4,150506,[10,22,7,9,3,29,28,15,0,30,5,16,23,25,20,4,26,27,17,8,11,24,32,6,33,2,18,12,13,14,31,21],3,{"lock":5}],
+  [1,3,150600,[16,0,30,10,23,3,22,25,5,9,29,7,28,15,20,18,26,31,12,2,27,24,32],3,{"season":4}],
+  [29,5,150716,[23,16,28,22,9,3,15,5,29,10,7,25,30,0,6,17,14,19,2,26,31,27,24,13,8,11,32,4,20,18,33,12],3,{}],
+  [8,6,150819,[9,7,23,3,22,10,29,5,15,0,28,16,25,30,4,33,19,14,6,18,13,24,31,11,8,27,12,26,17,20,2,32],3,{"season":4}],
+  [6,5,150904,[30,3,5,28,22,16,15,23,7,29,0,9,10,25,18,19,6,2,27,32,21,13,31,17,26,4,8,11,24,33,20,12],3,{"spool":1,"lock":5}],
+  [38,4,151025,[7,30,10,0,16,28,9,22,15,29,25,5,23,3,31,19,11,33,27,2,12,17,21,18,26,6,24,8,14,4,32,13],3,{"lock":5,"gold":6}],
+  [39,4,151107,[0,3,7,29,28,10,23,25,22,30,16,15,5,9,8,18,6,24,4,33,19,32,21,26,14,31,13,27,11,17,2,20],3,{"hid":0.2}],
+  [8,4,160005,[22,29,28,25,5,6,9,8,4,15,10,26,30,23,12,24,16,2,19,3,7,18,27,21,14,31,32,0,33,11,13,20],3,{"gold":6}],
+  [39,3,160117,[10,9,26,28,25,5,29,6,8,4,15,30,23,22,7,18,32,27,11,12,21,13,20,14,24,16,0,33,19,17,31,3],3,{"hid":0.2}],
+  [38,4,160205,[23,30,26,15,29,22,25,8,4,10,5,9,6,28,3,33,11,19,32,12,14,16,2,24,27,13,0,18,17,7,20,21],3,{"lock":5}],
+  [6,4,160323,[30,29,23,26,4,15,10,28,6,9,8,5,22,25,33,3,24,11,19,17,14,21,0,18,2,20,7,16,31,13,32,12],3,{}],
+  [5,4,160408,[4,29,5,30,23,26,8,25,22,15,6,10,9,28,27,2,20,32,18,16,13,11,3,21,24,33,7,12,19,31,17,0],3,{"spool":1}],
+  [0,4,160500,[6,5,4,25,8,10,29,22,9,26,15,28,30,23,31,14,17,33,20,7,3,27,21,18],3,{"gold":6}],
+  [1,3,160600,[26,29,30,10,23,5,22,4,6,28,25,15,8,9,31,27,24,16,19,20,13,0,17],3,{"season":4}],
+  [29,5,160704,[9,8,29,23,25,4,10,5,26,15,6,22,30,28,31,11,19,33,12,21,24,3,18,7,14,17,13,20,16,2,27,0],3,{}],
+  [8,6,160807,[29,10,15,8,23,28,26,4,9,6,25,30,5,22,24,17,20,7,12,11,21,14,0,3,18,2,27,19,31],3,{"season":4,"lock":5}],
+  [39,4,160925,[8,22,29,4,15,6,10,28,5,30,26,9,23,25,2,21,20,13,32,3,18,24,31,27,14,19,12,16,33,0,7,17],3,{"gold":6,"season":4}],
+  [38,5,161001,[15,26,30,6,5,9,22,4,29,28,10,25,8,23,32,24,3,13,21,0,27,14,7,12,33,19,2],3,{"spool":1,"season":4}],
+  [6,4,161106,[28,26,29,22,10,23,6,5,9,30,8,25,15,4,31,20,27,18,7,2,0,32,21,16,33,19,14,17,12,13,11,3],3,{"hid":0.2}],
+  [8,5,170016,[14,15,20,9,19,31,16,28,24,13,5,6,25,7,33,21,17,32,11,3,22,8,4,26,0,30,12,2,29,27,10,23],3,{"hid":0.2}],
+  [38,4,170102,[25,14,6,28,9,20,5,15,19,7,24,16,31,13,10,17,0,32,21,33,18,23,2,22,8,29,26,4],3,{"season":4}],
+  [39,3,170200,[28,25,19,5,15,7,6,24,14,20,16,9,31,13,26,29,30,3,32,22,27,10,2,23],3,{"gold":6}],
+  [0,5,170300,[20,19,13,25,14,24,31,9,5,28,16,6,7,15,17,10,2,29,4,18,22,33,21],3,{}],
+  [6,4,170413,[6,31,7,25,15,19,14,24,9,20,16,13,28,5,0,2,12,8,32,27,4,18,21,33,30,1,3,23,17,26,22,11],3,{"season":4}],
+  [37,5,170508,[7,9,20,15,16,31,24,13,14,25,28,5,6,19,17,23,33,0,1,21,2,3,8,18,12,29,30,11,4,26,22,32],3,{"gold":6}],
+  [5,4,170606,[5,13,24,20,14,31,6,28,15,25,9,19,7,16,27,11,4,23,30,32,3,1,8,12,18,17,29,21,26,33,0,2],3,{"lock":5}],
+  [26,4,170720,[13,15,25,7,14,28,16,5,9,20,31,24,19,6,26,2,21,0,3,17,22,1,23,12,27,8,11,30,29,4,18,32],3,{}],
+  [8,6,170804,[19,5,13,28,6,14,15,9,20,7,31,25,24,16,1,29,18,22,0,11,33,8,21,3,4,30,2,27,32,17,26,12],3,{"gold":6,"spool":1}],
+  [38,4,170900,[16,24,28,20,15,14,31,13,7,9,5,25,19,6,18,4,30,1,11,22,12,27,17,29],3,{"gold":6,"season":4}],
+  [39,4,171001,[9,5,6,14,31,15,16,20,24,28,13,7,25,19,22,1,23,4,29,30,3,8,26,21,0,27,18],3,{"season":4,"lock":5}],
+  [0,5,171117,[24,7,19,28,20,14,31,15,9,13,16,6,25,5,0,17,18,26,29,10,12,8,4,32,22,23,33,21,30,27,3,11],3,{"hid":0.2}],
+  [39,3,180004,[33,32,26,12,11,15,29,14,10,30,4,17,21,19,24,31,9,2,25,13,0,20,22,8,5,28,18,23,16,6,27,3],3,{"gold":6}],
+  [38,4,180120,[30,10,21,32,12,29,26,17,14,11,33,4,15,27,8,3,19,20,31,0,24,18,25,23,13,28,2,6,9,5,7,16],3,{"lock":5}],
+  [8,6,180224,[26,15,21,14,29,4,10,30,33,17,32,12,11,6,0,31,28,27,24,7,13,16,18,5,25,9,2,3,19,20,23,8],3,{"spool":1}],
+  [6,4,180310,[10,30,32,15,12,4,21,29,26,33,17,11,14,6,16,8,24,19,18,5,13,7,31,28,0,20,9,23,25,27,3,22],3,{}],
+  [0,5,180404,[14,11,4,12,10,30,17,26,32,33,29,15,21,27,24,23,8,18,0,22,5,28,19,6,20,31,9,2,16,3,7,13],3,{"lock":5}],
+  [29,5,180513,[29,14,12,21,32,4,15,1,17,11,30,26,33,23,18,16,27,24,28,9,13,2,25,19,3,8,22,31,5,20,0,7],3,{"season":4}],
+  [5,4,180600,[15,17,26,1,33,11,30,21,32,4,12,14,29,5,13,31,27,8,19,20,2,22,0,9],3,{"season":4}],
+  [26,5,180702,[4,14,33,29,11,1,30,21,12,32,26,17,15,28,16,25,8,23,27,24,9,18,19,5,20,13,22,7,2,3],3,{}],
+  [39,4,180804,[21,12,14,26,15,10,30,17,11,32,4,33,29,23,5,2,0,31,9,24,6,7,28,27,20,19,25,13,22,3,18,16],3,{"hid":0.2,"spool":1}],
+  [38,5,180913,[12,17,10,4,26,30,15,29,33,21,11,32,14,6,23,31,18,13,22,24,9,20,25,0,16,3,28,8,7,2,5,19],3,{"hid":0.2}],
+  [8,6,181002,[32,21,14,10,30,4,29,33,26,12,11,17,15,7,19,8,20,2,31,3,23,27,9,25,16,22,28,5,6,13],3,{"spool":1}],
+  [6,5,181101,[17,30,11,14,33,15,12,26,4,1,21,32,29,25,27,28,22,6,0,19,8,7,2,5,16,23,20],3,{"hid":0.2}],
+  [38,4,190005,[2,4,13,28,15,7,22,0,1,6,5,3,14,18,30,27,11,24,32,17,16,33,31,26,19,29,23,20,21,12,25,8],3,{"season":4}],
+  [8,6,190107,[4,6,7,13,2,1,5,28,15,3,14,0,22,8,12,24,17,27,11,18,23,16,32,21,30,31,29,33,25,19,9,26],3,{"gold":6}],
+  [39,4,190212,[5,6,3,15,22,0,7,4,1,2,28,13,14,16,29,27,8,26,23,12,25,33,9,30,31,32,11,20,17,18,21,19],3,{"lock":5}],
+  [0,4,190300,[0,28,4,15,10,3,14,7,22,6,13,5,2,29,8,33,16,9,12,26,31,32,25,20],3,{}],
+  [6,5,190420,[13,2,15,3,4,28,0,22,10,14,6,5,7,29,20,25,11,8,23,27,21,33,19,12,16,17,32,26,30,31,18,9],3,{"spool":1}],
+  [37,5,190523,[28,14,4,10,7,22,3,5,15,13,6,0,2,17,21,8,19,11,26,25,33,18,31,30,12,27,16,20,23,32,9,29],3,{"spool":1}],
+  [29,5,190611,[7,28,14,6,1,22,0,2,15,5,13,4,3,24,26,27,18,33,17,23,21,12,31,9,32,8,16,25,11,29,20,30],3,{"season":4}],
+  [5,4,190716,[10,15,22,0,2,5,14,13,4,7,28,3,6,30,24,27,31,21,33,9,23,18,20,29,8,19,11,32,16,26,25,17],3,{}],
+  [38,5,190803,[14,1,7,5,22,3,4,13,0,2,6,28,15,18,9,8,26,17,27,16,29,19,12,25,21,31,23,11,33,24,30,32],3,{"spool":1,"season":4}],
+  [8,6,190921,[6,10,22,15,4,14,3,5,13,2,28,7,0,27,24,25,12,33,9,26,29,16,32,20,18,23,17,30,8,19,31,21],3,{"hid":0.2,"spool":1}],
+  [39,4,191004,[22,2,3,13,14,0,5,10,6,7,28,15,4,20,24,21,30,26,25,31,32,23,33,16,19,18,9,8,29,17,11,12],3,{"spool":1,"hid":0.2}],
+  [0,4,191123,[15,7,28,22,13,0,6,1,14,4,5,2,3,18,31,20,26,12,19,17,25,23,33,16,30,24,11,29,27,32,9,21],3,{"hid":0.2}]
 ];
 if (typeof module !== "undefined") module.exports = LEVELS;
 
@@ -620,48 +770,49 @@ const EVENTS = [
   { name: 'Babie lato', pool: [25, 9, 3, 16, 33, 18, 20, 32], c: 25, tint: '#8d5330' }, { name: 'Dyniowe pole', pool: [31, 28, 14, 29, 9, 16, 24, 3], c: 31, tint: '#dd6f24' },
   { name: 'Mgły i sowy', pool: [28, 33, 16, 29, 25, 15, 9, 22], c: 28, tint: '#54307a' }, { name: 'Choinka', pool: [22, 23, 30, 10, 4, 14, 26, 29], c: 22, tint: '#b8232f' }
 ];
-const MODES = { p: 'Mahjong', t: 'Trójki', o: 'Nitka', m: 'Pamięć' };
+const MODES = { p: 'Mahjong', k: 'Klasyczny', t: 'Trójki', o: 'Nitka', m: 'Pamięć' };
 const DIFFS = ['Łatwa', 'Średnia', 'Trudna', 'Mistrz'];
 const Boards = (() => {
   const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const GRIDS = [[4, 5], [5, 6], [6, 6], [6, 7]], MEM = [[4, 4], [4, 5], [5, 6], [6, 6]];
   const bySize = SHAPES.map((_, i) => i).sort((a, b) => makeSlots(a).length - makeSlots(b).length);
+  const big = BIG.map((_, i) => i).sort((a, b) => makeBig(a).length - makeBig(b).length);
   const from = (g, r, a, b) => g[Math.floor((a + (b - a) * r()) * (g.length - .01))];
   const LIGHT = ['#f0dfc0', '#c9dde2', '#f2cf87', '#d6dfb8', '#f1cdbb', '#dcd6e8'];
   const some = (r, n, pool = []) => { const a = [...Engine.shuffled(pool, r), ...Engine.shuffled(Array.from({ length: 34 }, (_, i) => i).filter(i => !pool.includes(i)), r)].slice(0, n), x = a.indexOf(10); if (a.includes(1) && x >= 0) a.splice(x, 1); return a; };
   const make = (mode, shape, diff, seed, extra = {}) => {
-    const r = Engine.rng(seed ^ 0x5bd1e995), M = { p: 'pair', t: 'tri', o: 'onet', m: 'mem' }[mode];
+    const r = Engine.rng(seed ^ 0x5bd1e995), M = { p: 'slot', k: 'pair', t: 'tri', o: 'onet', m: 'mem' }[mode];
     const g = mode === 'm' ? MEM[diff] : GRIDS[diff];
-    const slots = mode === 'p' ? makeSlots(shape) : mode === 't' ? makeSlots(shape, 3) : gridSlots(...g), n = slots.length;
-    const kinds = mode === 'm' ? n / 2 : mode === 't' ? Math.min(n / 3, [5, 7, 9, 12][diff]) : Math.min(16, Math.max(4, Math.round(n / 2 / [3.4, 2.6, 2, 1.7][diff])));
+    const slots = mode === 'p' ? makeBig(shape, 2 + diff) : mode === 'k' ? makeSlots(shape) : mode === 't' ? makeSlots(shape, 3) : gridSlots(...g), n = slots.length;
+    const kinds = mode === 'p' ? [12, 18, 24, 30][diff] : mode === 'm' ? n / 2 : mode === 't' ? Math.min(n / 3, [5, 7, 9, 12][diff]) : Math.min(16, Math.max(4, Math.round(n / 2 / [3.4, 2.6, 2, 1.7][diff])));
     const { pool, ...tw } = extra, motifs = some(r, kinds, pool);
+    if (mode === 'p') tw.hold = [1, 1, 2, 3][diff];
     return { mode: M, slots, seed, motifs, c: motifs[0], ground: LIGHT[Math.floor(r() * 6)], style: Math.floor(r() * 3), tint: Math.floor(r() * 60), ...tw };
   };
   const cache = new Map();
   const build = key => {
     const [a, x, y, z, w] = key.split(':');
     if (a === 'q') {
-      const q = +x, k = +y, Q = QUILTS[q], base = { mode: 'pair', c: Q.pool[k], ground: q ? Q.g[(k * 3 + (k / 4 | 0)) % Q.g.length] : Q.g[[0, 1, 3, 4, 2, 0, 1, 2, 4, 3, 2, 1][k]], style: q % 3, tint: q * 12 + k, title: `Kwadrat ${k + 1}`, sub: Q.name };
-      if (!q) return { ...base, slots: FIRST[k].slots, motifs: FIRST[k].motifs, seed: FIRST[k].seed };
-      const [sh, seed, motifs, tw] = LEVELS[(q - 1) * 12 + k]; return { ...base, slots: makeSlots(sh), motifs, seed, ...tw };
+      const q = +x, k = +y, Q = QUILTS[q], base = { mode: 'slot', c: Q.pool[k], ground: q ? Q.g[(k * 3 + (k / 4 | 0)) % Q.g.length] : Q.g[[0, 1, 3, 4, 2, 0, 1, 2, 4, 3, 2, 1][k]], style: q % 3, tint: q * 12 + k, title: `Kwadrat ${k + 1}`, sub: Q.name };
+      const [sh, top, seed, motifs, hold, tw] = LEVELS[q * 12 + k]; return { ...base, slots: makeBig(sh, top), motifs, seed, hold, ...tw };
     }
     const seed = hash(key), r = Engine.rng(seed + 1);
     if (a === 'd') {
       const day = Math.floor(Date.parse(x + 'T00:00Z') / 864e5), k = +y;
-      if (k === 0) return { ...make('p', from(bySize, r, .1, .6), 1, seed, { season: 1 }), title: 'Klasyk dnia' };
-      if (k === 1) return { ...make('p', from(bySize, r, .3, .8), 1, seed, { gold: 3 }), title: 'Złote kafelki' };
-      const V = [['Trójki dnia', () => make('t', from(bySize, r, .1, .6), 1, seed)], ['Szpulki', () => make('p', from(bySize, r, .3, .8), 1, seed, { spool: 1, season: 1 })], ['Nitka dnia', () => make('o', 0, 2, seed)], ['Zakryte kafelki', () => make('p', from(bySize, r, .3, .8), 1, seed, { hid: .4 })], ['Pamięć dnia', () => make('m', 0, 2, seed)], ['Supełki', () => make('p', from(bySize, r, .3, .8), 1, seed, { lock: 3 })]][day % 6];
+      if (k === 0) return { ...make('p', from(big, r, .1, .6), 1, seed, { season: 2 }), title: 'Plansza dnia' };
+      if (k === 1) return { ...make('p', from(big, r, .3, .8), 1, seed, { gold: 5 }), title: 'Złote kafelki' };
+      const V = [['Trójki dnia', () => make('t', from(bySize, r, .1, .6), 1, seed)], ['Szpulki', () => make('p', from(big, r, .3, .8), 1, seed, { spool: 1, season: 2 })], ['Nitka dnia', () => make('o', 0, 2, seed)], ['Zakryte kafelki', () => make('p', from(big, r, .3, .8), 1, seed, { hid: .3 })], ['Pamięć dnia', () => make('m', 0, 2, seed)], ['Supełki', () => make('p', from(big, r, .3, .8), 1, seed, { lock: 4 })]][day % 6];
       return { ...V[1](), title: V[0] };
     }
-    if (a === 'e') { const m = +x.slice(5) - 1, k = +y, E = EVENTS[m], tw = [{}, { season: 1 }, {}, { gold: 2 }, { spool: 1 }, {}, { hid: .3 }, { lock: 2 }, { season: 2 }, { gold: 3, spool: 1 }][k]; return { ...make(k === 2 || k === 5 ? 't' : 'p', from(bySize, r, k * .06, .35 + k * .06), k < 4 ? 0 : 1, seed, { ...tw, pool: E.pool }), title: `${E.name} ${k + 1}`, c: E.pool[k % 8] }; }
-    if (a === 'f') return { ...make(z, +x, +y, +w), title: z === 'p' || z === 't' ? SHAPES[x][0] : MODES[z], sub: DIFFS[y] };
+    if (a === 'e') { const m = +x.slice(5) - 1, k = +y, E = EVENTS[m], tw = [{}, { season: 1 }, {}, { gold: 4 }, { spool: 1 }, {}, { hid: .2 }, { lock: 3 }, { season: 3 }, { gold: 5, spool: 1 }][k], tri = k === 2 || k === 5; return { ...make(tri ? 't' : 'p', from(tri ? bySize : big, r, k * .06, .35 + k * .06), k < 4 ? 0 : 1, seed, { ...tw, pool: E.pool }), title: `${E.name} ${k + 1}`, c: E.pool[k % 8] }; }
+    if (a === 'f') return { ...make(z, +x, +y, +w), title: 'pkt'.includes(z) ? SHAPES[x][0] : MODES[z], sub: DIFFS[y] };
     if (a === 't') { const n = +x, h = Math.min(1, n / 40); return { ...make('t', from(bySize, r, h * .5, .25 + h * .7), n < 4 ? 0 : n < 15 ? 1 : n < 35 ? 2 : 3, seed), title: `Trójki ${n}` }; }
     if (a === 'o') { const n = +x; return { ...make('o', 0, n < 3 ? 0 : n < 10 ? 1 : n < 25 ? 2 : 3, seed), title: `Nitka ${n}` }; }
     if (a === 'm') { const n = +x; return { ...make('m', 0, n < 3 ? 0 : n < 8 ? 1 : n < 20 ? 2 : 3, seed), title: `Pamięć ${n}` }; }
-    if (a === 's') return { ...make('p', from(bySize, r, .05, .45), 0, seed), title: 'Na czas' };
+    if (a === 's') return { ...make('p', from(big, r, .05, .45), 0, seed), title: 'Na czas' };
   };
   const get = key => { if (!cache.has(key)) { if (cache.size > 40) cache.delete(cache.keys().next().value); cache.set(key, build(key)); } return cache.get(key); };
-  return { get, bySize, hash };
+  return { get, bySize, big, hash };
 })();
 
 </script>
@@ -887,9 +1038,11 @@ const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'
 // formy liczby: 1 para, 2 pary, 5 par
 const pl = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c}`;
 const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, quilts: 0, chal: 0 };
-const fresh = () => ({ v: 3, q: [], games: {}, last: null, coins: 60, xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false } });
+// Zmiana numeru zasad kasuje tylko rozpoczęte plansze mahjonga. Kołdry, guziki i reszta postępu zostają.
+const RULES = 4;
+const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false } });
 let S = fresh();
-const merge = s => { const f = fresh(), o = { ...f, ...s }; for (const k of ['own', 'use', 'st', 'lin', 'set']) o[k] = { ...f[k], ...(s[k] || {}) }; return o; };
+const merge = s => { const f = fresh(), o = { ...f, ...s }; for (const k of ['own', 'use', 'st', 'lin', 'set']) o[k] = { ...f[k], ...(s[k] || {}) }; if (s.rules !== RULES) { for (const k in o.games) if (!('tom'.includes(k[0]) || k[0] === 'f' && !k.includes(':p:'))) delete o.games[k]; if (!o.games[o.last]) o.last = null; o.rules = RULES; } return o; };
 const valid = s => s && s.v === 3 && Array.isArray(s.q) && s.games && s.set;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
 const load = d => {
@@ -901,8 +1054,7 @@ const load = d => {
     if (o && Array.isArray(o.patches) && o.patches.length === 12) {
       s.q[0] = o.patches.map(p => p && p.k >= 0 && p.k < 12 ? { k: p.k, st: p.gold ? 3 : 1 } : null);
       s.set.sound = o.sound !== false; s.set.vib = o.vib !== false;
-      const n = s.q[0].filter(Boolean).length; s.st.boards = n; s.st.perfect = s.q[0].filter(p => p && p.st === 3).length; s.st.pairs = s.xp = s.q[0].reduce((a, p) => a + (p ? FIRST[p.k].slots.length / 2 : 0), 0); if (n === 12) s.st.quilts = 1;
-      if (o.rules === 2) for (const k in o.games) if (!s.q[0].some(p => p && p.k === +k) && o.games[k].m) s.games[`q:0:${k}`] = { m: o.games[k].m, h: o.games[k].help ? 1 : 0, p: [], ms: 0 };
+      const n = s.q[0].filter(Boolean).length; s.st.boards = n; s.st.perfect = s.q[0].filter(p => p && p.st === 3).length; s.st.pairs = s.xp = s.q[0].reduce((a, p) => a + (p ? 10 + p.k : 0), 0); if (n === 12) s.st.quilts = 1;
       if (n) s.seen.home = 1;
     }
   } catch {}
@@ -973,13 +1125,14 @@ const music = () => {
 // Plansza na Canvas: haft to tysiące ściegów, więc rysujemy je raz i potem tylko przesuwamy gotowe obrazki.
 const cv = $('cv'), PAD = 10, ASPECT = 1.15, TH = .13;
 let g = cv.getContext('2d'), key, L, B, G, I, sel = -1, hinted = null, fx = [], finishing = 0, dpr = 1, spr = {}, haft, cloth, order = [], raf = 0, RED = [], peek = [], sprint = null, playing = false;
-let W = 60, H = 69, D = 8, minX = 0, minY = 0, cw = 0, ch = 0, bh = 0, tw = 0;
-const X = i => PAD + D + (L.slots[i][0] - minX) * W - L.slots[i][2] * D, Y = i => PAD + D + (L.slots[i][1] * ASPECT - minY) * W - L.slots[i][2] * D;
-const mid = i => [X(i) + W / 2, Y(i) + H / 2], tri = () => L.mode === 'tri', mem = () => L.mode === 'mem';
-const trayAt = k => [PAD + (k + .5) * cw / Engine.TRAY, PAD + bh + tw * ASPECT * .5 + 9], sideAt = k => [PAD + (k + .5) * cw / Engine.TRAY, PAD + bh + tw * ASPECT * 1.5 + 18];
+let W = 60, H = 69, D = 8, minX = 0, minY = 0, cw = 0, ch = 0, bh = 0, tw = 0, BY = PAD, lost = false; // BY: góra planszy, nad nią są okienka
+const X = i => PAD + D + (L.slots[i][0] - minX) * W - L.slots[i][2] * D, Y = i => BY + D + (L.slots[i][1] * ASPECT - minY) * W - L.slots[i][2] * D;
+const mid = i => [X(i) + W / 2, Y(i) + H / 2], tri = () => L.mode === 'tri', slot = () => L.mode === 'slot', mem = () => L.mode === 'mem';
+const trayAt = k => slot() ? [PAD + cw / 2 + (k - 1.5) * (tw + 12), PAD + tw * ASPECT / 2 + 5] : [PAD + (k + .5) * cw / Engine.TRAY, PAD + bh + tw * ASPECT * .5 + 9], sideAt = k => [PAD + (k + .5) * cw / Engine.TRAY, PAD + bh + tw * ASPECT * 1.5 + 18];
 
 const TIPS = {
-  season: [36, 'Pory roku', 'Kafelki w złotej ramce pasują do siebie, nawet gdy obrazki są różne.'], hid: [28, 'Zakryte kafelki', 'Obrazek pokaże się, gdy odsłonisz kafelek.'], gold: [2, 'Złote kafelki', 'Zbij wszystkie złote, a plansza będzie gotowa.'],
+  slot: [8, 'Cztery okienka', 'Dotknij odkrytej kostki, a wskoczy do okienka na górze. Dwie takie same znikają. Cztery różne kończą grę.'],
+  season: [36, 'Pory roku', 'Kafelki w złotej ramce pasują do siebie, nawet gdy obrazki są różne.'], hid: [28, 'Zakryte kafelki', 'Obrazek pokaże się, gdy odsłonisz kafelek.'], gold: [2, 'Złote kafelki', 'Zbierz wszystkie złote, a plansza będzie gotowa.'],
   lock: [38, 'Supełki', 'Zbij parę nożyczek, a wszystkie supełki puszczą.'], spool: [39, 'Szpulki', 'Para szpulek zabiera ze sobą jeszcze jedną parę.'],
   tri: [17, 'Trójki', 'Dotykaj odkrytych kafelków. Trzy takie same znikają z tacki, a miejsc jest siedem.'], onet: [20, 'Nitka', 'Połącz dwa takie same. Nitka musi przejść między nimi pustymi polami.'], mem: [28, 'Pamięć', 'Odkrywaj po dwa kafelki i znajdź wszystkie pary.'], sprint: [7, 'Na czas', 'Masz trzy minuty. Zbij jak najwięcej par.']
 };
@@ -989,12 +1142,13 @@ const open = (k, opt = {}) => {
   B = Engine.replay(L, G.m); I = Engine.info(L);
   if (k[0] !== 's') S.last = k;
   order = L.slots.map((_, i) => i).sort((a, b) => { const p = L.slots[a], q = L.slots[b]; return p[2] - q[2] || p[0] + p[1] - q[0] - q[1] || p[0] - q[0]; });
-  sel = -1; hinted = null; fx = []; finishing = 0; flash = ''; peek = []; trimGames();
+  sel = -1; hinted = null; fx = []; finishing = 0; flash = ''; peek = []; lost = false; trimGames();
   show('play'); playing = true;
   $('cells').innerHTML = order.map(i => `<button data-i="${i}"></button>`).join('');
   $('third').querySelector('span').textContent = tri() ? 'Odłóż' : 'Magnes'; $('third').hidden = L.mode === 'onet' || mem() || !!sprint; $('undo').hidden = mem();
   layout(); refresh(); save(); if (S.set.music) music();
   if (Engine.done(L, B)) { finish(true); return; }
+  if (isLost()) return lose();
   if (key === 'q:0:0' || opt.quiet) return;
   const t = ['season', 'hid', 'gold', 'lock', 'spool'].filter(x => L[x]); if (L.mode !== 'pair') t.unshift(L.mode); if (sprint) t.unshift('sprint');
   const n = t.find(x => !S.seen[x]); if (n) { S.seen[n] = 1; save(); tip(n); }
@@ -1004,23 +1158,24 @@ const trimGames = () => { const o = Object.keys(S.games).filter(k => k[0] !== 'q
 const layout = () => {
   if (!playing) return;
   $('board').style.width = $('board').style.height = '0px';
-  const cols = Math.max(...L.slots.map(s => s[0])) + 1, rows = Math.max(...L.slots.map(s => s[1])) + 1;
-  minX = Math.min(...L.slots.map(s => s[0] - s[2] * TH)); minY = Math.min(...L.slots.map(s => s[1] * ASPECT - s[2] * TH)); // piętra wystają w lewo i w górę
-  const uw = cols - minX + 3 * TH, uh = rows * ASPECT - minY + 3 * TH, side = tri() && B.side.length;
+  const lift = slot() ? .1 : TH, cols = Math.max(...L.slots.map(s => s[0])) + 1, rows = Math.max(...L.slots.map(s => s[1])) + 1;
+  minX = Math.min(...L.slots.map(s => s[0] - s[2] * lift)); minY = Math.min(...L.slots.map(s => s[1] * ASPECT - s[2] * lift)); // piętra wystają w lewo i w górę
+  const uw = cols - minX + 3 * lift, uh = rows * ASPECT - minY + 3 * lift, side = tri() && B.side.length;
   const aw = Math.min(document.documentElement.clientWidth, 640) - 2 * PAD - 4, ah = $('area').clientHeight - 2 * PAD - 4, tr = tri() ? (side ? 2 : 1) * ASPECT / 7 : 0;
   // tacka ma 7 miejsc na szerokość planszy
-  W = Math.max(Math.min(aw / uw, tri() ? (ah - (side ? 34 : 18)) / (uh + uw * tr) : ah / uh, 104), Math.min(tri() ? 36 : 42, aw / uw));
-  H = W * ASPECT; D = W * TH; dpr = Math.min(devicePixelRatio || 1, 2.5); cw = uw * W; bh = uh * W; tw = tri() ? cw / 7 : 0; ch = bh + (tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0);
+  if (slot()) W = Math.max(Math.min(aw / uw, (ah - 24) / (uh + 1.06 * ASPECT), 104), Math.min(34, aw / uw)); // nad planszą rząd okienek
+  else W = Math.max(Math.min(aw / uw, tri() ? (ah - (side ? 34 : 18)) / (uh + uw * tr) : ah / uh, 104), Math.min(tri() ? 36 : 42, aw / uw));
+  H = W * ASPECT; D = W * lift; dpr = Math.min(devicePixelRatio || 1, 2.5); cw = uw * W; bh = uh * W; tw = tri() ? cw / 7 : slot() ? W * 1.06 : 0; BY = slot() ? PAD + tw * ASPECT + 20 : PAD; ch = BY - PAD + bh + (tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0);
   const w = cw + 2 * PAD, h = ch + 2 * PAD;
   Object.assign($('board').style, { width: w + 'px', height: h + 'px' }); Object.assign(cv.style, { width: w + 'px', height: h + 'px' }); cv.width = w * dpr; cv.height = h * dpr;
   for (const b of $('cells').children) Object.assign(b.style, { left: X(+b.dataset.i) + 'px', top: Y(+b.dataset.i) + 'px', width: W + 'px', height: H + 'px' });
   cloth = Art.canvas(cw * dpr, bh * dpr); Art.weave(cloth.getContext('2d'), cloth.width, cloth.height, L.ground, dpr);
   haft = Art.canvas(cw * dpr, bh * dpr); const q = haft.getContext('2d'); q.scale(dpr, dpr); q.pxScale = dpr; Art.pattern(q, L.tint, L.c, cw, bh, L.style);
   under = Art.canvas(cv.width, cv.height); { const g = under.getContext('2d'); g.scale(dpr, dpr);
-  g.save(); g.shadowColor = 'rgba(30,20,14,.45)'; g.shadowBlur = 8 * dpr; g.shadowOffsetY = 2 * dpr; g.fillStyle = L.ground; g.beginPath(); g.roundRect(PAD - 4, PAD - 4, cw + 8, bh + 8, 9); g.fill(); g.restore();
-  g.drawImage(cloth, PAD, PAD, cw, bh);
-  g.strokeStyle = 'rgba(58,42,32,.28)'; g.lineWidth = 1.5; g.setLineDash([6, 5]); g.beginPath(); g.roundRect(PAD, PAD, cw, bh, 6); g.stroke(); g.setLineDash([]);
-    g.globalAlpha = .6; g.drawImage(haft, PAD, PAD, cw, bh); }
+  g.save(); g.shadowColor = 'rgba(30,20,14,.45)'; g.shadowBlur = 8 * dpr; g.shadowOffsetY = 2 * dpr; g.fillStyle = L.ground; g.beginPath(); g.roundRect(PAD - 4, BY - 4, cw + 8, bh + 8, 9); g.fill(); g.restore();
+  g.drawImage(cloth, PAD, BY, cw, bh);
+  g.strokeStyle = 'rgba(58,42,32,.28)'; g.lineWidth = 1.5; g.setLineDash([6, 5]); g.beginPath(); g.roundRect(PAD, BY, cw, bh, 6); g.stroke(); g.setLineDash([]);
+    g.globalAlpha = .6; g.drawImage(haft, PAD, BY, cw, bh); }
   rest = Art.canvas(cv.width, cv.height); restId = null;
   const th = Art.THREADS[S.use.thread]; RED = th.slice(1); spr = {}; draw();
 };
@@ -1058,17 +1213,17 @@ const draw = () => {
   g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
   g.drawImage(under, 0, 0, cv.width / dpr, cv.height / dpr);
   const vivid = finishing ? clamp((T - finishing) / 350) : 0; if (finishing && vivid < 1) live = true;
-  if (vivid) { g.globalAlpha = vivid; g.drawImage(haft, PAD, PAD, cw, bh); g.globalAlpha = 1; }
+  if (vivid) { g.globalAlpha = vivid; g.drawImage(haft, PAD, BY, cw, bh); g.globalAlpha = 1; }
   fx = fx.filter(f => T - f.t < f.len); if (fx.length) live = true;
   // haft rozkwita na odsłoniętym miejscu
-  for (const f of fx) if (f.kind === 'pair') for (const i of f.tiles) if (!L.slots[i][2]) {
+  for (const f of fx) if (f.kind === 'pair' || (f.kind === 'tray' && slot())) for (const i of f.tiles) if (!L.slots[i][2]) {
     const u = out(clamp((T - f.t) / 420)); if (u >= 1) continue;
     const [x, y] = mid(i), a = x - W / 2 + D * .5, b = y - H / 2 + D * .5;
     g.save(); g.beginPath(); g.rect(a, b, W, H); g.clip(); g.beginPath(); g.rect(a, b, W, H);
     for (let n = 0; n < 32; n++) { const q = n * Math.PI / 16, r = u * W * (n % 2 ? .65 : 1); g[n ? 'lineTo' : 'moveTo'](x + Math.cos(q) * r, y + Math.sin(q) * r); }
-    g.closePath(); g.clip('evenodd'); g.drawImage(cloth, (a - PAD) * dpr, (b - PAD) * dpr, W * dpr, H * dpr, a, b, W, H); g.restore();
+    g.closePath(); g.clip('evenodd'); g.drawImage(cloth, (a - PAD) * dpr, (b - BY) * dpr, W * dpr, H * dpr, a, b, W, H); g.restore();
   }
-  const first = key === 'q:0:0' && !G.m.length && sel < 0, guide = first ? L.slots.map((s, i) => s[2] ? i : -1).filter(i => i >= 0) : hinted, wob = calm ? .8 : .55 + .45 * Math.sin(T / 260);
+  const first = key === 'q:0:0' && !G.m.length && sel < 0, guide = first ? firstPair() : hinted, wob = calm ? .8 : .55 + .45 * Math.sin(T / 260);
   if (guide && !calm) live = true;
   const shake = {}; for (const f of fx) if (f.kind === 'blocked') { const u = (T - f.t) / f.len; for (const i of f.by) shake[i] = Math.sin(u * 22) * (1 - u); }
   const gone = finishing && L.gold ? 1 - inn(vivid) : 1; // przy złotych planszach reszta odlatuje
@@ -1092,12 +1247,15 @@ const draw = () => {
     g.drawImage(rest, 0, 0, cv.width / dpr, cv.height / dpr);
     for (const i of order) if (own(i)) one(i);
   }
-  if (first && guide.length === 2) { const [a, b] = guide.map(mid), p = new Path2D(); p.moveTo(a[0] + W * .32, a[1] + H * .3); p.lineTo(a[0] + W * (.5 + wob * .2), a[1] + H * .3 + (calm ? 0 : Math.sin(T / 90) * 1.5)); cord(p, 5); }
-  if (tri()) { // tacka i odłożone kafelki
-    const f = fx.find(f => f.kind === 'tray' && f.trio), tray = f ? f.full : B.tray, fly = fx.filter(f => f.kind === 'tray' && T - f.t < 210);
+  if (first && guide.length === 2 && !slot()) { const [a, b] = guide.map(mid), p = new Path2D(); p.moveTo(a[0] + W * .32, a[1] + H * .3); p.lineTo(a[0] + W * (.5 + wob * .2), a[1] + H * .3 + (calm ? 0 : Math.sin(T / 90) * 1.5)); cord(p, 5); }
+  if (tri() || slot()) { // tacka albo okienka i odłożone kafelki
+    const lt = fx.filter(f => f.kind === 'tray').pop(), f = lt && lt.trio ? lt : null, tray = f ? f.full : B.tray, fly = fx.filter(f => f.kind === 'tray' && T - f.t < 210);
+    if (slot()) { // pełne okienka robią się czerwone, zanim będzie za późno
+      const n = B.tray.length; for (let k = 0; k < Engine.SLOTS; k++) { const [x, y] = trayAt(k), w = tw + 8, h = tw * ASPECT + 8; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, W * .16); g.fillStyle = '#1f5a54'; g.fill(); g.lineWidth = n >= 3 ? 3.5 : 2.5; g.strokeStyle = n >= 3 ? '#e2483d' : '#d99a1c'; g.stroke(); g.setLineDash([4, 4]); g.strokeStyle = '#ffffff66'; g.lineWidth = 1.3; g.beginPath(); g.roundRect(x - w / 2 + 5, y - h / 2 + 5, w - 10, h - 10, W * .1); g.stroke(); g.setLineDash([]); }
+    } else {
     g.fillStyle = Art.SKINS[S.use.skin][5]; g.strokeStyle = Art.SKINS[S.use.skin][6]; g.lineWidth = 2; g.beginPath(); g.roundRect(PAD - 4, PAD + bh + 5, cw + 8, tw * ASPECT + 9, 10); g.fill(); g.stroke();
-    g.setLineDash([4, 4]); g.strokeStyle = '#ffffff66'; g.lineWidth = 1.3; for (let k = 0; k < 7; k++) { const [x, y] = trayAt(k); g.beginPath(); g.roundRect(x - tw * .43, y - tw * ASPECT * .45, tw * .86, tw * ASPECT * .9, 5); g.stroke(); } g.setLineDash([]);
-    tray.forEach((m, k) => { if (fly.some(q => q.at === k && q.face === m)) return; const z = f && m === f.face ? 1 - inn(clamp((T - f.t - 260) / 220)) : 1; if (z > .03) small(m, trayAt(k), z * (f && m === f.face && z === 1 ? 1.06 : 1)); });
+    g.setLineDash([4, 4]); g.strokeStyle = '#ffffff66'; g.lineWidth = 1.3; for (let k = 0; k < 7; k++) { const [x, y] = trayAt(k); g.beginPath(); g.roundRect(x - tw * .43, y - tw * ASPECT * .45, tw * .86, tw * ASPECT * .9, 5); g.stroke(); } g.setLineDash([]); }
+    tray.forEach((m, k) => { if (fly.some(q => q.at === k && q.face === m)) return; const hit = f && f.hit.includes(k), z = hit ? 1 - inn(clamp((T - f.t - 260) / 220)) : 1; if (z > .03) small(m, trayAt(k), z * (hit && z === 1 ? 1.06 : 1)); });
     B.side.forEach((m, k) => small(m, sideAt(k)));
     for (const q of fly) { const u = out((T - q.t) / 210), to = trayAt(q.at), s = 1 + (tw / W * .93 - 1) * u; tile(q.face, q.from[0] + (to[0] - q.from[0]) * u - W / 2, q.from[1] + (to[1] - q.from[1]) * u - H / 2, s); }
   }
@@ -1120,7 +1278,7 @@ const kick = () => { if (!raf && playing) raf = requestAnimationFrame(draw); };
 // ---------- ruch ----------
 let selT = 0, flash = '', flashT = 0;
 const say = (t, ms = 1700) => { flash = t; flashT = now(); setTimeout(() => { if (now() - flashT >= ms - 5) { flash = ''; refresh(); } }, ms); refresh(); };
-const nope = (i, b) => { fx = fx.filter(f => f.kind !== 'blocked'); if (!isCalm()) fx.push({ kind: 'blocked', by: b.by, t: now(), len: 380 }); G.run = 0; say({ up: 'Coś na nim leży', side: 'Odsłoń lewy albo prawy bok', lock: 'Najpierw zbij nożyczki', route: 'Nitka nie ma którędy przejść', full: 'Tacka jest pełna' }[b.why]); felt(.1); kick(); };
+const nope = (i, b) => { fx = fx.filter(f => f.kind !== 'blocked'); if (!isCalm()) fx.push({ kind: 'blocked', by: b.by, t: now(), len: 380 }); G.run = 0; say({ up: 'Coś na nim leży', side: 'Odsłoń lewy albo prawy bok', lock: 'Najpierw zbij nożyczki', route: 'Nitka nie ma którędy przejść', full: slot() ? 'Okienka są pełne' : 'Tacka jest pełna' }[b.why]); felt(.1); kick(); };
 const pairFx = (ev, delay = 0, big = false) => {
   for (let e = ev, d = delay; e; e = e.extra, d += 260) {
     const [i, j] = e.tiles, a = mid(i), b = mid(j), flip = e.path ? false : a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]), T = flip ? [j, i] : [i, j], F = flip ? [e.faces[1], e.faces[0]] : e.faces, P = T.map(mid), path = e.path ? e.path.map(mid) : null, wait = path ? 60 + Math.min(260, path.length * 34) : 60;
@@ -1130,25 +1288,27 @@ const pairFx = (ev, delay = 0, big = false) => {
 };
 const play = m => { // każdy ruch przechodzi tędy
   const before = B; B = Engine.step(L, B, m); if (B === before) return false;
-  G.m.push(m); const ev = B.ev, pairs = ev.type === 'pair' ? (ev.extra ? 2 : 1) : ev.trio ? 1 : 0;
+  G.m.push(m); const ev = B.ev, pairs = pairsIn(ev);
   sel = -1; hinted = null;
   if (pairs) {
-    G.run = (G.run || 0) + 1; const pts = 100 * pairs + 10 * Math.min(20, G.run - 1) + (ev.tiles || []).filter(i => I.gold.has(i)).length * 50; G.p.push(pts);
+    G.run = (G.run || 0) + 1; const pts = 100 * pairs + 10 * Math.min(20, G.run - 1) + (ev.tiles || (slot() ? [ev.from] : [])).filter(i => I.gold.has(i)).length * 50; G.p.push(pts);
     G.maxRun = Math.max(G.maxRun || 0, G.run); G.pairs = (G.pairs || 0) + pairs; const sp = (ev.faces || []).filter(f => f >= Engine.SEASON).length; if (sp) G.sp = (G.sp || 0) + 1;
     if (G.run % 10 === 0) { G.big = (G.big || 0) + 1; say(`Seria ${G.run}!`, 1600); [4, 7, 9].forEach((n, a) => pluck(note(n), .35 + a * .08, .08, 1.2)); }
     if (sprint) { sprint.pairs += pairs; }
   } else G.p.push(0);
   const calm = isCalm(), at = calm ? 0 : .3;
   if (ev.type === 'pair') { if (!calm) pairFx(ev, 0, G.run % 10 === 0); clack(at); pluck(note(((G.run || 1) - 1) % 12), at + .02, .08); if (ev.extra) clack(at + .26); setTimeout(() => buzz(18), at * 1000); if (ev.opened) say('Supełki puściły!'); }
-  if (ev.type === 'tray') { felt(); buzz(8); if (!calm) fx.push({ kind: 'tray', from: ev.from >= 0 ? mid(ev.from) : sideAt(ev.k), at: ev.at, full: ev.full, trio: ev.trio, face: ev.face, t: now(), len: ev.trio ? 480 : 210 }); if (ev.trio) { clack(.24); pluck(note(((G.run || 1) - 1) % 12), .26, .08); setTimeout(() => buzz(18), 240); } }
+  if (ev.type === 'tray') { felt(); buzz(8); if (!calm) fx.push({ kind: 'tray', from: ev.from >= 0 ? mid(ev.from) : sideAt(ev.k), at: ev.at, full: ev.full, trio: ev.trio, face: ev.face, hit: ev.hit, tiles: [ev.from], t: now(), len: ev.trio ? 480 : slot() ? 420 : 210 }); if (ev.extra && !calm) pairFx(ev.extra, 260); if (ev.opened) say('Supełki puściły!'); if (ev.trio) { clack(.24); pluck(note(((G.run || 1) - 1) % 12), .26, .08); setTimeout(() => buzz(18), 240); } }
   if (ev.type === 'reshuffle' || ev.type === 'aside') felt();
   save(); if (tri() && (before.side.length > 0) !== (B.side.length > 0)) layout(); refresh(); kick();
-  if (Engine.done(L, B)) finish(); return true;
+  if (Engine.done(L, B)) finish(); else if (isLost()) { lost = true; refresh(); clearTimeout(finT); finT = setTimeout(lose, calm ? 100 : 520); } else if (slot() && ev.type === 'tray' && B.tray.length === 3) { say('Uwaga, zostało jedno okienko'); buzz([15, 40, 15]); }
+  return true;
 };
 const tap = i => {
-  if (B.t[i] < 0 || finishing) return;
+  if (B.t[i] < 0 || finishing || lost) return;
   if (mem()) return flip(i);
   const b = Engine.blockers(L, B, i); if (b) return nope(i, b);
+  if (slot()) return play([i, -1]);
   if (tri()) { if (B.tray.length >= Engine.TRAY) return nope(i, { why: 'full', by: [] }); return play([i, -1]); }
   if (sel === i) { sel = -1; refresh(); return kick(); }
   const c = sel < 0 ? 'different' : Engine.check(L, B, sel, i);
@@ -1169,16 +1329,16 @@ const flip = i => { // Pamięć: szybki gracz nie musi czekać, aż poprzednia p
 };
 const refresh = () => {
   if (!playing) return;
-  const n = Engine.left(B), over = Engine.done(L, B), stuck = !over && !mem() && !Engine.moves(L, B).length;
+  const n = Engine.left(B), over = Engine.done(L, B), stuck = !over && !slot() && !mem() && !Engine.moves(L, B).length;
   $('title').textContent = L.title; $('pairs').textContent = L.gold ? [...I.gold].filter(i => B.t[i] >= 0).length : Math.ceil(n / (tri() ? 3 : 2)); $('count').setAttribute('aria-label', (L.gold ? 'Zostało złotych kafelków: ' : tri() ? 'Zostało trójek: ' : 'Zostało par: ') + $('pairs').textContent); $('count').classList.toggle('goldy', !!L.gold);
   $('pts').textContent = [S.set.pts || sprint ? num(sprint ? sprint.pairs : G.p.reduce((a, b) => a + b, 0)) + (sprint ? ' par' : ' pkt') : '', clock()].filter(Boolean).join('  ');
-  $('undo').disabled = !G.m.length || mem(); $('hint').disabled = stuck || over; $('third').disabled = over || (tri() ? !B.tray.length : !Engine.magnet(L, B)); $('price').hidden = tri(); $('price').textContent = '30';
+  $('undo').disabled = !G.m.length || mem() || lost; $('hint').disabled = stuck || over || lost; $('third').disabled = over || lost || (tri() ? !B.tray.length : !Engine.magnet(L, B)); $('price').hidden = tri(); $('price').textContent = '30';
   $('shuffle').hidden = !stuck || (tri() && B.tray.length > 0);
-  $('sayt').textContent = stuck ? (tri() && B.tray.length ? 'Tacka jest pełna. Odłóż trzy albo cofnij' : 'Brak par.') : flash || (key === 'q:0:0' && G.m.length < 2 ? 'Zdejmij dwa takie same' : '');
+  $('sayt').textContent = stuck ? (tri() && B.tray.length ? 'Tacka jest pełna. Odłóż trzy albo cofnij' : 'Brak par.') : flash || (key === 'q:0:0' && G.m.length < 2 ? 'Dotknij obu podświetlonych kostek' : '');
   for (const b of $('cells').children) {
     const i = +b.dataset.i, m = B.t[i]; b.disabled = m < 0; b.hidden = m < 0; if (m < 0) continue;
     const c = Engine.blockers(L, B, i), hide = mem() ? !peek.some(p => p.i === i && !p.end) : I.hid.has(i) && c;
-    b.setAttribute('aria-label', `${hide ? 'zakryty kafelek' : Art.NAMES[m]}, ${L.mode === 'pair' || tri() ? `piętro ${L.slots[i][2] + 1}` : `rząd ${L.slots[i][1] + 1}, kolumna ${L.slots[i][0] + 1}`}${c ? ', zablokowany' : ''}${I.gold.has(i) ? ', złoty' : ''}`); b.setAttribute('aria-pressed', i === sel);
+    b.setAttribute('aria-label', `${hide ? 'zakryty kafelek' : Art.NAMES[m]}, ${L.mode === 'pair' || slot() || tri() ? `piętro ${L.slots[i][2] + 1}` : `rząd ${L.slots[i][1] + 1}, kolumna ${L.slots[i][0] + 1}`}${c ? ', zablokowany' : ''}${I.gold.has(i) ? ', złoty' : ''}`); b.setAttribute('aria-pressed', i === sel);
   }
 };
 const mmss = ms => `${Math.floor(ms / 6e4)}:${pad2(Math.floor(ms / 1000) % 60)}`, clock = () => sprint ? mmss(Math.max(0, sprint.left)) : S.set.time ? mmss(G.ms) : '';
@@ -1196,12 +1356,29 @@ $('board').addEventListener('pointerdown', e => {
   for (let n = order.length - 1; n >= 0; n--) { const i = order[n]; if (B.t[i] >= 0 && x >= X(i) && x < X(i) + W + D * .5 && y >= Y(i) && y < Y(i) + H + D * .5) return tap(i); }
 });
 $('cells').addEventListener('click', e => { if (e.detail === 0 && e.target.dataset.i) { wake(); tap(+e.target.dataset.i); } });
+const pairsIn = ev => !ev ? 0 : (ev.type === 'pair' || ev.trio ? 1 : 0) + (ev.extra ? 1 : 0);
+const isLost = () => slot() && B.tray.length >= Engine.SLOTS && !Engine.done(L, B);
+const firstPair = () => { const f = Engine.moves(L, B).map(m => m[0]), i = f[0], j = f.slice(1).find(j => Engine.kind(B.t[j]) === Engine.kind(B.t[i])); return [i, j]; };
+// Cztery kostki bez pary to przegrana. Raz na planszę można wykupić drugą szansę.
+const lose = () => {
+  if (!playing || !isLost()) return; lost = true; G.run = 0; save(); refresh();
+  if (sprint) return endSprint();
+  [5, 3, 0].forEach((n, a) => pluck(note(n), a * .16, .07, 1)); buzz([40, 60, 40]);
+  $('losep').textContent = `W okienkach są cztery kostki i żadna nie ma pary. Zostało par: ${$('pairs').textContent}.`;
+  $('lose2').hidden = !!G.second; $('lose2').disabled = S.coins < 30; $('dlose').showModal();
+};
+$('loseagain').onclick = () => { $('dlose').close(); restart(); };
+$('lose2').onclick = () => { if (S.coins < 30) return; $('dlose').close(); S.coins -= 30; G.second = 1; G.h++; lost = false; play([Math.floor(Math.random() * 1e9)]); };
+$('losehome').onclick = () => { $('dlose').close(); $('mhome').click(); };
+$('dlose').addEventListener('cancel', e => { e.preventDefault(); $('losehome').click(); });
 const settle = () => { sel = -1; hinted = null; fx = []; flash = ''; wake(); felt(); save(); if (tri()) layout(); refresh(); kick(); };
-$('undo').onclick = () => { if (!G.m.length) return; clearTimeout(finT); finishing = 0; const ev = B.ev, n = ev && ev.type === 'pair' ? (ev.extra ? 2 : 1) : ev && ev.trio ? 1 : 0; G.m.pop(); G.p.pop(); G.run = 0; G.pairs = Math.max(0, (G.pairs || 0) - n); if (sprint) sprint.pairs -= n; B = Engine.replay(L, G.m); settle(); };
+$('undo').onclick = () => { if (!G.m.length || lost) return; clearTimeout(finT); finishing = 0; const n = pairsIn(B.ev); G.m.pop(); G.p.pop(); G.run = 0; G.pairs = Math.max(0, (G.pairs || 0) - n); if (sprint) sprint.pairs -= n; B = Engine.replay(L, G.m); settle(); };
 $('hint').onclick = () => {
   wake(); G.h++; G.run = 0; sel = -1;
   if (mem()) { const m = Engine.moves(L, B), x = m[Math.floor(Math.random() * m.length)], t = now(); peek = [{ i: x[0], t }, { i: x[1], t }]; setTimeout(() => { for (const p of peek) if (p.t === t) p.end = now(); kick(); }, 1100); }
-  else { const m = Engine.moves(L, B); if (!m.length) return; const x = tri() ? m[0] : m[Math.floor(Math.random() * m.length)]; hinted = x.filter(i => i >= 0); }
+  else if (slot()) { // podpowiedź szuka całej drogi do końca i pokazuje jej początek
+    const w = Engine.solve(L, B, 60, G.m.length + 1), m = Engine.moves(L, B), a = w ? w[0] : m[0][0], b = w ? w[1] : -1; hinted = [a]; if (b >= 0 && Engine.kind(B.t[a]) === Engine.kind(B.t[b]) && !Engine.blockers(L, B, b)) hinted.push(b);
+  } else { const m = Engine.moves(L, B); if (!m.length) return; const x = tri() ? m[0] : m[Math.floor(Math.random() * m.length)]; hinted = x.filter(i => i >= 0); }
   save(); refresh(); kick();
 };
 $('third').onclick = () => {
@@ -1284,12 +1461,12 @@ const modes = () => {
   const c = (act, m, t, d, r) => `<button class="mode" data-act="${act}">${icon(m, 64)}<span><b>${t}</b><span>${d}</span></span><em>${r}</em></button>`;
   return `<h2>Tryby gry</h2>${c('free', 15, 'Dowolna plansza', '40 układów, 4 poziomy trudności', 'Wybierz')}${c('lin-t', 17, 'Trójki', 'Zbieraj po trzy takie same na tacce', S.lin.t)}${c('lin-o', 20, 'Nitka', 'Łącz pary drogą przez puste pola', S.lin.o)}${c('lin-m', 28, 'Pamięć', 'Odkrywaj kafelki i szukaj par', S.lin.m)}${c('sprint', 7, 'Na czas', 'Trzy minuty, jak najwięcej par', S.st.sprintBest ? 'Rekord ' + S.st.sprintBest : 'Graj')}${c('code', 13, 'Wyzwanie od znajomego', 'Wpisz kod i zagraj tę samą planszę', 'Kod')}${c('rules', 26, 'Jak grać', 'Zasady wszystkich trybów', 'Czytaj')}`;
 };
-const mini = i => { const [n, map, ...plus] = SHAPES[i], s = makeSlots(i), w = Math.max(...s.map(p => p[0])) + 1, h = Math.max(...s.map(p => p[1])) + 1; return `<svg viewBox="-1.200 -1.200 ${Math.max(w, 6) + 1.6} ${h * 1.15 + 1.6}" aria-hidden="true"><g transform="translate(${w < 6 ? (6 - w) / 2 : 0} 0)">${s.map(([x, y, z]) => `<rect x="${x - z * .16}" y="${y * 1.15 - z * .16}" width=".94" height="1.080" rx=".14" fill="${['#cfb98f', '#e3d0a8', '#f3e6c8', '#fffbf2'][z]}" stroke="#8a7258" stroke-width=".07"/>`).join('')}</g></svg>`; };
+const mini = (i, big) => { const s = big ? makeBig(i, 5) : makeSlots(i), w = Math.max(...s.map(p => p[0])) + 1, h = Math.max(...s.map(p => p[1])) + 1; return `<svg viewBox="-1.200 -1.200 ${Math.max(w, big ? 7 : 6) + 1.6} ${h * 1.15 + 1.6}" aria-hidden="true"><g transform="translate(${w < 6 && !big ? (6 - w) / 2 : 0} 0)">${s.map(([x, y, z]) => `<rect x="${x - z * .16}" y="${y * 1.15 - z * .16}" width=".94" height="1.080" rx=".14" fill="${['#cfb98f', '#e3d0a8', '#f3e6c8', '#fffbf2', '#ffffff'][z]}" stroke="#8a7258" stroke-width=".07"/>`).join('')}</g></svg>`; };
 const freeView = () => {
-  const f = freeSet, sh = f.mode === 'p' || f.mode === 't', o = [...S.fav, ...Boards.bySize.filter(i => !S.fav.includes(i))], seg = (n, a) => `<div class="seg" role="group">${a.map(([v, t]) => `<button data-act="set" data-k="${n}" data-v="${v}" aria-pressed="${String(f[n]) === String(v)}">${t}</button>`).join('')}</div>`;
-  return `<button class="back" data-tab="modes">‹ Tryby</button><h2>Dowolna plansza</h2>${seg('mode', Object.entries(MODES))}${seg('diff', DIFFS.map((d, i) => [i, d]))}<button class="main wide" data-act="freego">Zagraj${sh ? ': ' + SHAPES[f.shape][0] : ''}</button>${sh ? `<button class="row" data-act="fav">${S.fav.includes(f.shape) ? 'Usuń układ z ulubionych' : 'Dodaj układ do ulubionych'}</button><div class="shapes">${o.map(i => `<button data-act="set" data-k="shape" data-v="${i}" aria-pressed="${f.shape === i}">${mini(i)}<span>${S.fav.includes(i) ? '♥ ' : ''}${SHAPES[i][0]}</span></button>`).join('')}</div>` : ''}`;
+  const f = freeSet, sh = 'pkt'.includes(f.mode), o = [...S.fav, ...Boards[f.mode === 'p' ? 'big' : 'bySize'].filter(i => !S.fav.includes(i))], seg = (n, a) => `<div class="seg" role="group">${a.map(([v, t]) => `<button data-act="set" data-k="${n}" data-v="${v}" aria-pressed="${String(f[n]) === String(v)}">${t}</button>`).join('')}</div>`;
+  return `<button class="back" data-tab="modes">‹ Tryby</button><h2>Dowolna plansza</h2>${seg('mode', Object.entries(MODES))}${seg('diff', DIFFS.map((d, i) => [i, d]))}<button class="main wide" data-act="freego">Zagraj${sh ? ': ' + SHAPES[f.shape][0] : ''}</button>${sh ? `<button class="row" data-act="fav">${S.fav.includes(f.shape) ? 'Usuń układ z ulubionych' : 'Dodaj układ do ulubionych'}</button><div class="shapes">${o.map(i => `<button data-act="set" data-k="shape" data-v="${i}" aria-pressed="${f.shape === i}">${mini(i, f.mode === 'p')}<span>${S.fav.includes(i) ? '♥ ' : ''}${SHAPES[i][0]}</span></button>`).join('')}</div>` : ''}`;
 };
-const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><div class="rules"><p><b>Mahjong.</b> Zbij dwa takie same kafelki. Kafelek jest wolny, gdy nic na nim nie leży i ma odsłonięty lewy albo prawy bok.</p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nic nie kosztuje. W Pamięci liczą się pomyłki.</p><p><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</p><p><b>Guziki.</b> Dostajesz je za plansze i zadania. Wydajesz na wygląd i na Magnes, który zdejmuje parę zablokowaną z boków.</p></div>`;
+const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><div class="rules"><p><span><b>Mahjong.</b> Dotknij kostki, na której nic nie leży, a wskoczy do okienka na górze. Dwie takie same w okienkach znikają. Gdy cztery okienka zapełnią się bez pary, przegrywasz.</span></p><p><span><b>Klasyczny.</b> Znajdziesz go w dowolnej planszy. Zbijasz pary od razu, a kafelek musi mieć też odsłonięty lewy albo prawy bok.</span></p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><span><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nic nie kosztuje. W Pamięci liczą się pomyłki.</span></p><p><span><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</span></p><p><span><b>Guziki.</b> Dostajesz je za plansze i zadania. Wydajesz na wygląd i na Magnes, który ściąga brakującą kostkę do pary, nawet spod innych, i na drugą szansę po przegranej.</span></p></div>`;
 // ---------- wygląd ----------
 const PRICE = { set: 300, skin: 200, bg: 120, thread: 80 };
 const swatch = (kind, id) => {
@@ -1404,7 +1581,7 @@ const toast = t => { toasts.push(t); if (toasts.length === 1) nextToast(); };
 const lift = () => { const e = $('toast'); if (e.hidden || !e.showPopover) return; if (e.matches(':popover-open')) e.hidePopover(); e.showPopover(); }; // dymek zawsze nad oknami
 const nextToast = () => { const e = $('toast'); if (!toasts.length) { e.hidden = true; return; } e.textContent = toasts[0]; e.hidden = false; lift(); setTimeout(() => { toasts.shift(); nextToast(); }, 2100); };
 let resKey = '';
-const code = (k, score) => { const [, a, b, c, d] = k.split(':'); return ['P', +a, +b, 'ptom'.indexOf(c), +d, score].map(x => typeof x === 'number' ? x.toString(36) : x).join('-').toUpperCase(); };
+const code = (k, score) => { const [, a, b, c, d] = k.split(':'); return ['P', +a, +b, 'ptomk'.indexOf(c), +d, score].map(x => typeof x === 'number' ? x.toString(36) : x).join('-').toUpperCase(); };
 const result = (k, r) => {
   resKey = k; go(k[0] === 'd' || k[0] === 'e' ? 'today' : 'modes'); const f = k[0] === 'f', lin = 'tom'.includes(k[0]);
   $('resh').textContent = r.sprint !== undefined ? pl(r.sprint, 'para', 'pary', 'par') + ' w trzy minuty' : ['', 'Gotowe!', 'Bardzo dobrze!', 'Bez pomocy!'][r.stars];
@@ -1416,8 +1593,8 @@ const result = (k, r) => {
 };
 $('resclose').onclick = () => $('dres').close();
 const copy = async (text, shown) => { try { if (window.Telefon) Telefon.kopiuj(text); else await navigator.clipboard.writeText(text); toast('Skopiowane, możesz wkleić znajomemu'); } catch { $('dres').close(); $('dset').close(); ask('Skopiuj ręcznie', '', 'Gotowe', () => {}); const t = document.createElement('textarea'); t.readOnly = true; t.value = text; t.id = 'manual'; $('askp').append(t); t.select(); } };
-const freeGo = () => { const f = freeSet, sh = f.mode === 'p' || f.mode === 't'; open(`f:${sh ? f.shape : 0}:${f.diff}:${f.mode}:${Math.floor(Math.random() * 1e6)}`); };
-const enter = v => { const m = /P-([0-9A-Z]+)-([0-3])-([0-3])-([0-9A-Z]+)-([0-9A-Z]+)/i.exec(v); if (!m) return false; const [a, b, c, d, s] = m.slice(1).map(x => parseInt(x, 36)); if (a >= SHAPES.length || d > 1e6 || s > 1e6) return false; const k = `f:${a}:${b}:${'ptom'[c]}:${d}`; delete S.games[k]; Object.assign(freeSet, { shape: a, diff: b, mode: 'ptom'[c] }); S.games[k] = { m: [], p: [], h: 0, ms: 0, goal: s }; open(k); say(`Do pobicia: ${num(s)} pkt`, 2600); return true; };
+const freeGo = () => { const f = freeSet, sh = 'pkt'.includes(f.mode); open(`f:${sh ? f.shape : 0}:${f.diff}:${f.mode}:${Math.floor(Math.random() * 1e6)}`); };
+const enter = v => { const m = /P-([0-9A-Z]+)-([0-3])-([0-4])-([0-9A-Z]+)-([0-9A-Z]+)/i.exec(v); if (!m) return false; const [a, b, c, d, s] = m.slice(1).map(x => parseInt(x, 36)); if (a >= SHAPES.length || d > 1e6 || s > 1e6) return false; const k = `f:${a}:${b}:${'ptomk'[c]}:${d}`; delete S.games[k]; Object.assign(freeSet, { shape: a, diff: b, mode: 'ptomk'[c] }); S.games[k] = { m: [], p: [], h: 0, ms: 0, goal: s }; open(k); say(`Do pobicia: ${num(s)} pkt`, 2600); return true; };
 $('codeok').onclick = () => { if (enter($('codein').value)) { $('dcode').close(); $('codein').value = ''; } else $('codeerr').hidden = false; };
 $('codeno').onclick = () => $('dcode').close();
 // ---------- zdarzenia ekranów ----------
@@ -1446,7 +1623,7 @@ const OPT = [['sound', 'Dźwięk'], ['music', 'Spokojna muzyka'], ['vib', 'Wibra
 const settings = () => { $('opts').innerHTML = OPT.map(([k, t]) => `<button class="row" role="switch" aria-checked="${S.set[k]}" data-opt="${k}">${t}<i class="sw"></i></button>`).join(''); $('backup').value = ''; if (!$('dset').open) $('dset').showModal(); };
 $('opts').onclick = e => { const k = e.target.closest('[data-opt]')?.dataset.opt; if (!k) return; S.set[k] = !S.set[k]; wake(); save(); if (k === 'vib') buzz(20); if (k === 'music') music(); e.target.closest('button').setAttribute('aria-checked', S.set[k]); refresh(); kick(); };
 $('setclose').onclick = () => { $('dset').close(); if (!playing) redraw(); };
-$('menu').onclick = () => { const done = Engine.done(L, B); $('mrestart').hidden = !!sprint || done; $('dmenu').showModal(); };
+$('menu').onclick = () => { const done = Engine.done(L, B); $('mrestart').hidden = !!sprint || done; $('mshuffle').hidden = done || lost || !slot() || !G.m.length; $('dmenu').showModal(); };
 // Przycisk Wstecz w aplikacji na Androida; fałsz znaczy, że nie ma już dokąd wracać
 window.goBack = () => {
   const d = [...document.querySelectorAll('dialog[open]')].pop();
@@ -1459,7 +1636,9 @@ window.goBack = () => {
 };
 $('mclose').onclick = () => $('dmenu').close();
 $('mhome').onclick = () => { $('dmenu').close(); if (Engine.done(L, B) && !sprint) return leave(); const k = key[0]; if (k === 'q') viewQ = +key.split(':')[1]; go(k === 'q' ? 'quilt' : k === 'd' || k === 'e' ? 'today' : 'modes'); };
-$('mrestart').onclick = () => { $('dmenu').close(); clearTimeout(finT); const o = S.games[key]; S.games[key] = { m: [], p: [], h: 0, ms: 0, goal: o.goal }; open(key); };
+const restart = () => { clearTimeout(finT); const o = S.games[key]; S.games[key] = { m: [], p: [], h: 0, ms: 0, goal: o.goal }; open(key); };
+$('mrestart').onclick = () => { $('dmenu').close(); restart(); };
+$('mshuffle').onclick = () => { $('dmenu').close(); G.h++; G.run = 0; play([Math.floor(Math.random() * 1e9)]); };
 $('mset').onclick = () => { $('dmenu').close(); settings(); };
 $('mrules').onclick = () => { $('dmenu').close(); const k = key; sub(rules()); const b = $('panel').querySelector('.back'); b.textContent = '‹ Wróć do planszy'; delete b.dataset.tab; b.dataset.open = k; };
 // Kopia zapisu: tekst do schowka i z powrotem
