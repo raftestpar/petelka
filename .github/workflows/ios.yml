@@ -29,7 +29,7 @@ jobs:
       - run: bash sklepy/test/ios.sh "${{ matrix.model }}" ${{ matrix.nazwa }}
         timeout-minutes: 22
       - if: always()
-        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && cat wynik/*.txt
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && (cat wynik/*.txt || true)
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: '${{ matrix.nazwa }}', path: wynik }

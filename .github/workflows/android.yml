@@ -34,7 +34,7 @@ jobs:
           ram-size: 4096M
           script: bash sklepy/test/android.sh
       - if: always()
-        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && cat wynik/*.txt
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && (cat wynik/*.txt || true)
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: android, path: wynik }
