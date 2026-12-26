@@ -1871,10 +1871,10 @@ const packTimes = a => { let p = 0, o = ''; for (const t of a) { let d = Math.ma
 const unpackTimes = s => { const o = []; let p = 0; for (const c of s) { const d = B64.indexOf(c); if (d < 0) throw 0; p += d; if (d < 63) o.push(p * 250); } return o; };
 const boardOf = k => k[0] === 'g' ? k.slice(2) : S.games[k] && S.games[k].live ? 'q+' + k.slice(1) : k;
 const remember = (k, r) => { if (G.tl && G.tl.length === goalN()) S.ghost = { k: boardOf(k), t: packTimes(G.tl), s: r.score, from: k }; };
-const duelLink = () => { const g = S.ghost, web = /^https?:$/.test(location.protocol) && !window.claude ? location.origin + location.pathname : DUEL; return `${web}#duch=${[g.k.replace(/:/g, '_').replace('+', 'Q'), g.s.toString(36), g.t, encodeURIComponent(S.nick || '')].join('.')}`; };
+const duelLink = () => { const g = S.ghost, web = /^https?:$/.test(location.protocol) && !window.claude ? location.origin + location.pathname : DUEL; return `${web}#duch=${[g.k.replace(/:/g, '_').replace('+', 'Q'), g.s.toString(36), g.t, ...(S.nick ? [encodeURIComponent(S.nick).replace(/\./g, '%2E')] : [])].join('.')}`; };
 const readDuel = v => {
-  const m = /duch=([a-zA-Z0-9_-]+)\.([0-9a-z]+)\.([\w-]+)\.([^\s]*)/.exec(v); if (!m || m[3].length > 900) return null;
-  try { const k = m[1].replace('Q', '+').replace(/_/g, ':'); if (!/^(q\+?|d|e|f|l|t|o|m):/.test(k)) return null; const b = Boards.get('g:' + k), t = unpackTimes(m[3]); if (!b.slots.length || !t.length || t.length !== (b.gold ? Engine.info(b).gold.size : Math.floor(b.slots.length / 2))) return null; return { k: 'g:' + k, t, s: parseInt(m[2], 36), n: decodeURIComponent(m[4]).replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) }; } catch { return null; }
+  const m = /duch=([a-zA-Z0-9_-]+)\.([0-9a-z]+)\.([\w-]+)(?:\.([^\s]*))?/.exec(v); if (!m || m[3].length > 900) return null;
+  try { const k = m[1].replace('Q', '+').replace(/_/g, ':'); if (!/^(q\+?|d|e|f|l|t|o|m):/.test(k)) return null; const b = Boards.get('g:' + k), t = unpackTimes(m[3]); if (!b.slots.length || !t.length || t.length !== (b.gold ? Engine.info(b).gold.size : Math.floor(b.slots.length / 2))) return null; return { k: 'g:' + k, t, s: parseInt(m[2], 36), n: decodeURIComponent(m[4] || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) }; } catch { return null; }
 };
 const duelAsk = d => {
   const b = Boards.get(d.k); $('duelh').textContent = `${d.n || 'Znajomy'} wyzywa Cię na pojedynek`; $('duelp').textContent = `Plansza „${b.title}”, ${pl(d.t.length, L_goal(b), L_goal(b, 1), L_goal(b, 2))}, czas ${mmss(d.t[d.t.length - 1])}. Nad planszą zobaczysz ducha, który gra tak szybko jak znajomy. Wygrywa ten, kto skończy w krótszym czasie.`;
