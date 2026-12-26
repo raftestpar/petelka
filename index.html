@@ -104,6 +104,7 @@ dialog p{margin:0 0 12px}
 #bend{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(360px,calc(100vw - 32px));padding:22px;border-radius:20px;background:var(--felt);color:var(--dark);text-align:center;box-shadow:0 0 0 2px var(--rim),0 20px 50px #0008}#bend h2{margin:0 0 6px;font-size:1.6rem}#bend p{margin:0 0 8px;display:flex;flex-direction:column;gap:8px;text-wrap:balance}#bend .main{width:100%;margin-top:8px}.gains{font-weight:700;font-size:1.375rem}
 .world i{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:700 1.75rem Podkova,serif;color:#fff;box-shadow:inset 0 0 0 2px #fff6}.world.none i{filter:grayscale(.8);opacity:.75}
 @media (max-width:345px){#play nav button{font-size:.8125rem}#sayt{font-size:.9375rem;padding:5px 9px}#mid{gap:3px}header h1,#count{font-size:1rem;padding:4px 8px}}
+#panel>.legend{margin:6px 0 4px;background:#3a2f6b}.mode:disabled{opacity:.55}.mode.none canvas{filter:grayscale(1)}.card:disabled{opacity:.5}.story{background:var(--felt);color:var(--dark);border-radius:16px;padding:14px 18px;box-shadow:0 0 0 1.5px var(--rim);margin-bottom:14px}.story canvas{float:left;margin:0 14px 6px 0}.story p{margin:0 0 10px;text-wrap:pretty}.story::after{content:"";display:block;clear:both}
 claude-share{--claude-color:#1f5a54;--claude-height:48px}
 #play.wide header{position:absolute;left:calc(5px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));width:var(--side);padding:2px 6px 0 2px;justify-content:center;gap:8px}
 #play.wide nav{position:absolute;right:0;top:0;bottom:0;width:calc(112px + env(safe-area-inset-right));padding:8px env(safe-area-inset-right) 8px 0;flex-flow:column nowrap;gap:clamp(4px,2.4vh,22px);box-shadow:-2px 0 0 #d99a1c}#play.wide nav button{flex:0 0 auto}
@@ -194,6 +195,12 @@ const Engine = (() => {
     });
     cache.set(s, l); return l;
   };
+  // Wiatr przesuwa całe piętra o pół kostki. Faza 0 to układ wyjściowy.
+  const blown = new WeakMap();
+  const windSlots = (l, phase) => { if (!phase) return l.slots; if (!blown.has(l)) blown.set(l, {}); const o = blown.get(l); return o[phase % 4 || 4] = o[phase % 4 || 4] || l.slots.map(([x, y, z]) => [x + (z ? [0, .5, 0, -.5][(phase + z) % 4] : 0), y, z]); };
+  const seats = (l, s) => s.slots || l.slots;
+  // Lód i kamień trzymają kostkę, aż z planszy zniknie tyle a tyle par. Zwraca, ile par jeszcze brakuje.
+  const frozen = (l, s, i) => Math.max(0, Math.max(l.ice && !s.thaw ? info(l).ice.get(i) || 0 : 0, s.ice && s.ice[i] || 0) - (s.n || 0));
   // Kafelek jest wolny, gdy nic na nim nie leży i ma odsłonięty lewy albo prawy bok. W okienkach i Trójkach wystarczy, że nic nie leży.
   const cover = (slots, t, i, sides = true) => {
     const l = links(slots)[i], on = a => a.filter(j => t[j] >= 0), up = on(l.up);
@@ -204,8 +211,10 @@ const Engine = (() => {
   };
   const blockers = (l, s, i) => {
     if (l.mode === 'onet' || l.mode === 'mem') return null;
-    const c = cover(l.slots, s.t, i, l.mode === 'pair');
-    return c || (!s.open && info(l).lock.has(i) ? { why: 'lock', by: [i] } : null);
+    const c = cover(seats(l, s), s.t, i, l.mode === 'pair');
+    if (c || l.mode !== 'slot' && l.mode !== 'pair') return c;
+    if (!s.open && info(l).lock.has(i)) return { why: 'lock', by: [i] };
+    const n = frozen(l, s, i); return n ? { why: 'ice', by: [i], n } : null;
   };
   const free = (l, s) => s.t.reduce((o, v, i) => (v >= 0 && !blockers(l, s, i) && o.push(i), o), []);
   // Nitka: droga przez puste pola, dowolnie kręta
@@ -227,7 +236,7 @@ const Engine = (() => {
   };
   // Najlepsze kostki na początku: ta z parą w okienku, potem para na wierzchu, potem ta, która najwięcej odsłania
   const ranked = (l, s) => {
-    const f = free(l, s), have = new Set(s.tray.map(kind)), n = {}, L = links(l.slots);
+    const f = free(l, s), have = new Set(s.tray.map(kind)), n = {}, L = links(seats(l, s));
     f.forEach(i => n[kind(s.t[i])] = (n[kind(s.t[i])] || 0) + 1);
     const score = i => { const k = kind(s.t[i]); return have.has(k) ? 1000 : (n[k] > 1 && s.tray.length < SLOTS - 1 ? 500 : 0) + L[i].down.filter(j => s.t[j] >= 0).length; };
     return f.map(i => [score(i), i]).sort((a, b) => b[0] - a[0]).map(x => x[1]);
@@ -235,13 +244,13 @@ const Engine = (() => {
   // Szybka próba dokończenia planszy. Zwraca listę ruchów albo null, gdy okienka się zapełniły.
   // sly: patrzy też na to, co leży pod spodem (do podpowiedzi); bez tego gra jak uważny człowiek (do mierzenia trudności)
   const attempt = (l, s, r, sly) => {
-    const L = links(l.slots), I = info(l), t = s.t.slice(), n = t.map((_, i) => 0), tray = s.tray.map(kind), list = [], gold = l.gold ? I.gold : null; let open = s.open, left = 0, goldLeft = 0;
+    const L = links(seats(l, s)), I = info(l), hard = l.ice && !s.thaw || s.ice, ice = hard ? s.t.map((_, i) => Math.max(l.ice && !s.thaw ? I.ice.get(i) || 0 : 0, s.ice && s.ice[i] || 0)) : null, t = s.t.slice(), n = t.map((_, i) => 0), tray = s.tray.map(kind), list = [], gold = l.gold ? I.gold : null; let open = s.open, left = 0, goldLeft = 0, gone = s.n || 0;
     const on = new Set(), put = i => { if (t[i] >= 0 && !n[i]) on.add(i); };
     t.forEach((v, i) => { if (v < 0) return; left++; n[i] = L[i].up.filter(j => t[j] >= 0).length; if (gold && gold.has(i)) goldLeft++; }); if (gold) goldLeft += s.src.filter(i => gold.has(i)).length;
     t.forEach((_, i) => put(i));
     const held = s.src.slice(), off = i => { on.delete(i); t[i] = -1; left--; for (const d of L[i].down) if (t[d] >= 0) { n[d]--; put(d); } };
     while (left && !(gold && !goldLeft)) {
-      const by = new Map(); for (const i of on) if (open || !I.lock.has(i)) { const k = kind(t[i]); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }
+      const by = new Map(); for (const i of on) if ((open || !I.lock.has(i)) && !(ice && ice[i] > gone)) { const k = kind(t[i]); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }
       let go = null; for (let a = 0; a < tray.length && !go; a++) if (by.has(tray[a])) { const b = by.get(tray[a]); go = [b[Math.floor(r() * b.length)]]; }
       if (!go && tray.length < SLOTS - 1) { const two = [...by.values()].filter(b => b.length > 1); if (two.length) { const b = two[Math.floor(r() * two.length)]; go = [b[0], b[1]]; } }
       if (!go) {
@@ -255,7 +264,7 @@ const Engine = (() => {
       }
       for (const i of go) {
         const k = kind(t[i]), at = tray.indexOf(k); list.push(i); off(i);
-        if (at < 0) { tray.push(k); held.push(i); } else { tray.splice(at, 1); const h = held.splice(at, 1)[0]; if (gold) goldLeft -= gold.has(h) + gold.has(i); if (k === KEY) open = true; }
+        if (at < 0) { tray.push(k); held.push(i); } else { tray.splice(at, 1); gone++; const h = held.splice(at, 1)[0]; if (gold) goldLeft -= gold.has(h) + gold.has(i); if (k === KEY) open = true; }
       }
     }
     return list;
@@ -292,10 +301,10 @@ const Engine = (() => {
   };
   const peelAny = (l, slots, r, tries, n = 2) => { for (let k = 0; k < tries; k++) { const o = peel(l, slots, r, n); if (o) return o; } return null; };
   // Kolejność zdejmowania do okienek: naraz czeka najwyżej tyle kostek bez pary, ile pozwala hold
-  const queue = (l, on, r, hold) => {
+  const queue = (l, on, r, hold, slots = l.slots) => {
     const t = l.slots.map(() => -1), out = [], wait = []; let left = on.length, id = 0; on.forEach(i => t[i] = 0);
     while (left) {
-      const i = pick(t.reduce((o, v, i) => (v >= 0 && !cover(l.slots, t, i, false) && o.push(i), o), []), r), shut = wait.length && (wait.length >= hold || left <= wait.length || r() < .3);
+      const i = pick(t.reduce((o, v, i) => (v >= 0 && !cover(slots, t, i, false) && o.push(i), o), []), r), shut = wait.length && (wait.length >= hold || left <= wait.length || r() < .3);
       const p = shut ? pick(wait, r) : id++; if (!shut) wait.push(p); out.push([i, p, shut ? 1 : 0]); t[i] = -1; left--;
     }
     return out;
@@ -315,7 +324,11 @@ const Engine = (() => {
       for (const p of spare.filter(p => two[p].every(i => Q.findIndex(q => q[0] === i) > end[k])).slice(0, l.lock)) lock.add(two[p][0]);
     }
     if (l.hid) for (const i of shuffled(all.filter(i => cover(l.slots, t, i, false) && !lock.has(i) && !gold.has(i) && t[i] !== KEY), r).slice(0, Math.round(all.length * l.hid))) hid.add(i);
-    return { t, lock, gold, hid, way: Q.map(q => q[0]) };
+    const ice = new Map(); if (l.ice) { // lód puszcza najpóźniej wtedy, gdy kostka jest potrzebna na drodze do końca
+      let done = 0; const all = Q.map(([i, , shut]) => { const c = [i, done]; done += shut; return c; });
+      for (const [i, d] of shuffled(all.filter(([i, d]) => d > 1 && !lock.has(i) && !gold.has(i) && t[i] !== KEY), r).slice(0, Math.round(l.slots.length * l.ice))) { ice.set(i, Math.max(1, d - Math.floor(r() * 5))); hid.delete(i); }
+    }
+    return { t, lock, gold, hid, ice, way: Q.map(q => q[0]) };
   };
   const info = l => {
     if (infos.has(l)) return infos.get(l);
@@ -338,7 +351,7 @@ const Engine = (() => {
     }
     const o = { t, lock, gold, hid }; infos.set(l, o); return o;
   };
-  const deal = l => ({ t: info(l).t, open: !l.lock, tray: [], src: [], side: [], ev: null });
+  const deal = l => ({ t: info(l).t, open: !l.lock, tray: [], src: [], side: [], n: 0, ev: null });
   const left = s => s.t.filter(v => v >= 0).length + s.tray.length + s.side.length;
   const done = (l, s) => l.gold ? ![...info(l).gold].some(i => s.t[i] >= 0 || s.src.includes(i)) : !left(s);
   // Przełożenie: te same obrazki, układ na pewno do ukończenia (w Trójkach: losowy). Supełki puszczają.
@@ -346,8 +359,8 @@ const Engine = (() => {
     if (l.mode === 'slot') { // kostki z okienek wracają na swoje miejsca
       const r = rng(seed), t = s.t.slice(); s.src.forEach((i, k) => t[i] = s.tray[k]);
       const wait = {}, pairs = []; t.forEach(m => { if (m < 0) return; const g = kind(m); if (wait[g] !== undefined) { pairs.push([wait[g], m]); delete wait[g]; } else wait[g] = m; });
-      const p = shuffled(pairs, r), used = {}; for (const [i, k] of queue(l, t.reduce((o, v, i) => (v >= 0 && o.push(i), o), []), r, 1)) { t[i] = p[k][used[k] || 0]; used[k] = 1; }
-      return { ...s, t, tray: [], src: [], open: true, ev: { type: 'reshuffle' } };
+      const p = shuffled(pairs, r), used = {}; for (const [i, k] of queue(l, t.reduce((o, v, i) => (v >= 0 && o.push(i), o), []), r, 1, seats(l, s))) { t[i] = p[k][used[k] || 0]; used[k] = 1; }
+      return { ...s, t, tray: [], src: [], open: true, thaw: true, ice: null, ev: { type: 'reshuffle' } };
     }
     const r = rng(seed), on = s.t.reduce((o, v, i) => (v >= 0 && o.push(i), o), []), t = l.slots.map(() => -1);
     if (l.mode === 'tri') { const f = shuffled(on.map(i => s.t[i]), r); on.forEach((i, k) => t[i] = f[k]); return { ...s, t, ev: { type: 'reshuffle' } }; }
@@ -361,7 +374,7 @@ const Engine = (() => {
   // Przy okienkach ściąga brakującą kostkę do pary, nawet spod innych.
   const magnet = (l, s) => {
     if (l.mode === 'slot') {
-      const ok = i => s.t[i] >= 0 && (s.open || !info(l).lock.has(i)), deep = i => links(l.slots)[i].up.filter(j => s.t[j] >= 0).length, on = s.t.map((_, i) => i).filter(ok).sort((a, b) => deep(b) - deep(a));
+      const ok = i => s.t[i] >= 0 && (s.open || !info(l).lock.has(i)), deep = i => links(seats(l, s))[i].up.filter(j => s.t[j] >= 0).length, on = s.t.map((_, i) => i).filter(ok).sort((a, b) => deep(b) - deep(a));
       for (const m of s.tray) { const i = on.find(i => kind(s.t[i]) === kind(m)); if (i !== undefined) return [i, -2]; }
       for (const i of on.slice().reverse()) { const j = on.find(j => twins(s, i, j)); if (j !== undefined) return [i, j, 1]; }
       return null;
@@ -375,7 +388,7 @@ const Engine = (() => {
     const t = s.t.slice(), ev = { type, tiles: [i, j], faces: [s.t[i], s.t[j]] };
     if (l.mode === 'onet') ev.path = route(l, s.t, i, j);
     t[i] = t[j] = -1;
-    let n = { ...s, t, ev };
+    let n = { ...s, t, n: (s.n || 0) + 1, ev };
     if (ev.faces[0] === KEY && !s.open) { n.open = true; ev.opened = true; }
     if (ev.faces[0] === SPOOL) { const m = pairsOf(l, n)[0]; if (m) { const e = take(l, n, m[0], m[1], 'pair'); n = { ...e, ev: { ...ev, opened: ev.opened || e.ev.opened, extra: e.ev } }; } }
     return n;
@@ -384,13 +397,19 @@ const Engine = (() => {
   const step = (l, s, m) => {
     if (m.length === 1) return reshuffle(l, s, m[0]);
     const [i, j] = m;
+    if (l.mode === 'slot') { // ruchy żywiołów i bossów: wiatr, odwilż, zamiana miejsc, kamień
+      if (j === -9) return { ...s, slots: windSlots(l, i), wind: i, ev: { type: 'wind' } };
+      if (j === -7) return { ...s, thaw: true, ice: null, ev: { type: 'thaw' } };
+      if (m[2] === 2) { if (s.t[i] < 0 || s.t[j] < 0) return s; const t = s.t.slice(); [t[i], t[j]] = [t[j], t[i]]; return { ...s, t, ev: { type: 'swap', by: [i, j] } }; }
+      if (m[2] === 3) return s.t[i] < 0 ? s : { ...s, ice: { ...s.ice, [i]: (s.n || 0) + j }, ev: { type: 'stone', by: [i] } };
+    }
     if (l.mode === 'slot' && !m[2]) {
       const v = s.t[i], at = v >= 0 ? s.tray.findIndex(x => kind(x) === kind(v)) : -1;
       if (v === undefined || v < 0 || (j === -2 ? at < 0 : s.tray.length >= SLOTS || blockers(l, s, i))) return s;
       const t = s.t.slice(), to = at < 0 ? s.tray.length : at + 1, full = s.tray.slice(), src = s.src.slice(); t[i] = -1; full.splice(to, 0, v); src.splice(to, 0, i);
       const ev = { type: 'tray', from: i, at: to, full, trio: at >= 0, hit: at >= 0 ? [at, to] : [], face: v, faces: at >= 0 ? [s.tray[at], v] : [] };
       if (at < 0) return { ...s, t, tray: full, src, ev };
-      let n = { ...s, t, tray: full.filter((_, k) => k !== at && k !== to), src: src.filter((_, k) => k !== at && k !== to), ev };
+      let n = { ...s, t, tray: full.filter((_, k) => k !== at && k !== to), src: src.filter((_, k) => k !== at && k !== to), n: (s.n || 0) + 1, ev };
       if (v === KEY && !s.open) { n.open = true; ev.opened = true; }
       if (v === SPOOL) { const p = pairsOf(l, n)[0]; if (p) { const e = take(l, n, p[0], p[1], 'pair'); n = { ...e, ev: { ...ev, opened: ev.opened || e.ev.opened, extra: e.ev } }; } }
       return n;
@@ -408,7 +427,7 @@ const Engine = (() => {
     return take(l, s, i, j, 'pair');
   };
   const replay = (l, list) => list.reduce((s, m) => step(l, s, m), deal(l));
-  return { VERSION, SEASON, KEY, SPOOL, TRAY, SLOTS, room, attempt, solve, rng, shuffled, kind, info, deal, free, blockers, route, check, moves, magnet, step, replay, left, done };
+  return { VERSION, SEASON, KEY, SPOOL, TRAY, SLOTS, frozen, windSlots, room, attempt, solve, rng, shuffled, kind, info, deal, free, blockers, route, check, moves, magnet, step, replay, left, done };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -780,6 +799,28 @@ const QUILTS = [
 ];
 if (typeof module !== 'undefined') module.exports = QUILTS;
 
+// ---------- polskie legendy ----------
+// Każda legenda to cztery plansze i finał z postacią, która przeszkadza. Klucz planszy: l:legenda:numer.
+const LEGENDS = [
+  { name: 'Smok Wawelski', place: 'Kraków', boss: 'smok', foe: 'Smok', pool: [16, 25, 15, 24, 3, 21, 10, 4], ground: '#e9cfa6', tw: { soot: .12 }, shapes: [18, 21, 32, 38, 17],
+    intro: 'Pod Wawelem zamieszkał smok, któremu ciągle było mało. Rycerze wracali z niczym, aż zgłosił się szewczyk Skuba. Miał tylko dratwę, siarkę i dobry pomysł.', skill: 'Sadza zasłania kostki. Dotknij, żeby ją zetrzeć.', attack: 'Smok zieje ogniem i osmala kostki', outro: 'Smok połknął barana wypchanego siarką i pobiegł do Wisły. Pił, pił i pękł. Skuba uszył z niego buty dla całego Krakowa.' },
+  { name: 'Bazyliszek', place: 'Warszawa', boss: 'bazyliszek', foe: 'Bazyliszek', pool: [5, 20, 28, 9, 26, 29, 11, 33], ground: '#d8dccb', tw: { ice: .14, stone: 1 }, shapes: [37, 0, 36, 23, 31],
+    intro: 'W piwnicy na Starym Mieście siedział stwór, ni kogut, ni jaszczur. Kto spojrzał mu w oczy, zamieniał się w kamień.', skill: 'Kamień puszcza, gdy zbijesz tyle par, ile pokazuje liczba.', attack: 'Bazyliszek zamienia kostki w kamień', outro: 'Zszedłeś do piwnicy z lustrem. Bazyliszek zobaczył własne oczy i sam skamieniał. Od tej pory w mieście jest spokojnie.' },
+  { name: 'Skarbnik', place: 'Śląsk', boss: 'skarbnik', foe: 'Skarbnik', pool: [29, 10, 28, 39 - 6, 26, 16, 14, 30], ground: '#c9c4bd', tw: { night: 1 }, shapes: [1, 34, 9, 28, 29],
+    intro: 'Głęboko pod śląską ziemią mieszka Skarbnik, duch kopalni. Dobrych górników prowadzi do wyjścia, a chciwym gasi lampy.', skill: 'Widzisz tylko to, co oświetla lampa. Dotknij ciemności, żeby ją przesunąć.', attack: 'Skarbnik przygasza Ci lampę', outro: 'Nie wziąłeś ani bryłki więcej, niż trzeba. Skarbnik skinął głową, rozjaśnił chodnik i odprowadził Cię pod szyb.' },
+  { name: 'Złota kaczka', place: 'Warszawa', boss: 'kaczka', foe: 'Kaczka', pool: [6, 21, 26, 4, 8, 12, 2, 17], ground: '#f3e0a8', tw: { hid: .14, gold: 6 }, shapes: [24, 14, 5, 25, 39],
+    intro: 'W podziemiach zamku Ostrogskich pływa zaklęta królewna. Da worek dukatów temu, kto wyda go w jeden dzień i z nikim się nie podzieli.', skill: 'Zbierz wszystkie złote kostki, a plansza będzie gotowa.', attack: 'Kaczka nurkuje i zamienia kostki miejscami', outro: 'Ostatnią monetę oddałeś staremu żołnierzowi. Złoto znikło, a kaczka odpłynęła. Zrozumiałeś, że dzielenie się jest więcej warte.' },
+  { name: 'Pan Twardowski', place: 'Kraków i Księżyc', boss: 'diabel', foe: 'Diabeł', pool: [29, 10, 5, 33, 28, 13, 7, 20], ground: '#c5cce6', tw: { wind: 7 }, shapes: [3, 27, 33, 38, 39],
+    intro: 'Czarnoksiężnik Twardowski podpisał z diabłem umowę, że odda duszę dopiero w Rzymie. Nie zauważył, że karczma, do której wszedł, tak się właśnie nazywa.', skill: 'Co kilka ruchów wiatr przesuwa piętra. Patrz, co odsłoni.', attack: 'Diabeł miesza kostki i dmucha w piętra', outro: 'Twardowski zaśpiewał tak pięknie, że diabeł go puścił. Został na Księżycu i do dziś siedzi tam na rogalu, razem z wiernym pająkiem.' }
+];
+const legendBoard = (i, n, make) => {
+  const g = LEGENDS[i], end = n === 4, r = Engine.rng(i * 50 + n + 7), tw = { ...g.tw }; if (tw.stone) delete tw.stone;
+  if (end) { delete tw.gold; delete tw.hid; } else if (n === 0 && i !== 2) { if (tw.ice) tw.ice = .08; if (tw.gold) tw.gold = 4; } if (n === 2) tw.season = 2; if (n === 3 && !tw.gold) tw.spool = 1;
+  const b = make('p', g.shapes[n], [0, 1, 1, 2, 1][n], i * 1000 + n * 37 + 5, { ...tw, pool: g.pool });
+  return { ...b, ground: g.ground, c: g.pool[n], title: end ? g.foe : `${g.name} ${n + 1}`, legend: i, ...(g.tw.stone ? { stone: 1 } : {}), ...(end ? { boss: g.boss, every: [7, 7, 6, 6, 7][i] } : {}) };
+};
+if (typeof module !== 'undefined') module.exports = { LEGENDS, legendBoard };
+
 // Zamienia klucz planszy na jej opis. Ten sam klucz daje zawsze tę samą planszę.
 //   q:kołda:kwadrat  d:2026-12-25:0  e:2026-12:3  f:układ:trudność:tryb:ziarno  t|o|m:numer  s:ziarno:numer
 const EVENTS = [
@@ -790,7 +831,9 @@ const EVENTS = [
   { name: 'Babie lato', pool: [25, 9, 3, 16, 33, 18, 20, 32], c: 25, tint: '#8d5330' }, { name: 'Dyniowe pole', pool: [31, 28, 14, 29, 9, 16, 24, 3], c: 31, tint: '#dd6f24' },
   { name: 'Mgły i sowy', pool: [28, 33, 16, 29, 25, 15, 9, 22], c: 28, tint: '#54307a' }, { name: 'Choinka', pool: [22, 23, 30, 10, 4, 14, 26, 29], c: 22, tint: '#b8232f' }
 ];
-const MODES = { p: 'Mahjong', k: 'Klasyczny', t: 'Trójki', o: 'Nitka', m: 'Pamięć' };
+const MODES = { p: 'Mahjong', i: 'Lód', w: 'Wiatr', n: 'Noc', k: 'Klasyczny', t: 'Trójki', o: 'Nitka', m: 'Pamięć' };
+// Żywe plansze: zwykły mahjong, w którym coś się dzieje samo
+const LIVE = { i: { ice: .2 }, w: { wind: 7 }, n: { night: 1 } }, SHAPED = 'pkt' + 'iwn';
 const DIFFS = ['Łatwa', 'Średnia', 'Trudna', 'Mistrz'];
 const Boards = (() => {
   const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
@@ -801,6 +844,7 @@ const Boards = (() => {
   const LIGHT = ['#f0dfc0', '#c9dde2', '#f2cf87', '#d6dfb8', '#f1cdbb', '#dcd6e8'];
   const some = (r, n, pool = []) => { const a = [...Engine.shuffled(pool, r), ...Engine.shuffled(Array.from({ length: 34 }, (_, i) => i).filter(i => !pool.includes(i)), r)].slice(0, n), x = a.indexOf(10); if (a.includes(1) && x >= 0) a.splice(x, 1); return a; };
   const make = (mode, shape, diff, seed, extra = {}) => {
+    if (LIVE[mode]) return make('p', shape, diff, seed, { ...LIVE[mode], ...extra });
     const r = Engine.rng(seed ^ 0x5bd1e995), M = { p: 'slot', k: 'pair', t: 'tri', o: 'onet', m: 'mem' }[mode];
     const g = mode === 'm' ? MEM[diff] : GRIDS[diff];
     const slots = mode === 'p' ? makeBig(shape, 2 + diff) : mode === 'k' ? makeSlots(shape) : mode === 't' ? makeSlots(shape, 3) : gridSlots(...g), n = slots.length;
@@ -825,7 +869,9 @@ const Boards = (() => {
       return { ...V[1](), title: V[0] };
     }
     if (a === 'e') { const m = +x.slice(5) - 1, k = +y, E = EVENTS[m], tw = [{}, { season: 1 }, {}, { gold: 4 }, { spool: 1 }, {}, { hid: .2 }, { lock: 3 }, { season: 3 }, { gold: 5, spool: 1 }][k], tri = k === 2 || k === 5; return { ...make(tri ? 't' : 'p', from(tri ? bySize : big, r, k * .06, .35 + k * .06), k < 4 ? 0 : 1, seed, { ...tw, pool: E.pool }), title: `${E.name} ${k + 1}`, c: E.pool[k % 8] }; }
-    if (a === 'f') return { ...make(z, +x, +y, +w), title: 'pkt'.includes(z) ? SHAPES[x][0] : MODES[z], sub: DIFFS[y] };
+    if (a === 'f') return { ...make(z, +x, +y, +w), title: SHAPED.includes(z) ? (LIVE[z] ? MODES[z] + ': ' : '') + SHAPES[x][0] : MODES[z], sub: DIFFS[y] };
+    if (a === 'l') return legendBoard(+x, +y, make);
+    if (a === 'q+') { const q = +x, k = +y, b = build(`q:${x}:${y}`), l = 'iwn'[(q + (k >> 1)) % 3]; return { ...b, ...(l === 'i' && (b.lock || b.gold) ? LIVE.w : LIVE[l]) }; } // kwadrat z żywiołem, od czwartej kołdry
     if (a === 't') { const n = +x, h = Math.min(1, n / 40); return { ...make('t', from(bySize, r, h * .5, .25 + h * .7), n < 4 ? 0 : n < 15 ? 1 : n < 35 ? 2 : 3, seed), title: `Trójki ${n}` }; }
     if (a === 'o') { const n = +x; return { ...make('o', 0, n < 3 ? 0 : n < 10 ? 1 : n < 25 ? 2 : 3, seed), title: `Nitka ${n}` }; }
     if (a === 'm') { const n = +x; return { ...make('m', 0, n < 3 ? 0 : n < 8 ? 1 : n < 20 ? 2 : 3, seed), title: `Pamięć ${n}` }; }
@@ -921,6 +967,19 @@ const Art = (() => {
     g.strokeStyle = 'rgba(30,12,8,.32)'; g.lineWidth = u * 1.5; g.stroke(part.p);
     g.restore();
   };
+  // Postacie z legend, na tym samym polu 100 × 100
+  const BOSS = {
+    smok: () => [{ p: P('M62 80C84 88 98 78 95 60C93 50 84 50 84 58C85 68 76 70 66 62Z'), c: C.greenD, a: 20 }, { p: P('M56 44C60 16 80 4 98 8C90 16 94 24 86 28C90 36 82 40 78 42C80 50 70 56 62 56Z'), c: C.orange, a: 60 }, line('M58 46L92 12M60 50L84 30M62 54L77 43', C.redD, 2.4),
+      { p: P('M40 38C66 34 78 56 74 76C70 94 34 96 30 76C28 62 34 58 36 50Z'), c: C.green, a: 80 }, { p: P('M40 52C54 50 60 64 57 78C54 88 38 88 36 76C35 66 40 62 40 52Z'), c: C.yel, a: 0 }, line('M38 62L56 62M37 70L58 70M38 78L56 78', C.yelD, 2),
+      ...[[40, 12, -10], [50, 18, 20], [55, 29, 45], [58, 41, 60]].map(([x, y, a]) => ({ p: T('M-5 0L0 -11L5 0Z', x, y, a), c: C.redD, a: 0 })), { p: P('M6 34C8 22 22 22 28 14C38 6 54 14 54 30C54 42 44 48 34 46C24 48 8 48 6 40Z'), c: C.green, a: 20 }, { p: P('M8 40C18 42 28 40 34 36C32 46 12 48 8 40Z'), c: C.redD, a: 0 }, line('M13 40L15 44M20 40.500L22 44.500M27 39L29 43', C.cream, 2.4), { p: dot(34, 24, 5.4), c: C.yel, a: 0 }, { p: dot(33, 24, 2.4, 4), c: C.ink, a: 0 }, { p: dot(12, 31, 1.800), c: C.ink, a: 0 },
+      { p: P('M32 90C32 84 44 84 46 92L30 95Z'), c: C.greenD, a: 0 }, { p: P('M56 90C58 84 70 84 72 92L54 95Z'), c: C.greenD, a: 0 }],
+    bazyliszek: () => [line('M58 78C80 98 98 84 90 66C84 54 72 62 78 70', C.greenD, 9), line('M58 78C80 98 98 84 90 66', C.lime, 3), { p: P('M54 50C62 24 82 18 96 24C94 32 98 38 90 42C94 50 86 54 80 54C78 62 66 64 58 62Z'), c: C.vio, a: 50 }, { p: P('M30 44C50 34 70 50 68 70C66 88 34 90 28 72C26 62 28 54 30 44Z'), c: C.green, a: 60 }, ...[[40, 58], [50, 56], [36, 68], [46, 68], [56, 68], [42, 78], [52, 78]].map(([x, y]) => ({ p: T(ROUND, x, y + 5, 180, .9, .8), c: C.lime, a: 30 })),
+      { p: P('M20 22C20 14 24 8 28 14C28 4 36 2 38 12C42 4 50 8 46 18L42 26L24 26Z'), c: C.red, a: 90 }, { p: dot(35, 34, 17, 16), c: C.orange, a: 30 }, { p: P('M20 32L2 38L20 44Z'), c: C.yel, a: 0 }, { p: P('M22 46C20 54 24 60 28 56C30 60 34 56 32 48Z'), c: C.red, a: 90 }, { p: dot(32, 32, 9), c: C.yel, a: 0 }, { p: dot(32, 32, 5), c: C.red, a: 0 }, { p: dot(32, 32, 2), c: C.ink, a: 0 }, line('M38 86L34 96M38 86L42 96M56 86L52 96M56 86L60 96', C.yelD, 3.4)],
+    skarbnik: () => [{ p: P('M14 96C12 68 24 58 50 58C76 58 88 68 86 96Z'), c: C.navy, a: 90 }, { p: P('M44 60L56 60L56 96L44 96Z'), c: C.ink, a: 0 }, ...[68, 78, 88].map(y => ({ p: dot(50, y, 2.6), c: C.yel, a: 0 })), { p: dot(50, 40, 21, 22), c: '#e9c3a0', a: 20 }, { p: P('M28 42C32 54 40 50 50 50C60 50 68 54 72 42C80 66 64 84 50 88C36 84 20 66 28 42Z'), c: '#e8eaf0', a: 90 }, line('M40 57Q50 50 60 57', '#b9bfcc', 3), { p: dot(41, 39, 3), c: C.ink, a: 0 }, { p: dot(59, 39, 3), c: C.ink, a: 0 }, line('M35 33L45 34M55 34L65 33', '#c5cad6', 3.4), { p: dot(50, 46, 4.4), c: '#d99a7c', a: 0 }, { p: P('M24 32C24 10 76 10 76 32L82 36L18 36Z'), c: C.ink, a: 20 }, { p: dot(50, 20, 9), c: C.yelD, a: 0 }, { p: dot(50, 20, 6), c: '#fff3b0', a: 0 }, line('M86 96L86 52M74 50C82 44 92 46 98 54', C.brownD, 4)],
+    kaczka: () => [{ p: P('M6 84C24 78 34 90 50 84C66 78 76 90 94 84L94 94L6 94Z'), c: C.blue, a: 0 }, { p: P('M30 56C44 46 62 60 90 46C96 70 78 86 54 86C32 86 22 72 30 56Z'), c: C.yel, a: 20 }, { p: P('M46 62C60 56 74 64 84 58C82 74 66 80 54 76C48 74 45 68 46 62Z'), c: C.yelD, a: 10 }, { p: P('M30 62C36 50 26 50 24 38C22 24 48 20 50 36C52 48 46 54 52 64Z'), c: C.yel, a: 80 }, { p: P('M26 36L6 42C10 48 20 48 27 45Z'), c: C.orange, a: 0 }, { p: dot(35, 35, 3.4), c: C.ink, a: 0 }, { p: P('M24 24L20 6L30 14L36 2L42 13L52 6L49 24Z'), c: C.redD, a: 90 }, line('M24 24L49 24', C.yel, 4.4), { p: dot(36, 14, 2.6), c: C.sky, a: 0 }, line('M28 58C36 64 46 62 50 56', C.red, 4)],
+    diabel: () => [{ p: P('M20 28C10 22 8 10 14 2C18 14 28 16 34 22ZM80 28C90 22 92 10 86 2C82 14 72 16 66 22Z'), c: C.ink, a: 40 }, { p: P('M10 96C12 74 30 70 50 70C70 70 88 74 90 96Z'), c: C.ink, a: 90 }, { p: P('M36 72L50 96L64 72Z'), c: C.cream, a: 90 }, { p: P('M50 78L40 72L40 84ZM50 78L60 72L60 84Z'), c: C.red, a: 0 }, { p: P('M18 40L6 32L10 50ZM82 40L94 32L90 50Z'), c: C.redD, a: 0 }, { p: P('M50 14C74 14 84 30 82 48C80 66 64 76 50 82C36 76 20 66 18 48C16 30 26 14 50 14Z'), c: C.red, a: 90 }, { p: P('M50 14C60 14 66 18 50 32C34 18 40 14 50 14Z'), c: C.ink, a: 90 }, line('M28 34L44 40M72 34L56 40', C.ink, 4.4), { p: dot(37, 45, 6, 5), c: C.yel, a: 0 }, { p: dot(63, 45, 6, 5), c: C.yel, a: 0 }, { p: dot(38, 45, 2.4), c: C.ink, a: 0 }, { p: dot(62, 45, 2.4), c: C.ink, a: 0 }, line('M50 46L46 56L54 56', C.redD, 2.6), line('M50 61C40 56 32 60 24 54M50 61C60 56 68 60 76 54', C.ink, 4), { p: P('M38 65C46 70 54 70 62 65C58 75 42 75 38 65Z'), c: C.cream, a: 0 }, { p: P('M45 78L55 78L50 92Z'), c: C.ink, a: 90 }]
+  };
+  const boss = (g, id, x, y, s, rot = 0, flip = 1) => parts(g, BOSS[id](), x, y, s, rot, flip, 7);
   // Obrazek o środku (x,y) i boku s, na dowolnym płótnie.
   const motif = (g, m, x, y, s, rot = 0, flip = 1) => parts(g, M[m](), x, y, s, rot, flip, m + 3);
   const parts = (g, list, x, y, s, rot, flip, seed, tint) => {
@@ -1045,7 +1104,7 @@ const Art = (() => {
     for (let i = 0; i < 10; i++) { const t = i * Math.PI / 5; parts(g, i % 2 ? BLOOM(tint) : LEAF, Math.cos(t) * r * .69, Math.sin(t) * r * .69, r * .25, i * 36 + 90, 1, i); }
     motif(g, m, 0, 0, r * .88); return c;
   };
-  return { C, NAMES, SETS, SKINS, BGS, THREADS, face, doily, mix, motif, pattern, patch, weave, canvas, star, band, parts, BLOOM, LEAF, BUD };
+  return { C, NAMES, SETS, SKINS, BGS, THREADS, face, doily, mix, motif, boss, BOSS, pattern, patch, weave, canvas, star, band, parts, BLOOM, LEAF, BUD };
 })();
 
 </script>
@@ -1057,13 +1116,13 @@ const pad2 = n => String(n).padStart(2, '0'), dayKey = (d = new Date()) => `${d.
 const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
 // formy liczby: 1 para, 2 pary, 5 par
 const pl = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c}`;
-const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, quilts: 0, chal: 0 };
+const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, quilts: 0, chal: 0, legends: 0 };
 // Zmiana numeru zasad kasuje tylko rozpoczęte plansze mahjonga. Kołdry, złoto i reszta postępu zostają.
 const RULES = 4;
-const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, worlds: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false, full: true } });
+const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, worlds: {}, leg: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false, full: true } });
 let S = fresh();
 // coins to złoto (dawniej guziki), gems to diamenty. Jedno i drugie tylko z gry.
-const GEMS = { streak: 1, day: 2, record: 2, chal: 2, quilt: 5, event: 10, ach: 2 }, STREAK = 30;
+const GEMS = { streak: 1, day: 2, record: 2, chal: 2, quilt: 5, event: 10, ach: 2, legend: 8 }, STREAK = 30;
 let swapped = null;
 const gemsText = n => pl(n, 'diament', 'diamenty', 'diamentów'), prize = (gold, gems) => (gold ? `, +${num(gold)} złota` : '') + (gems ? `, +${gemsText(gems)}` : '');
 const merge = s => { const f = fresh(), o = { ...f, ...s }; for (const k of ['own', 'use', 'st', 'lin', 'set']) o[k] = { ...f[k], ...(s[k] || {}) }; if (s.rules !== RULES) { for (const k in o.games) if (!('tom'.includes(k[0]) || k[0] === 'f' && !k.includes(':p:'))) delete o.games[k]; if (!o.games[o.last]) o.last = null; o.rules = RULES; }
@@ -1104,7 +1163,7 @@ const ACH = [
   ['pairs', 'Zręczne palce', 'Zbite pary', [100, 1000, 5000, 20000], 0], ['boards', 'Pracownia', 'Ukończone plansze', [10, 50, 200, 500], 15], ['perfect', 'Czysta robota', 'Plansze bez pomocy', [5, 25, 100, 300], 10],
   ['quilts', 'Ciepło domu', 'Gotowe kołdry', [1, 5, 10, 20], 4], ['chain', 'Jednym tchem', 'Najdłuższa seria par', [10, 20, 30, 40], 13], ['daily', 'Codzienny ścieg', 'Plansze dnia', [5, 30, 100, 300], 2],
   ['tri', 'Do trzech razy', 'Plansze w Trójkach', [5, 25, 75, 200], 17], ['onet', 'Po nitce do kłębka', 'Plansze w Nitce', [5, 25, 75, 200], 20], ['mem', 'Sowia pamięć', 'Plansze w Pamięci', [5, 25, 75, 200], 28],
-  ['sprintBest', 'Szybka igła', 'Najwięcej par na czas', [20, 40, 60, 80], 7], ['special', 'Pudełko skarbów', 'Specjalne kafelki', [10, 100, 400, 1000], 26], ['ev', 'Cały rok', 'Zdobyte serwetki', [1, 3, 6, 12], 22]
+  ['sprintBest', 'Szybka igła', 'Najwięcej par na czas', [20, 40, 60, 80], 7], ['special', 'Pudełko skarbów', 'Specjalne kafelki', [10, 100, 400, 1000], 26], ['ev', 'Cały rok', 'Zdobyte serwetki', [1, 3, 6, 12], 22], ['legends', 'Opowiadacz', 'Ukończone legendy', [1, 2, 3, 5], 33]
 ];
 const award = (gold, note, gems = 0) => { S.coins += gold; S.gems += gems; if (note) toast(note + prize(gold, gems)); };
 const checkUp = before => { // poziom, zadania i osiągnięcia po każdej zmianie statystyk
@@ -1159,17 +1218,20 @@ const mid = i => [X(i) + W / 2, Y(i) + H / 2], tri = () => L.mode === 'tri', slo
 const trayAt = k => slot() ? [SX + (k - 1.5) * (tw + 12), SY + tw * ASPECT / 2] : [OX + (k + .5) * cw / Engine.TRAY, BY + bh + tw * ASPECT * .5 + 9], sideAt = k => [OX + (k + .5) * cw / Engine.TRAY, BY + bh + tw * ASPECT * 1.5 + 18];
 
 const TIPS = {
+  ice: [37, 'Lód', 'Zamarznięta kostka puści, gdy zbijesz tyle par, ile pokazuje liczba.'], stone: [28, 'Kamień', 'Kamień puści, gdy zbijesz tyle par, ile pokazuje liczba.'], wind: [33, 'Wiatr', 'Co siedem ruchów wiatr przesuwa piętra i odsłania inne kostki.'], night: [29, 'Noc', 'Widać tylko to, co jest w świetle lampy. Dotknij ciemności, żeby ją tam przesunąć.'], soot: [16, 'Sadza', 'Dotknij osmalonej kostki, żeby zetrzeć sadzę.'],
   slot: [8, 'Cztery okienka', 'Dotknij odkrytej kostki, a wskoczy do okienka na górze. Dwie takie same znikają. Cztery różne kończą grę.'],
   season: [36, 'Pory roku', 'Kafelki w złotej ramce pasują do siebie, nawet gdy obrazki są różne.'], hid: [28, 'Zakryte kafelki', 'Obrazek pokaże się, gdy odsłonisz kafelek.'], gold: [2, 'Złote kafelki', 'Zbierz wszystkie złote, a plansza będzie gotowa.'],
   lock: [38, 'Supełki', 'Zbij parę nożyczek, a wszystkie supełki puszczą.'], spool: [39, 'Szpulki', 'Para szpulek zabiera ze sobą jeszcze jedną parę.'],
   tri: [17, 'Trójki', 'Dotykaj odkrytych kafelków. Trzy takie same znikają z tacki, a miejsc jest siedem.'], onet: [20, 'Nitka', 'Połącz dwa takie same. Nitka musi przejść między nimi pustymi polami.'], mem: [28, 'Pamięć', 'Odkrywaj po dwa kafelki i znajdź wszystkie pary.'], sprint: [7, 'Na czas', 'Masz trzy minuty. Zbij jak najwięcej par.']
 };
 const open = (k, opt = {}) => {
-  key = k; L = Boards.get(k); G = S.games[k] = S.games[k] || { m: [], p: [], h: 0, ms: 0 }; G.at = Date.now();
+  key = k; G = S.games[k] = S.games[k] || { m: [], p: [], h: 0, ms: 0 }; G.at = Date.now();
+  if (k[0] === 'q' && !G.m.length) { const [, q, n] = k.split(':'); G.live = +q > 2 && n % 2 === 1 ? 1 : 0; }
+  L = Boards.get(G.live ? 'q+' + k.slice(1) : k);
   if (k[0] === 's') { G.m = []; G.p = []; } else sprint = null;
   B = Engine.replay(L, G.m); I = Engine.info(L);
   if (k[0] !== 's') S.last = k;
-  at = L.slots; order = L.slots.map((_, i) => i).sort((a, b) => { const p = L.slots[a], q = L.slots[b]; return p[2] - q[2] || p[0] + p[1] - q[0] - q[1] || p[0] - q[0]; });
+  at = L.slots; gust = null; lamp = null; boss = L.boss ? { hurt: 0, act: 0 } : null; if (L.soot && !G.m.length && !G.soot) { const r = Engine.rng(L.seed); G.soot = L.slots.map((_, i) => i).filter(() => r() < L.soot); } order = L.slots.map((_, i) => i).sort((a, b) => { const p = L.slots[a], q = L.slots[b]; return p[2] - q[2] || p[0] + p[1] - q[0] - q[1] || p[0] - q[0]; });
   freshTrail(); sel = -1; hinted = null; fx = []; finishing = 0; flash = ''; peek = []; lost = false; trimGames();
   show('play'); playing = true;
   $('cells').innerHTML = order.map(i => `<button data-i="${i}"></button>`).join('');
@@ -1177,35 +1239,43 @@ const open = (k, opt = {}) => {
   refresh(); layout(); save(); if (S.set.music) music();
   if (Engine.done(L, B)) { finish(true); return; }
   if (isLost()) return lose();
+  unstick();
   if (key === 'q:0:0' || opt.quiet) return;
-  const t = ['season', 'hid', 'gold', 'lock', 'spool'].filter(x => L[x]); if (L.mode !== 'pair') t.unshift(L.mode); if (sprint) t.unshift('sprint');
+  const t = ['season', 'hid', 'gold', 'lock', 'spool'].filter(x => L[x]); if (L.mode !== 'pair') t.unshift(L.mode); for (const x of ['ice', 'wind', 'night', 'soot']) if (L[x]) t.push(x === 'ice' && L.stone ? 'stone' : x); if (sprint) t.unshift('sprint');
   const n = t.find(x => !S.seen[x]); if (n) { S.seen[n] = 1; save(); tip(n); }
 };
 // Rozpoczęte plansze czekają, ale trzymamy tylko 30 ostatnich spoza kołder.
 const trimGames = () => { const o = Object.keys(S.games).filter(k => k[0] !== 'q').sort((a, b) => (S.games[b].at || 0) - (S.games[a].at || 0)); for (const k of o.slice(30)) delete S.games[k]; };
+// Wiatr zmienia miejsca kostek, więc po każdej zmianie planszy pytamy, gdzie teraz leżą
+let turned = false, gust = null, lamp = null, boss = null, bossAt = [0, 0, 0], shown = null;
+const seat = turn => (B.slots || L.slots).map(([x, y, z]) => turn ? [y, x, z] : [x, y, z]);
+const reseat = blow => {
+  const to = B.slots || L.slots; if (shown === to) return; const from = at; shown = to; at = seat(turned); if (blow && !isCalm()) gust = { t: now(), from }; restId = null;
+  for (const b of $('cells').children) Object.assign(b.style, { left: X(+b.dataset.i) + 'px', top: Y(+b.dataset.i) + 'px' });
+};
 const layout = () => {
-  if (!playing) return;
+  if (!playing) return; shown = B.slots || L.slots;
   const P = $('play'), wideNow = P.clientWidth > P.clientHeight * 1.15 && P.clientWidth >= 560; P.classList.toggle('wide', wideNow);
   const css = getComputedStyle(P), pad = k => parseFloat(css['padding' + k]) || 0, x0 = pad('Left') + 5, y0 = pad('Top') + 5; vw = P.clientWidth; vh = P.clientHeight;
   const nav = P.querySelector('nav'), head = P.querySelector('header'), lift = slot() ? .1 : TH, side = tri() && B.side.length;
-  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - 5, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : nav.offsetTop - 8, ah = bottom - top;
+  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - 5, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : nav.offsetTop - 8, foe = L.boss && !wideNow ? Math.min(150, (bottom - top) * .19) : 0, ah = bottom - top - foe;
   // Na szerokim ekranie próbujemy też planszy obróconej na bok i okienek obok niej. Wygrywa układ z największymi kostkami.
   const fit = (turn, beside) => {
-    const p = L.slots.map(([x, y, z]) => turn ? [y, x, z] : [x, y, z]), left = Math.min(...p.map(s => s[0] - s[2] * lift)), up = Math.min(...p.map(s => s[1] * ASPECT - s[2] * lift));
-    const uw = Math.max(...p.map(s => s[0])) + 1 - left + 2 * lift, uh = (Math.max(...p.map(s => s[1])) + 1) * ASPECT - up + 2 * lift;
+    const p = seat(turn), w0 = L.wind || L.boss === 'diabel' ? .5 : 0, wx = turn ? 0 : w0, wy = turn ? w0 : 0, base = L.slots.map(([x, y, z]) => turn ? [y, x, z] : [x, y, z]), left = Math.min(...base.map(s => s[0] - s[2] * lift)) - wx, up = Math.min(...base.map(s => s[1] * ASPECT - s[2] * lift)) - wy * ASPECT;
+    const uw = Math.max(...base.map(s => s[0])) + 1 + wx - left + 2 * lift, uh = (Math.max(...base.map(s => s[1])) + 1 + wy) * ASPECT - up + 2 * lift;
     let w; if (wideNow) { const free = x1 - x0 - (beside ? 64 : 176); w = Math.min(free / (uw + (beside ? 4.24 : 0)), slot() && !beside ? (ah - 28) / (uh + 1.06 * ASPECT) : tri() ? (ah - (side ? 34 : 18)) / (uh + uw * (side ? 2 : 1) * ASPECT / 7) : ah / uh); }
     else w = Math.min((x1 - x0) / uw, slot() ? (ah - 28) / (uh + 1.06 * ASPECT) : tri() ? (ah - (side ? 34 : 18)) / (uh + uw * (side ? 2 : 1) * ASPECT / 7) : ah / uh); // tacka ma 7 miejsc na szerokość planszy
-    return { p, left, up, uw, uh, beside, w: Math.min(w, 170) };
+    return { p, turn, left, up, uw, uh, beside, w: Math.min(w, 170) };
   };
   let best = fit(false, false); if (wideNow) { const more = []; if (slot()) more.push(fit(false, true)); if (L.mode !== 'pair') { more.push(fit(true, false)); if (slot()) more.push(fit(true, true)); } for (const m of more) if (m.w > best.w * 1.06) best = m; }
-  at = best.p; minX = best.left; minY = best.up; W = best.w; H = W * ASPECT; D = W * lift; cw = best.uw * W; bh = best.uh * W; dpr = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(6e6 / (vw * vh)));
+  turned = best.turn; at = best.p; minX = best.left; minY = best.up; W = best.w; H = W * ASPECT; D = W * lift; cw = best.uw * W; bh = best.uh * W; dpr = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(6e6 / (vw * vh)));
   if (wideNow) {
     tw = tri() ? cw / 7 : slot() ? W * 1.06 : 0; if (best.beside) tw = Math.max(tw, Math.min(W * 1.35, tw + (x1 - x0 - cw - 4 * (tw + 12) - 12) * .12)); const need = best.beside ? 4 * (tw + 12) + 12 : 168, spare = x1 - x0 - need - cw; OX = x0 + need + spare / 2; P.style.setProperty('--side', OX - x0 + 'px');
     const low = tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0, high = slot() && !best.beside ? tw * ASPECT + 22 : 0; BY = y0 + high + Math.max(0, ah - high - low - bh) / 2;
-    SX = best.beside ? x0 + (OX - x0) / 2 : OX + cw / 2; SY = best.beside ? head.offsetTop + head.offsetHeight + 12 : BY - high + 6;
+    SX = best.beside ? x0 + (OX - x0) / 2 : OX + cw / 2; SY = best.beside ? head.offsetTop + head.offsetHeight + 12 : BY - high + 6; if (L.boss) { const t = best.beside ? SY + tw * ASPECT + 14 : head.offsetTop + head.offsetHeight + 10, z = Math.min(OX - x0 - 16, vh - t - 20, 330); bossAt = [x0 + (OX - x0) / 2, t + z / 2, z]; }
   } else {
     P.style.setProperty('--side', '0px'); OX = x0 + (x1 - x0 - cw) / 2;
-    if (slot()) { const spare = Math.max(0, ah - 28 - bh - W * 1.06 * ASPECT); tw = Math.min(W * 1.3, (vw - 70) / 4, W * 1.06 + spare * .5 / ASPECT); const rest = Math.max(0, ah - 28 - bh - tw * ASPECT); SX = vw / 2; SY = top + 6 + rest * .25; BY = SY + tw * ASPECT + 16 + rest * .3; }
+    if (slot()) { const spare = Math.max(0, ah - 28 - bh - W * 1.06 * ASPECT); tw = Math.min(W * 1.3, (vw - 70) / 4, W * 1.06 + spare * .5 / ASPECT); const rest = Math.max(0, ah - 28 - bh - tw * ASPECT); SX = vw / 2; SY = top + 6 + foe + rest * .25; if (foe) bossAt = [vw / 2, top + foe / 2, foe]; BY = SY + tw * ASPECT + 16 + rest * .3; }
     else { tw = tri() ? cw / 7 : 0; BY = top + Math.max(0, ah - bh - (tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0)) / 2; }
   }
   Object.assign(cv.style, { width: vw + 'px', height: vh + 'px' }); cv.width = vw * dpr; cv.height = vh * dpr;
@@ -1268,27 +1338,32 @@ const draw = () => {
   const first = key === 'q:0:0' && !G.m.length && sel < 0, guide = first ? firstPair() : hinted, wob = calm ? .8 : .55 + .45 * Math.sin(T / 260);
   if (guide && !calm) live = true;
   const shake = {}; for (const f of fx) if (f.kind === 'blocked') { const u = (T - f.t) / f.len; for (const i of f.by) shake[i] = Math.sin(u * 22) * (1 - u); }
+  const blow = gust ? clamp((T - gust.t) / 620) : 1; if (gust && blow >= 1) { gust = null; restId = null; } if (gust) live = true;
   const gone = finishing && L.gold ? 1 - inn(vivid) : 1; // przy złotych planszach reszta odlatuje
   const one = i => {
     if (B.t[i] < 0) return;
     const b = Engine.blockers(L, B, i), up = peek.find(p => p.i === i), u = i === sel ? (calm ? 1 : clamp((T - selT) / 80)) : guide && guide.includes(i) ? wob : 0;
     if (i === sel && u < 1) live = true;
-    const x = X(i) - u * D * .55 + (shake[i] || 0) * 4, y = Y(i) - u * D * .55;
+    const e = gust ? 1 - (blow < .5 ? 2 * blow * blow : 1 - 2 * (1 - blow) ** 2) : 0, x = X(i) - u * D * .55 + (shake[i] || 0) * 4 + (e ? (gust.from[i][0] - at[i][0]) * W * e : 0), y = Y(i) - u * D * .55 + (e ? (gust.from[i][1] - at[i][1]) * H * e : 0);
     let face = B.t[i], sx = 1;
     if (mem()) { const q = up ? clamp((T - up.t) / (calm ? 1 : 180)) : 0, z = up && up.end ? 1 - clamp((T - up.end) / 180) : 1, f = q * z; if (up && (q < 1 || up.end)) live = true; sx = Math.max(.04, Math.abs(1 - 2 * f)); if (f < .5) face = 'back'; }
     else if (I.hid.has(i) && b) face = 'back';
-    if (gone > .02) tile(face, x, y, (1 + u * .03) * gone, !!b && S.set.dim && face !== 'back', I.gold.has(i) && face !== 'back', sx);
+    if (gone > .02) tile(face, x, y, (1 + u * .03) * gone, !!b && b.why !== 'ice' && S.set.dim && face !== 'back', I.gold.has(i) && face !== 'back', sx);
+    const cold = b && b.why === 'ice' ? b.n : 0; if (cold) freeze(x, y, cold); if (sooty(i) && !(b && b.why === 'up')) smear(x, y, i);
     if (!B.open && I.lock.has(i)) { const p = new Path2D(); p.moveTo(x + W * .1, y + H * .14); p.lineTo(x + W * .9, y + H * .86); p.moveTo(x + W * .9, y + H * .14); p.lineTo(x + W * .1, y + H * .86); cord(p, 4); const o = new Path2D(); o.arc(x + W / 2, y + H / 2, W * .11, 0, 7); cord(o, 5); }
     if (gone === 1 && (i === sel || guide && guide.includes(i))) ring(x, y);
   };
   const own = i => i === sel || (guide && guide.includes(i));
-  if (mem() || gone < 1 || Object.keys(shake).length) { order.forEach(one); restId = null; }
+  if (mem() || gone < 1 || gust || Object.keys(shake).length) { order.forEach(one); restId = null; }
   else {
     const id = [sel, guide && !first ? guide.join() : first, S.set.dim].join('|');
     if (!restId || restId.b !== B || restId.id !== id) { const m = g; g = rest.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, rest.width, rest.height); g.scale(dpr, dpr); for (const i of order) if (!own(i)) one(i); g = m; restId = { b: B, id }; }
     g.drawImage(rest, 0, 0, cv.width / dpr, cv.height / dpr);
     for (const i of order) if (own(i)) one(i);
   }
+  if (L.night && !finishing) { if (night(T)) live = true; for (const i of order) if (guide && guide.includes(i)) one(i); }
+  if (gust) { g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; g.lineCap = 'round'; g.setLineDash([26, 18]); g.lineDashOffset = -T * .5; for (let k = 0; k < 7; k++) { const y = BY + bh * (k + .5) / 7; g.globalAlpha = Math.sin(blow * Math.PI); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(vw * .3, y - 26, vw * .6, y + 26, vw, y - 8); g.stroke(); } g.globalAlpha = 1; g.setLineDash([]); }
+  if (boss && drawBoss(T)) live = true;
   if (first && guide.length === 2 && !slot()) { const [a, b] = guide.map(mid), p = new Path2D(); p.moveTo(a[0] + W * .32, a[1] + H * .3); p.lineTo(a[0] + W * (.5 + wob * .2), a[1] + H * .3 + (calm ? 0 : Math.sin(T / 90) * 1.5)); cord(p, 5); }
   if (tri() || slot()) { // tacka albo okienka i odłożone kafelki
     const lt = fx.filter(f => f.kind === 'tray').pop(), f = lt && lt.trio ? lt : null, tray = f ? f.full : B.tray, fly = fx.filter(f => f.kind === 'tray' && T - f.t < 210);
@@ -1320,7 +1395,7 @@ const kick = () => { if (!raf && playing) raf = requestAnimationFrame(draw); };
 // ---------- ruch ----------
 let selT = 0, flash = '', flashT = 0;
 const say = (t, ms = 1700) => { flash = t; flashT = now(); setTimeout(() => { if (now() - flashT >= ms - 5) { flash = ''; refresh(); } }, ms); refresh(); };
-const nope = (i, b) => { fx = fx.filter(f => f.kind !== 'blocked'); if (!isCalm()) fx.push({ kind: 'blocked', by: b.by, t: now(), len: 380 }); G.run = 0; say({ up: 'Coś na nim leży', side: 'Odsłoń lewy albo prawy bok', lock: 'Najpierw zbij nożyczki', route: 'Nitka nie ma którędy przejść', full: slot() ? 'Okienka są pełne' : 'Tacka jest pełna' }[b.why]); felt(.1); kick(); };
+const nope = (i, b) => { fx = fx.filter(f => f.kind !== 'blocked'); if (!isCalm()) fx.push({ kind: 'blocked', by: b.by, t: now(), len: 380 }); G.run = 0; say({ up: 'Coś na nim leży', side: 'Odsłoń lewy albo prawy bok', lock: 'Najpierw zbij nożyczki', ice: `Puści za ${pl(b.n || 0, 'parę', 'pary', 'par')}`, route: 'Nitka nie ma którędy przejść', full: slot() ? 'Okienka są pełne' : 'Tacka jest pełna' }[b.why]); felt(.1); kick(); };
 const pairFx = (ev, delay = 0, big = false) => {
   for (let e = ev, d = delay; e; e = e.extra, d += 260) {
     const [i, j] = e.tiles, a = mid(i), b = mid(j), flip = e.path ? false : a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]), T = flip ? [j, i] : [i, j], F = flip ? [e.faces[1], e.faces[0]] : e.faces, P = T.map(mid), path = e.path ? e.path.map(mid) : null, wait = path ? 60 + Math.min(260, path.length * 34) : 60;
@@ -1343,13 +1418,20 @@ const play = m => { // każdy ruch przechodzi tędy
   if (ev.type === 'tray') { felt(); buzz(8); if (!calm) fx.push({ kind: 'tray', from: ev.from >= 0 ? mid(ev.from) : sideAt(ev.k), at: ev.at, full: ev.full, trio: ev.trio, face: ev.face, hit: ev.hit, tiles: [ev.from], t: now(), len: ev.trio ? 480 : slot() ? 420 : 210 }); if (ev.extra && !calm) pairFx(ev.extra, 260); if (ev.opened) say('Supełki puściły!'); if (ev.trio) { clack(.24); pluck(note(((G.run || 1) - 1) % 12), .26, .08); setTimeout(() => buzz(18), 240); } }
   if (ev.type === 'reshuffle' || ev.type === 'aside') felt();
   save(); if (tri() && (before.side.length > 0) !== (B.side.length > 0)) layout(); refresh(); kick();
-  const door = secretDoor(m, before, pairs);
-  if (Engine.done(L, B)) finish(); else if (door) setTimeout(() => { if (playing && !lost && !Engine.done(L, B)) enterWorld(door); }, calm ? 200 : 620); else if (isLost()) { lost = true; refresh(); clearTimeout(finT); finT = setTimeout(lose, calm ? 100 : 520); } else if (slot() && ev.type === 'tray' && B.tray.length === 3) { say('Uwaga, zostało jedno okienko'); buzz([15, 40, 15]); }
+  if (shown !== (B.slots || L.slots)) reseat(ev.type === 'wind');
+  if (auto(m)) { unstick(); return true; }
+  if (L.night && ev.from >= 0) lamp = null, light(mid(ev.from));
+  if (boss && pairs) boss.hurt = now();
+  const door = L.boss ? null : secretDoor(m, before, pairs);
+  if (Engine.done(L, B)) finish(); else if (door) setTimeout(() => { if (playing && !lost && !Engine.done(L, B)) enterWorld(door); }, calm ? 200 : 620); else if (isLost()) { lost = true; refresh(); clearTimeout(finT); finT = setTimeout(lose, calm ? 100 : 520); } else if (fate()) {} else if (slot() && ev.type === 'tray' && B.tray.length === 3) { say('Uwaga, zostało jedno okienko'); buzz([15, 40, 15]); }
+  if (slot() && !door && !lost && !Engine.done(L, B)) unstick();
   return true;
 };
 const tap = i => {
   if (B.t[i] < 0 || finishing || lost) return;
   if (mem()) return flip(i);
+  if (busy > now()) return;
+  if (sooty(i) && !(Engine.blockers(L, B, i) || {}).by?.some(j => j !== i)) { G.soot = G.soot.filter(x => x !== i); restId = null; felt(.2); buzz(6); save(); refresh(); return kick(); }
   const b = Engine.blockers(L, B, i); if (b) return nope(i, b);
   if (slot()) return play([i, -1]);
   if (tri()) { if (B.tray.length >= Engine.TRAY) return nope(i, { why: 'full', by: [] }); return play([i, -1]); }
@@ -1397,6 +1479,7 @@ $('board').addEventListener('pointerdown', e => {
   if (e.button) return; wake(); if (Engine.done(L, B)) return finishing ? leave() : undefined;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
   if (tri() && y > BY + bh + tw * ASPECT + 14 && B.side.length) { const k = Math.floor((x - OX) / (cw / 7)); if (k >= 0 && k < B.side.length) return B.tray.length >= Engine.TRAY ? nope(0, { why: 'full', by: [] }) : play([-3, k]); }
+  if (L.night && dark(x, y)) { light([x, y]); felt(.08); return kick(); }
   for (let n = order.length - 1; n >= 0; n--) { const i = order[n]; if (B.t[i] >= 0 && x >= X(i) && x < X(i) + W + D * .5 && y >= Y(i) && y < Y(i) + H + D * .5) return tap(i); }
   tapCloth(x, y);
 });
@@ -1417,12 +1500,12 @@ $('lose2').onclick = () => { if (S.coins < 30) return; $('dlose').close(); S.coi
 $('losehome').onclick = () => { $('dlose').close(); $('mhome').click(); };
 $('dlose').addEventListener('cancel', e => { e.preventDefault(); $('losehome').click(); });
 const settle = () => { sel = -1; hinted = null; fx = []; flash = ''; wake(); felt(); save(); if (tri()) layout(); refresh(); kick(); };
-$('undo').onclick = () => { if (!G.m.length || lost) return; freshTrail(); clearTimeout(finT); finishing = 0; const n = pairsIn(B.ev); G.m.pop(); G.p.pop(); G.run = 0; G.pairs = Math.max(0, (G.pairs || 0) - n); if (sprint) sprint.pairs -= n; B = Engine.replay(L, G.m); settle(); };
+$('undo').onclick = () => { if (!G.m.length || lost) return; freshTrail(); clearTimeout(finT); finishing = 0; while (G.m.length && auto(G.m[G.m.length - 1])) { G.m.pop(); G.p.pop(); } if (!G.m.length) { B = Engine.replay(L, []); reseat(); return settle(); } B = Engine.replay(L, G.m); const n = pairsIn(B.ev); G.m.pop(); G.p.pop(); G.run = 0; G.pairs = Math.max(0, (G.pairs || 0) - n); if (sprint) sprint.pairs -= n; B = Engine.replay(L, G.m); reseat(); settle(); };
 $('hint').onclick = () => {
   wake(); G.h++; G.run = 0; sel = -1;
   if (mem()) { const m = Engine.moves(L, B), x = m[Math.floor(Math.random() * m.length)], t = now(); peek = [{ i: x[0], t }, { i: x[1], t }]; setTimeout(() => { for (const p of peek) if (p.t === t) p.end = now(); kick(); }, 1100); }
   else if (slot()) { // podpowiedź szuka całej drogi do końca i pokazuje jej początek
-    const w = Engine.solve(L, B, 60, G.m.length + 1), m = Engine.moves(L, B), a = w ? w[0] : m[0][0], b = w ? w[1] : -1; hinted = [a]; if (b >= 0 && Engine.kind(B.t[a]) === Engine.kind(B.t[b]) && !Engine.blockers(L, B, b)) hinted.push(b);
+    const w = Engine.solve(L, B, 60, G.m.length + 1), m = Engine.moves(L, B), a = w ? w[0] : m[0][0], b = w ? w[1] : -1; hinted = [a]; if (b >= 0 && Engine.kind(B.t[a]) === Engine.kind(B.t[b]) && !Engine.blockers(L, B, b)) hinted.push(b); if (G.soot) G.soot = G.soot.filter(i => !hinted.includes(i)); if (L.night) { lamp = null; light(mid(a)); }
   } else { const m = Engine.moves(L, B); if (!m.length) return; const x = tri() ? m[0] : m[Math.floor(Math.random() * m.length)]; hinted = x.filter(i => i >= 0); }
   save(); refresh(); kick();
 };
@@ -1436,6 +1519,7 @@ $('shuffle').onclick = () => { wake(); freshTrail(); G.h++; G.run = 0; play([Mat
 let finT = 0;
 const finish = quick => {
   if (sprint) { finT = setTimeout(() => { sprint.n++; open(`s:${sprint.seed}:${sprint.n}`, { quiet: 1 }); }, 650); return; }
+  if (boss) boss.dead = now() + 400;
   finT = setTimeout(() => { finishing = now(); kick(); finT = setTimeout(leave, quick ? 600 : 1400); }, quick || isCalm() ? 0 : 640);
 };
 const starsFor = () => mem() ? ((G.miss || 0) + G.h * 3 <= L.slots.length * .45 ? 3 : (G.miss || 0) <= L.slots.length ? 2 : 1) : G.h === 0 ? 3 : G.h <= 2 ? 2 : 1;
@@ -1448,6 +1532,7 @@ const pay = () => { // nagroda za planszę, tylko raz
     const base = key.split(':').slice(0, -1).join(':');
     if (type === 'd') { const [, d, n] = key.split(':'), a = S.day[d] = S.day[d] || [0, 0, 0], had = a.every(Boolean); if (!a[n]) s.daily++; a[n] = Math.max(a[n], stars); if (!had && a.every(Boolean)) { gems += GEMS.day; toast('Wszystkie trzy plansze dnia' + prize(0, GEMS.day)); } }
     if (type === 'e') { const [, m, n] = key.split(':'), a = S.ev[m] = S.ev[m] || []; const had = a.filter(Boolean).length; a[n] = Math.max(a[n] || 0, stars); if (had < 10 && a.filter(Boolean).length === 10) { s.ev++; coins += 150; gems += GEMS.event; toast(`Serwetka „${EVENTS[m.slice(5) - 1].name}”` + prize(150, GEMS.event)); } }
+    if (type === 'l') { const [, i, n] = key.split(':'), a = S.leg[i] = S.leg[i] || []; if (n === '4' && !a[4]) { s.legends++; gems += GEMS.legend; coins += 100; } a[n] = Math.max(a[n] || 0, stars); }
     if ('tom'.includes(type)) { const n = +key.slice(2); if (n === S.lin[type]) S.lin[type]++; }
     if (type === 'f') { const id = key; S.best[id] = Math.max(S.best[id] || 0, score); const o = Object.keys(S.best); if (o.length > 200) delete S.best[o[0]]; if (G.goal) { if (score > G.goal) { s.chal++; if (S.chalDay !== dayKey()) { S.chalDay = dayKey(); gems += GEMS.chal; } } } }
     S.coins += coins; S.gems += gems; if (++S.basket >= 5) { S.basket = 0; coins += 40; S.coins += 40; toast('Koszyk pełny, +40 złota'); }
@@ -1465,6 +1550,64 @@ const endSprint = () => {
   const n = sprint.pairs, lv = levelOf(S.xp), rec = n > S.st.sprintBest; clearTimeout(finT); for (const k in S.games) if (k[0] === 's') delete S.games[k];
   sprint = null; S.st.sprint++; S.st.pairs += n; S.xp += n; S.st.sprintBest = Math.max(S.st.sprintBest, n); S.coins += n; const gems = rec && n >= 20 ? GEMS.record : 0; S.gems += gems; checkUp(lv); result('s', { sprint: n, rec, coins: n, gems });
 };
+
+// ---------- żywioły i postacie z legend ----------
+const auto = m => m[1] === -9 || m[1] === -7 || m[2] > 1; // ruchy, których nie robi gracz
+const sooty = i => !!G.soot && G.soot.includes(i) && B.t[i] >= 0;
+let busy = 0;
+const freeze = (x, y, n) => {
+  const stone = L.stone, r = W * .13; g.save(); g.beginPath(); g.roundRect(x, y, W, H, r); g.clip(); g.fillStyle = stone ? 'rgba(112,112,106,.82)' : 'rgba(150,214,240,.62)'; g.fillRect(x, y, W, H); g.strokeStyle = stone ? '#4b4b46' : '#ffffffdd'; g.lineWidth = 1.6;
+  g.beginPath(); for (const [a, b, c, d, e, f] of [[0, .3, .25, .38, .4, .1], [1, .6, .7, .66, .62, 1], [.3, 1, .36, .8, .1, .72], [1, .2, .8, .26, .74, 0]]) { g.moveTo(x + a * W, y + b * H); g.lineTo(x + c * W, y + d * H); g.lineTo(x + e * W, y + f * H); } g.stroke(); g.restore();
+  g.strokeStyle = stone ? '#4b4b46' : '#3f93ab'; g.lineWidth = 2; g.beginPath(); g.roundRect(x + 1, y + 1, W - 2, H - 2, r); g.stroke();
+  const q = W * .27; g.fillStyle = stone ? '#3a3a36' : '#0e5f78'; g.beginPath(); g.arc(x + W / 2, y + H / 2, q, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = `700 ${W * .36}px Podkova,serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + W / 2, y + H / 2 + W * .02);
+};
+const smear = (x, y, i) => {
+  const r = Engine.rng(i + 3); g.save(); g.beginPath(); g.roundRect(x, y, W, H, W * .13); g.clip(); g.fillStyle = 'rgba(38,30,28,.9)'; for (let k = 0; k < 7; k++) { g.beginPath(); g.ellipse(x + W * (.2 + r() * .6), y + H * (.2 + r() * .6), W * (.22 + r() * .2), H * (.16 + r() * .18), r() * 3, 0, 7); g.fill(); }
+  g.strokeStyle = 'rgba(255,150,60,.65)'; g.lineWidth = 1.5; g.setLineDash([2, 5]); g.beginPath(); g.arc(x + W / 2, y + H / 2, W * .3, 0, 7); g.stroke(); g.setLineDash([]); g.restore();
+};
+// Noc: krąg światła idzie za ostatnim ruchem albo za palcem
+const lampR = () => W * (G.dim > 0 ? 1.35 : 2.3);
+const lampStart = () => { const f = Engine.free(L, B), i = f[Math.floor(f.length / 2)]; return i === undefined ? [vw / 2, vh / 2] : mid(i); };
+const light = p => { const o = lamp ? lampNow(now()) : lampWas || p; lamp = { from: o, to: p, t: now() }; lampWas = p; if (G.dim > 0) G.dim--; };
+let lampWas = null;
+const lampNow = T => { if (!lamp) lamp = { from: lampStart(), to: lampStart(), t: 0 }; const u = out(clamp((T - lamp.t) / 320)); return [lamp.from[0] + (lamp.to[0] - lamp.from[0]) * u, lamp.from[1] + (lamp.to[1] - lamp.from[1]) * u]; };
+const dark = (x, y) => { const p = lampNow(now() + 400); return !Engine.done(L, B) && Math.hypot(x - p[0], y - p[1]) > lampR() * 1.02 && x > OX - W && x < OX + cw + W && y > BY - H && y < BY + bh + H; };
+const night = T => {
+  const p = lampNow(T), r = lampR(), v = g.createRadialGradient(p[0], p[1], r * .72, p[0], p[1], r * 1.22); v.addColorStop(0, 'rgba(10,12,32,0)'); v.addColorStop(1, 'rgba(10,12,32,.955)'); g.fillStyle = v; g.fillRect(0, 0, vw, vh);
+  g.strokeStyle = '#ffd96877'; g.lineWidth = 2; g.setLineDash([5, 7]); g.beginPath(); g.arc(p[0], p[1], r * 1.04, 0, 7); g.stroke(); g.setLineDash([]); return T - lamp.t < 330;
+};
+// Gdy wszystko zamarzło i nie ma ruchu, lód puszcza sam
+const unstick = () => { if (slot() && (L.ice || B.ice) && !lost && !isLost() && !Engine.done(L, B) && !Engine.moves(L, B).length) { say(L.stone ? 'Kamień pękł, bo nie było ruchu' : 'Lód pękł, bo nie było ruchu', 2200); play([-1, -7]); } };
+// Żywioł lub boss rusza się co kilka ruchów gracza, ale nigdy tak, żeby plansza była nie do przejścia
+const fate = () => {
+  const every = L.every || L.wind; if (!every || !slot()) return false; const n = G.m.filter(m => !auto(m) && m.length > 1).length, left = every - n % every;
+  if (boss && left === 1) { say(`${LEGENDS[L.legend].foe} szykuje się do ataku`, 1500); return false; }
+  if (left !== every) return false;
+  const safe = m => { const s = Engine.step(L, B, m); return s !== B && Engine.solve(L, s, 90, n + 1) ? m : null; }, R = Engine.rng(G.m.length * 31 + L.seed), rnd = a => a[Math.floor(R() * a.length)], list = [];
+  const windy = () => { const w = safe([(B.wind || 0) % 4 + 1, -9]); if (w) list.push(w); };
+  const free = Engine.free(L, B);
+  if (!boss) windy();
+  else if (L.boss === 'smok') { const a = Engine.shuffled(free.filter(i => !sooty(i)), R).slice(0, 4); G.soot = [...(G.soot || []), ...a]; boss.hit = a; }
+  else if (L.boss === 'skarbnik') G.dim = 5;
+  else if (L.boss === 'bazyliszek') { let s = B; const a = []; for (const i of Engine.shuffled(free, R)) { if (a.length === 2) break; const m = [i, 3, 3], q = Engine.step(L, s, m); if (Engine.solve(L, q, 60, n + 1)) { a.push(i); list.push(m); s = q; } } boss.hit = a; }
+  else { const on = B.t.map((v, i) => i).filter(i => B.t[i] >= 0 && !(I.lock.has(i) && !B.open)); for (let k = 0; k < 8 && !list.length; k++) { const i = rnd(free), j = rnd(on); if (i !== j && B.t[i] !== B.t[j]) { const m = safe([i, j, 2]); if (m) { list.push(m); boss.hit = [i, j]; } } } if (L.boss === 'diabel' && Math.floor(n / every) % 2) { list.length = 0; boss.hit = []; windy(); } }
+  if (boss) { boss.act = now(); say(LEGENDS[L.legend].attack, 1900); [0, -2, -4].forEach((x, a) => pluck(note(x), a * .1, .09, .9)); buzz([50, 30, 50]); busy = now() + (isCalm() ? 0 : 520); }
+  else if (list.length) say('Wiatr przesuwa piętra', 1500);
+  const k = key; setTimeout(() => { if (k !== key || !playing || lost) return; for (const m of list) play(m); restId = null; save(); kick(); }, isCalm() || !boss ? 0 : 480); restId = null; kick(); return true;
+};
+const bossPic = new Map();
+const bossSprite = (id, px) => { const k = id + Math.round(px); if (!bossPic.has(k)) { if (bossPic.size > 14) bossPic.clear(); const c = Art.canvas(px, px), q = c.getContext('2d'); Art.boss(q, id, px / 2, px / 2, px * .94); bossPic.set(k, c); } return bossPic.get(k); };
+const drawBoss = T => {
+  const [x, y, z] = bossAt, calm = isCalm(), hurt = clamp((T - boss.hurt) / 420), act = clamp((T - boss.act) / 700), dead = boss.dead ? clamp((T - boss.dead) / 900) : 0; if (dead >= 1) return false;
+  const s = z * .86, total = I.t.length, hp = Engine.left(B) / total, bob = calm ? 0 : Math.sin(T / 520) * z * .025, k = hurt < 1 && boss.hurt ? Math.sin(hurt * 25) * (1 - hurt) * z * .06 : 0, l = act < 1 && boss.act ? Math.sin(act * Math.PI) : 0;
+  g.save(); g.translate(x - (foeWide() ? 0 : vw * .2) + k, y + bob + l * z * .1); g.rotate(k * .006 + dead * 5); const q = (1 + l * .22) * (1 - inn(dead)); g.scale(q, q); g.drawImage(bossSprite(L.boss, s * dpr), -s / 2, -s / 2, s, s); g.restore();
+  // pasek sił
+  const bw = foeWide() ? z * .8 : vw * .4, bx = foeWide() ? x - bw / 2 : vw * .52, by = foeWide() ? y + z * .5 - 4 : y - 4; g.fillStyle = '#2c2028'; g.beginPath(); g.roundRect(bx - 3, by - 3, bw + 6, 20, 10); g.fill(); g.fillStyle = '#c62f36'; if (hp > 0) { g.beginPath(); g.roundRect(bx, by, Math.max(14, bw * hp), 14, 7); g.fill(); }
+  g.font = '700 17px Podkova,serif'; g.textAlign = foeWide() ? 'center' : 'left'; g.textBaseline = 'alphabetic'; g.lineWidth = 4; g.strokeStyle = '#fffbf2'; g.fillStyle = '#2c2028'; const n = G.m.filter(m => !auto(m) && m.length > 1).length, t = `Atak za ${pl(L.every - n % L.every, 'ruch', 'ruchy', 'ruchów')}`, tx = foeWide() ? x : bx, ty = by - 10; g.strokeText(t, tx, ty); g.fillText(t, tx, ty);
+  if (l && boss.hit) for (const i of boss.hit) if (B.t[i] >= 0) { const p = mid(i), a = L.boss === 'smok' ? ['#ff9a3a', '#e2483d'] : L.boss === 'bazyliszek' ? ['#ffe08a', '#7fa03a'] : ['#ffd968', '#d99a1c']; for (let n = 0; n < 5; n++) { const u = clamp(act * 1.5 - n * .09); if (u <= 0 || u >= 1) continue; g.fillStyle = a[n % 2]; g.beginPath(); g.arc(x + (p[0] - x) * u, y + (p[1] - y) * u - Math.sin(u * 3.14) * 30, W * (.2 - n * .025), 0, 7); g.fill(); } }
+  return !calm || hurt < 1 || act < 1 || !!boss.dead;
+};
+const foeWide = () => $('play').classList.contains('wide');
 
 // ---------- tajne światy ----------
 // Bonus poza planszą: kostki wirują, gracz ma 30 sekund, a potem wraca dokładnie tam, skąd wyszedł.
@@ -1646,12 +1789,20 @@ const eventView = () => { const ek = dayKey().slice(0, 7), E = EVENTS[+ek.slice(
 // ---------- tryby ----------
 const modes = () => {
   const c = (act, m, t, d, r) => `<button class="mode" data-act="${act}">${icon(m, 64)}<span><b>${t}</b><span>${d}</span></span><em>${r}</em></button>`;
-  return `<h2>Tryby gry</h2>${c('free', 15, 'Dowolna plansza', '40 układów, 4 poziomy trudności', 'Wybierz')}${c('lin-t', 17, 'Trójki', 'Zbieraj po trzy takie same na tacce', S.lin.t)}${c('lin-o', 20, 'Nitka', 'Łącz pary drogą przez puste pola', S.lin.o)}${c('lin-m', 28, 'Pamięć', 'Odkrywaj kafelki i szukaj par', S.lin.m)}${c('sprint', 7, 'Na czas', 'Trzy minuty, jak najwięcej par', S.st.sprintBest ? 'Rekord ' + S.st.sprintBest : 'Graj')}${c('code', 13, 'Wyzwanie od znajomego', 'Wpisz kod i zagraj tę samą planszę', 'Kod')}${c('rules', 26, 'Jak grać', 'Zasady wszystkich trybów', 'Czytaj')}`;
+  const lg = LEGENDS.findIndex((_, i) => !(S.leg[i] || [])[4]), at = lg < 0 ? 4 : lg;
+  return `<button class="event legend" data-act="legends"><canvas data-boss="${LEGENDS[at].boss}" style="width:92px;height:92px"></canvas><span><b>Polskie legendy</b><span>${lg < 0 ? 'Wszystkie opowieści ukończone' : `Teraz: ${LEGENDS[at].name}`}</span>${bar(S.st.legends, 5)}<span>Ukończone: ${S.st.legends} z 5</span></span></button><h2>Tryby gry</h2>${c('free', 15, 'Dowolna plansza', '40 układów, także z lodem, wiatrem i nocą', 'Wybierz')}${c('lin-t', 17, 'Trójki', 'Zbieraj po trzy takie same na tacce', S.lin.t)}${c('lin-o', 20, 'Nitka', 'Łącz pary drogą przez puste pola', S.lin.o)}${c('lin-m', 28, 'Pamięć', 'Odkrywaj kafelki i szukaj par', S.lin.m)}${c('sprint', 7, 'Na czas', 'Trzy minuty, jak najwięcej par', S.st.sprintBest ? 'Rekord ' + S.st.sprintBest : 'Graj')}${c('code', 13, 'Wyzwanie od znajomego', 'Wpisz kod i zagraj tę samą planszę', 'Kod')}${c('rules', 26, 'Jak grać', 'Zasady wszystkich trybów', 'Czytaj')}`;
+};
+// ---------- legendy ----------
+const legendOpen = i => !i || !!(S.leg[i - 1] || [])[4];
+const legendsView = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Polskie legendy</h2>${LEGENDS.map((g, i) => { const a = S.leg[i] || [], o = legendOpen(i); return `<button class="mode ${o ? '' : 'none'}" ${o ? `data-act="legend" data-i="${i}"` : 'disabled'}><canvas data-boss="${g.boss}" style="width:84px;height:84px"></canvas><span><b>${g.name}</b><span>${o ? g.place : `Najpierw ukończ: ${LEGENDS[i - 1].name}`}</span>${o ? bar(a.filter(Boolean).length, 5) : ''}</span><em>${a[4] ? 'Gotowe' : o ? `${a.filter(Boolean).length} z 5` : ''}</em></button>`; }).join('')}`;
+const legendView = i => {
+  const g = LEGENDS[i], a = S.leg[i] || [], n = a.filter(Boolean).length;
+  return `<button class="back" data-act="legends">‹ Legendy</button><h2>${g.name}</h2><div class="story"><canvas data-boss="${g.boss}" style="width:150px;height:150px"></canvas><p>${g.intro}</p>${a[4] ? `<p>${g.outro}</p>` : ''}<p><b>${g.skill}</b></p></div><div class="cards legs">${[0, 1, 2, 3, 4].map(k => { const o = !k || a[k - 1], id = `l:${i}:${k}`; return `<button class="card" ${o ? `data-open="${id}"` : 'disabled'}>${k < 4 ? icon(g.pool[k], 58) : `<canvas data-boss="${g.boss}" style="width:58px;height:58px"></canvas>`}<b>${k < 4 ? `Plansza ${k + 1}` : `Finał: ${g.foe}`}</b>${a[k] ? stars(a[k]) : `<span>${o ? canPlay(id) ? 'Zaczęta' : 'Graj' : 'Zamknięta'}</span>`}</button>`; }).join('')}</div>${a[4] ? '' : `<p class="note">Za finał: ${gem}${GEMS.legend} i ${coin}100</p>`}`;
 };
 const mini = (i, big) => { const s = big ? makeBig(i, 5) : makeSlots(i), w = Math.max(...s.map(p => p[0])) + 1, h = Math.max(...s.map(p => p[1])) + 1; return `<svg viewBox="-1.200 -1.200 ${Math.max(w, big ? 7 : 6) + 1.6} ${h * 1.15 + 1.6}" aria-hidden="true"><g transform="translate(${w < 6 && !big ? (6 - w) / 2 : 0} 0)">${s.map(([x, y, z]) => `<rect x="${x - z * .16}" y="${y * 1.15 - z * .16}" width=".94" height="1.080" rx=".14" fill="${['#cfb98f', '#e3d0a8', '#f3e6c8', '#fffbf2', '#ffffff'][z]}" stroke="#8a7258" stroke-width=".07"/>`).join('')}</g></svg>`; };
 const freeView = () => {
-  const f = freeSet, sh = 'pkt'.includes(f.mode), o = [...S.fav, ...Boards[f.mode === 'p' ? 'big' : 'bySize'].filter(i => !S.fav.includes(i))], seg = (n, a) => `<div class="seg" role="group">${a.map(([v, t]) => `<button data-act="set" data-k="${n}" data-v="${v}" aria-pressed="${String(f[n]) === String(v)}">${t}</button>`).join('')}</div>`;
-  return `<button class="back" data-tab="modes">‹ Tryby</button><h2>Dowolna plansza</h2>${seg('mode', Object.entries(MODES))}${seg('diff', DIFFS.map((d, i) => [i, d]))}<button class="main wide" data-act="freego">Zagraj${sh ? ': ' + SHAPES[f.shape][0] : ''}</button>${sh ? `<button class="row" data-act="fav">${S.fav.includes(f.shape) ? 'Usuń układ z ulubionych' : 'Dodaj układ do ulubionych'}</button><div class="shapes">${o.map(i => `<button data-act="set" data-k="shape" data-v="${i}" aria-pressed="${f.shape === i}">${mini(i, f.mode === 'p')}<span>${S.fav.includes(i) ? '♥ ' : ''}${SHAPES[i][0]}</span></button>`).join('')}</div>` : ''}`;
+  const f = freeSet, sh = SHAPED.includes(f.mode), o = [...S.fav, ...Boards['piwn'.includes(f.mode) ? 'big' : 'bySize'].filter(i => !S.fav.includes(i))], seg = (n, a) => `<div class="seg" role="group">${a.map(([v, t]) => `<button data-act="set" data-k="${n}" data-v="${v}" aria-pressed="${String(f[n]) === String(v)}">${t}</button>`).join('')}</div>`;
+  return `<button class="back" data-tab="modes">‹ Tryby</button><h2>Dowolna plansza</h2>${seg('mode', Object.entries(MODES))}${seg('diff', DIFFS.map((d, i) => [i, d]))}<button class="main wide" data-act="freego">Zagraj${sh ? ': ' + SHAPES[f.shape][0] : ''}</button>${sh ? `<button class="row" data-act="fav">${S.fav.includes(f.shape) ? 'Usuń układ z ulubionych' : 'Dodaj układ do ulubionych'}</button><div class="shapes">${o.map(i => `<button data-act="set" data-k="shape" data-v="${i}" aria-pressed="${f.shape === i}">${mini(i, 'piwn'.includes(f.mode))}<span>${S.fav.includes(i) ? '♥ ' : ''}${SHAPES[i][0]}</span></button>`).join('')}</div>` : ''}`;
 };
 const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><div class="rules"><p><span><b>Mahjong.</b> Dotknij kostki, na której nic nie leży, a wskoczy do okienka na górze. Dwie takie same w okienkach znikają. Gdy cztery okienka zapełnią się bez pary, przegrywasz.</span></p><p><span><b>Klasyczny.</b> Znajdziesz go w dowolnej planszy. Zbijasz pary od razu, a kafelek musi mieć też odsłonięty lewy albo prawy bok.</span></p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><span><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nic nie kosztuje. W Pamięci liczą się pomyłki.</span></p><p><span><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</span></p><p><span><b>Tajne światy.</b> Ukryte przejścia otwierają się w trakcie zwykłej planszy. Łapiesz tam wirujące pary przez 30 sekund, a potem wracasz tam, gdzie była Twoja plansza. Podpowiedzi są w zakładce Ja.</span></p><p><span><b>Złoto i diamenty.</b> Złoto dostajesz za każdą planszę, a diamenty za serie i wyzwania. Dotknij ich u góry, żeby zobaczyć, za co dokładnie. Kupujesz za nie wygląd. Złotem płacisz też za Magnes, który ściąga brakującą kostkę do pary, nawet spod innych, i na drugą szansę po przegranej.</span></p></div>`;
 // ---------- wygląd ----------
@@ -1677,6 +1828,7 @@ const me = () => {
 };
 const after = t => {
   paintIcons($('panel')); const d = Math.min(devicePixelRatio || 1, 3);
+  for (const c of $('panel').querySelectorAll('[data-boss]')) { const z = parseFloat(c.style.width) * d; c.width = c.height = z; c.getContext('2d').drawImage(bossSprite(c.dataset.boss, z), 0, 0); }
   for (const c of $('panel').querySelectorAll('[data-doily]')) { const i = +c.dataset.doily; c.replaceWith(Object.assign(Art.doily(96 * d, EVENTS[i].c, EVENTS[i].tint), {})); }
   const y = $('doily'); if (y) { const E = EVENTS[+dayKey().slice(5, 7) - 1], c = Art.doily(180 * d, E.c, E.tint); c.style.cssText = y.style.cssText; y.replaceWith(c); }
 };
@@ -1768,7 +1920,7 @@ $('tipok').onclick = () => { wake(); $('dtip').close(); };
 // Skarbiec: co mam i za co się to dostaje
 const treasure = () => {
   const row = (i, n, t) => `<li><span>${t}</span><b>${i}${n}</b></li>`;
-  $('skarb').innerHTML = `<h3>${gem}Diamenty: ${num(S.gems)}</h3><ul>${row(gem, GEMS.streak, `Seria ${STREAK} par na planszy bez pomocy i cofania`)}${row(gem, GEMS.day, 'Trzy plansze dnia')}${row(gem, GEMS.record, 'Nowy rekord na czas, od 20 par')}${row(gem, GEMS.chal, 'Wygrane wyzwanie, raz dziennie')}${row(gem, GEMS.quilt, 'Gotowa kołdra')}${row(gem, SECRET.found, 'Odkryty tajny świat')}${row(gem, SECRET.full, 'Wszystkie pary w tajnym świecie, raz dziennie w każdym')}${row(gem, GEMS.event, 'Serwetka z wydarzenia')}${row(gem, `${GEMS.ach}–${GEMS.ach * 4}`, 'Osiągnięcie')}</ul>
+  $('skarb').innerHTML = `<h3>${gem}Diamenty: ${num(S.gems)}</h3><ul>${row(gem, GEMS.streak, `Seria ${STREAK} par na planszy bez pomocy i cofania`)}${row(gem, GEMS.day, 'Trzy plansze dnia')}${row(gem, GEMS.record, 'Nowy rekord na czas, od 20 par')}${row(gem, GEMS.chal, 'Wygrane wyzwanie, raz dziennie')}${row(gem, GEMS.quilt, 'Gotowa kołdra')}${row(gem, SECRET.found, 'Odkryty tajny świat')}${row(gem, SECRET.full, 'Wszystkie pary w tajnym świecie, raz dziennie w każdym')}${row(gem, GEMS.legend, 'Finał legendy')}${row(gem, GEMS.event, 'Serwetka z wydarzenia')}${row(gem, `${GEMS.ach}–${GEMS.ach * 4}`, 'Osiągnięcie')}</ul>
   <h3>${coin}Złoto: ${num(S.coins)}</h3><ul>${row(coin, '10–30', 'Każda plansza')}${row(coin, 25, 'Zadanie na dziś')}${row(coin, 40, 'Nowy poziom albo pełny koszyk')}${row(coin, 100, 'Gotowa kołdra')}</ul>`;
   $('dskarb').showModal();
 };
@@ -1782,20 +1934,21 @@ const toast = t => { toasts.push(t); if (toasts.length === 1) nextToast(); };
 const lift = () => { const e = $('toast'); if (e.hidden || !e.showPopover) return; if (e.matches(':popover-open')) e.hidePopover(); e.showPopover(); }; // dymek zawsze nad oknami
 const nextToast = () => { const e = $('toast'); if (!toasts.length) { e.hidden = true; return; } e.textContent = toasts[0]; e.hidden = false; lift(); setTimeout(() => { toasts.shift(); nextToast(); }, 2100); };
 let resKey = '';
-const code = (k, score) => { const [, a, b, c, d] = k.split(':'); return ['P', +a, +b, 'ptomk'.indexOf(c), +d, score].map(x => typeof x === 'number' ? x.toString(36) : x).join('-').toUpperCase(); };
+const code = (k, score) => { const [, a, b, c, d] = k.split(':'); return ['P', +a, +b, 'ptomkiwn'.indexOf(c), +d, score].map(x => typeof x === 'number' ? x.toString(36) : x).join('-').toUpperCase(); };
 const result = (k, r) => {
-  resKey = k; go(k[0] === 'd' || k[0] === 'e' ? 'today' : 'modes'); const f = k[0] === 'f', lin = 'tom'.includes(k[0]);
+  resKey = k; go(k[0] === 'd' || k[0] === 'e' ? 'today' : 'modes'); const f = k[0] === 'f', lin = 'tom'.includes(k[0]), leg = k[0] === 'l' ? k.split(':').slice(1).map(Number) : null; if (leg) sub(legendView(leg[0]));
   $('resh').textContent = r.sprint !== undefined ? pl(r.sprint, 'para', 'pary', 'par') + ' w trzy minuty' : ['', 'Gotowe!', 'Bardzo dobrze!', 'Bez pomocy!'][r.stars];
   $('resp').innerHTML = `${r.sprint !== undefined ? (r.rec ? '<b>Nowy rekord!</b>' : `Rekord: ${S.st.sprintBest}`) : `${stars(r.stars)}<b>${num(r.score)} pkt</b><span>Czas ${mmss(r.ms)}</span>`}${r.goal ? `<b>${r.score > r.goal ? 'Wyzwanie wygrane!' : `Znajomy ma ${num(r.goal)} pkt`}</b>` : ''}<span>${gains(r)}</span>`;
-  $('resnext').textContent = lin || f ? 'Następna plansza' : r.sprint !== undefined ? 'Jeszcze raz' : k[0] === 'e' ? 'Plansze wydarzenia' : 'Dalej';
-  $('resnext').onclick = () => { $('dres').close(); if (lin) open(`${k[0]}:${S.lin[k[0]]}`); else if (f) freeGo(); else if (r.sprint !== undefined) startSprint(); else if (k[0] === 'e') sub(eventView()); else go('today'); };
+  $('resnext').textContent = lin || f ? 'Następna plansza' : r.sprint !== undefined ? 'Jeszcze raz' : k[0] === 'e' ? 'Plansze wydarzenia' : leg && leg[1] < 4 ? leg[1] === 3 ? 'Do finału' : 'Następna plansza' : 'Dalej';
+  if (leg && leg[1] === 4) { $('resh').textContent = `${LEGENDS[leg[0]].foe} pokonany`.replace('Kaczka pokonany', 'Kaczka odpłynęła'); $('resp').innerHTML = `<canvas id="resboss" width="320" height="320" style="width:130px;height:130px"></canvas><span style="font-size:1.0625rem">${LEGENDS[leg[0]].outro}</span>` + $('resp').innerHTML; $('resboss').getContext('2d').drawImage(bossSprite(LEGENDS[leg[0]].boss, 320), 0, 0); }
+  $('resnext').onclick = () => { $('dres').close(); if (leg) { if (leg[1] < 4) open(`l:${leg[0]}:${leg[1] + 1}`); else sub(legendsView()); } else if (lin) open(`${k[0]}:${S.lin[k[0]]}`); else if (f) freeGo(); else if (r.sprint !== undefined) startSprint(); else if (k[0] === 'e') sub(eventView()); else go('today'); };
   $('resshare').hidden = !f; $('resshare').onclick = () => { const c = code(k, r.score); copy(`Pętelka: mam ${r.score} pkt na planszy „${Boards.get(k).title}”. Pobij mnie! Kod: ${c}`, c); };
   $('dres').showModal(); lift();
 };
 $('resclose').onclick = () => $('dres').close();
 const copy = async (text, shown) => { try { if (window.Telefon) Telefon.kopiuj(text); else await navigator.clipboard.writeText(text); toast('Skopiowane, możesz wkleić znajomemu'); } catch { $('dres').close(); $('dset').close(); ask('Skopiuj ręcznie', '', 'Gotowe', () => {}); const t = document.createElement('textarea'); t.readOnly = true; t.value = text; t.id = 'manual'; $('askp').append(t); t.select(); } };
-const freeGo = () => { const f = freeSet, sh = 'pkt'.includes(f.mode); open(`f:${sh ? f.shape : 0}:${f.diff}:${f.mode}:${Math.floor(Math.random() * 1e6)}`); };
-const enter = v => { const m = /P-([0-9A-Z]+)-([0-3])-([0-4])-([0-9A-Z]+)-([0-9A-Z]+)/i.exec(v); if (!m) return false; const [a, b, c, d, s] = m.slice(1).map(x => parseInt(x, 36)); if (a >= SHAPES.length || d > 1e6 || s > 1e6) return false; const k = `f:${a}:${b}:${'ptomk'[c]}:${d}`; delete S.games[k]; Object.assign(freeSet, { shape: a, diff: b, mode: 'ptomk'[c] }); S.games[k] = { m: [], p: [], h: 0, ms: 0, goal: s }; open(k); say(`Do pobicia: ${num(s)} pkt`, 2600); return true; };
+const freeGo = () => { const f = freeSet, sh = SHAPED.includes(f.mode); open(`f:${sh ? f.shape : 0}:${f.diff}:${f.mode}:${Math.floor(Math.random() * 1e6)}`); };
+const enter = v => { const m = /P-([0-9A-Z]+)-([0-3])-([0-7])-([0-9A-Z]+)-([0-9A-Z]+)/i.exec(v); if (!m) return false; const [a, b, c, d, s] = m.slice(1).map(x => parseInt(x, 36)); if (a >= SHAPES.length || d > 1e6 || s > 1e6) return false; const k = `f:${a}:${b}:${'ptomkiwn'[c]}:${d}`; delete S.games[k]; Object.assign(freeSet, { shape: a, diff: b, mode: 'ptomkiwn'[c] }); S.games[k] = { m: [], p: [], h: 0, ms: 0, goal: s }; open(k); say(`Do pobicia: ${num(s)} pkt`, 2600); return true; };
 $('codeok').onclick = () => { if (enter($('codein').value)) { $('dcode').close(); $('codein').value = ''; } else $('codeerr').hidden = false; };
 $('codeno').onclick = () => $('dcode').close();
 // ---------- zdarzenia ekranów ----------
@@ -1806,6 +1959,7 @@ $('home').addEventListener('click', e => {
   if (d.day) { calDay = d.day; calM = d.day.slice(0, 7); return go('today'); }
   const a = d.act; if (!a) return;
   if (a === 'gift') { S.gift = dayKey(); S.coins += 20; felt(); toast('+20 złota'); redraw(); }
+  if (a === 'legends') sub(legendsView()); if (a === 'legend') sub(legendView(+d.i));
   if (a === 'event') sub(eventView()); if (a === 'free') sub(freeView()); if (a === 'rules') sub(rules());
   if (a === 'mon') { const [y, m] = (calM || dayKey().slice(0, 7)).split('-').map(Number), n = new Date(y, m - 1 + +d.d, 1); calM = `${n.getFullYear()}-${pad2(n.getMonth() + 1)}`; redraw(); }
   if (a.startsWith('lin-')) open(`${a[4]}:${S.lin[a[4]]}`); if (a === 'sprint') startSprint(); if (a === 'freego') freeGo();
@@ -1845,7 +1999,7 @@ window.goBack = () => {
   return true;
 };
 $('mclose').onclick = () => $('dmenu').close();
-$('mhome').onclick = () => { $('dmenu').close(); if (Engine.done(L, B) && !sprint) return leave(); const k = key[0]; if (k === 'q') viewQ = +key.split(':')[1]; go(k === 'q' ? 'quilt' : k === 'd' || k === 'e' ? 'today' : 'modes'); };
+$('mhome').onclick = () => { $('dmenu').close(); if (Engine.done(L, B) && !sprint) return leave(); const k = key[0]; if (k === 'q') viewQ = +key.split(':')[1]; go(k === 'q' ? 'quilt' : k === 'd' || k === 'e' ? 'today' : 'modes'); if (k === 'l') sub(legendView(+key.split(':')[1])); };
 const restart = () => { clearTimeout(finT); const o = S.games[key]; S.games[key] = { m: [], p: [], h: 0, ms: 0, goal: o.goal }; open(key); };
 $('mrestart').onclick = () => { $('dmenu').close(); restart(); };
 $('wstecz').onclick = () => $('mhome').click();
