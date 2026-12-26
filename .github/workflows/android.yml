@@ -1,11 +1,11 @@
-name: Wersje do sklepów
+name: Wersja do Google Play
 on:
   push:
     branches: ['claude/**']
-    paths: ['sklepy/**', '.github/workflows/sklepy.yml']
+    paths: ['sklepy/**', '!sklepy/ios/**', '!sklepy/test/ios.sh', '.github/workflows/android.yml']
   workflow_dispatch:
 concurrency:
-  group: sklepy-${{ github.ref }}
+  group: android-${{ github.ref }}
   cancel-in-progress: true
 permissions: { contents: read }
 jobs:
@@ -30,25 +30,11 @@ jobs:
           arch: x86_64
           profile: pixel_7
           disable-animations: false
+          cores: 4
+          ram-size: 4096M
           script: bash sklepy/test/android.sh
       - if: always()
         run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && cat wynik/*.txt
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: android, path: wynik }
-  ios:
-    runs-on: macos-26
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-      - run: xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
-      - run: xcodebuild -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Debug -sdk iphonesimulator -derivedDataPath sklepy/ios/build -quiet build
-      # Ta sama wersja, która pójdzie do sklepu, jeszcze bez podpisu
-      - run: xcodebuild -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Release -sdk iphoneos -derivedDataPath sklepy/ios/build -quiet CODE_SIGNING_ALLOWED=NO build
-      - run: bash sklepy/test/ios.sh "iPhone 17 Pro Max" iphone
-      - run: bash sklepy/test/ios.sh "iPad Pro 13" ipad
-      - if: always()
-        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && cat wynik/*.txt
-      - if: always()
-        uses: actions/upload-artifact@v4
-        with: { name: ios, path: wynik }
