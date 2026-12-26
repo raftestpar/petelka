@@ -18,4 +18,5 @@ K $NAZWA-1-en en "$STAN"
 K $NAZWA-2-pl pl "$STAN"
 K $NAZWA-3-plansza pl "document.getElementById('tgraj').click(); 'kostki ' + document.querySelectorAll('#cells [data-i]').length"
 K $NAZWA-4-ustawienia pl "document.getElementById('tust').click(); 'prywatnosc ' + !!document.getElementById('prywatnosc')"
-xcrun simctl spawn $U defaults read pl.mythjong.game | head -c 400
+# Druga kopia zapisu w ustawieniach aplikacji
+sleep 5; plutil -p "$D/Library/Preferences/pl.mythjong.game.plist" | cut -c1-160 | sed 's/^/WYNIK kopia /' | tee kopia.txt; grep -q 'mythjong-1' kopia.txt

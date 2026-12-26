@@ -8,6 +8,10 @@
   daj('share', async ({ text = '', url = '' }) => { Most.udostepnij(link([text, url].filter(Boolean).join('\n'))); });
   daj('clipboard', { writeText: async t => { Most.kopiuj(link(t)); } });
   if (Most.drgaj) daj('vibrate', p => { Most.drgaj([].concat(p)[0] || 0); return true; });
+  // Wysokie okna, na przykład ustawienia, nie wchodzą pod aparat ani pod pasek na dole
+  const styl = document.createElement('style');
+  styl.textContent = 'dialog{max-height:calc(100dvh - 2 * max(8px, env(safe-area-inset-top), env(safe-area-inset-bottom)))}';
+  document.head.append(styl);
   // Oba sklepy wymagają polityki prywatności także w samej grze
   const b = document.createElement('button');
   b.className = 'row'; b.id = 'prywatnosc'; b.textContent = en ? 'Privacy policy' : 'Polityka prywatności';
