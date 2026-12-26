@@ -207,7 +207,7 @@ przeloz(document.body, {"Wyjdź, plansza poczeka":"Leave, the board will wait","
 // Plansza (l): {mode: 'slot'|'pair'|'tri'|'onet'|'mem', slots: [[x, y, piętro]], motifs, seed, season, spool, lock, gold, hid}
 // Stan (s): {t: obrazek na miejscu albo -1, open: supełki rozwiązane, tray, src: skąd wzięły się kostki w okienkach, side, ev: co się właśnie stało}
 const Engine = (() => {
-  const VERSION = 8, SEASON = 34, KEY = 38, SPOOL = 39, TRAY = 7, SLOTS = 4;
+  const VERSION = 9, SEASON = 34, KEY = 38, SPOOL = 39, TRAY = 7, SLOTS = 4;
   const room = l => l.mode === 'slot' ? SLOTS : TRAY;
   // Trumna Drakuli zajmuje jedno okienko, aż zniknie tyle a tyle par
   const cap = s => SLOTS - ((s.cof || 0) > (s.n || 0) ? 1 : 0);
@@ -242,6 +242,9 @@ const Engine = (() => {
   const windSlots = (l, phase) => { if (!phase) return l.slots; if (!blown.has(l)) blown.set(l, {}); const o = blown.get(l); return o[phase % 4 || 4] = o[phase % 4 || 4] || l.slots.map(([x, y, z]) => [x + (z ? [0, .5, 0, -.5][(phase + z) % 4] : 0), y, z]); };
   // Chatka Baby Jagi odwraca planszę: lewa strona zamienia się z prawą. Drugi obrót wraca do poprzedniego układu.
   const turnedOver = new WeakMap(), mirror = s => { if (!turnedOver.has(s)) { const xs = s.map(p => p[0]), c = Math.min(...xs) + Math.max(...xs), o = s.map(([x, y, z]) => [c - x, y, z]); turnedOver.set(s, o); turnedOver.set(o, s); } return turnedOver.get(s); };
+  // Liany Mapinguari: kostka jest wolna, gdy zniknie dowolna kostka, która jej dotyka
+  const touch = new WeakMap(), touching = s => { if (!touch.has(s)) touch.set(s, s.map(([x, y, z], i) => s.reduce((o, [a, b, c], j) => (j !== i && Math.abs(a - x) < 1.1 && Math.abs(b - y) < 1.1 && Math.abs(c - z) < 2 && o.push(j), o), []))); return touch.get(s); };
+  const rip = (l, s, ...gone) => { if (!s.vine) return s; const vine = { ...s.vine }, n = touching(seats(l, s)); for (const i of gone) { delete vine[i]; for (const j of n[i]) delete vine[j]; } return { ...s, vine: Object.keys(vine).length ? vine : null }; };
   const seats = (l, s) => s.slots || l.slots;
   // Lód i kamień trzymają kostkę, aż z planszy zniknie tyle a tyle par. Zwraca, ile par jeszcze brakuje.
   const frozen = (l, s, i) => Math.max(0, Math.max(l.ice && !s.thaw ? info(l).ice.get(i) || 0 : 0, s.ice && s.ice[i] || 0) - (s.n || 0));
@@ -258,6 +261,7 @@ const Engine = (() => {
     const c = cover(seats(l, s), s.t, i, l.mode !== 'tri');
     if (c || l.mode !== 'slot' && l.mode !== 'pair') return c;
     if (!s.open && info(l).lock.has(i)) return { why: 'lock', by: [i] };
+    if (s.vine && s.vine[i]) return { why: 'vine', by: [i] };
     const n = frozen(l, s, i); return n ? { why: 'ice', by: [i], n } : null;
   };
   const free = (l, s) => s.t.reduce((o, v, i) => (v >= 0 && !blockers(l, s, i) && o.push(i), o), []);
@@ -288,14 +292,14 @@ const Engine = (() => {
   // Szybka próba dokończenia planszy. Zwraca listę ruchów albo null, gdy okienka się zapełniły.
   // sly: patrzy też na to, co leży pod spodem (do podpowiedzi); bez tego gra jak uważny człowiek (do mierzenia trudności)
   const attempt = (l, s, r, sly) => {
-    const L = links(seats(l, s)), I = info(l), hard = l.ice && !s.thaw || s.ice, ice = hard ? s.t.map((_, i) => Math.max(l.ice && !s.thaw ? I.ice.get(i) || 0 : 0, s.ice && s.ice[i] || 0)) : null, t = s.t.slice(), n = t.map(() => 0), a1 = n.slice(), a2 = n.slice(), tray = s.tray.map(kind), list = [], gold = l.gold ? I.gold : null; const lim = () => SLOTS - ((s.cof || 0) > gone ? 1 : 0); let open = s.open, left = 0, goldLeft = 0, gone = s.n || 0, must = s.must ?? -1; const tie = s.tie;
+    const L = links(seats(l, s)), I = info(l), hard = l.ice && !s.thaw || s.ice, ice = hard ? s.t.map((_, i) => Math.max(l.ice && !s.thaw ? I.ice.get(i) || 0 : 0, s.ice && s.ice[i] || 0)) : null, t = s.t.slice(), n = t.map(() => 0), a1 = n.slice(), a2 = n.slice(), tray = s.tray.map(kind), list = [], gold = l.gold ? I.gold : null; const lim = () => SLOTS - ((s.cof || 0) > gone ? 1 : 0); let open = s.open, left = 0, goldLeft = 0, gone = s.n || 0, must = s.must ?? -1; const tie = s.tie, vine = s.vine ? { ...s.vine } : null, near = vine && touching(seats(l, s));
     const on = new Set(), put = i => { if (t[i] >= 0 && !n[i] && !(a1[i] && a2[i])) on.add(i); };
     t.forEach((v, i) => { if (v < 0) return; left++; n[i] = L[i].up.filter(j => t[j] >= 0).length; a1[i] = L[i].left.filter(j => t[j] >= 0).length; a2[i] = L[i].right.filter(j => t[j] >= 0).length; if (gold && gold.has(i)) goldLeft++; }); if (gold) goldLeft += s.src.filter(i => gold.has(i)).length;
     t.forEach((_, i) => put(i));
-    const held = s.src.slice(), off = i => { on.delete(i); t[i] = -1; left--; for (const d of L[i].down) if (t[d] >= 0) { n[d]--; put(d); } for (const d of L[i].left) if (t[d] >= 0) { a2[d]--; put(d); } for (const d of L[i].right) if (t[d] >= 0) { a1[d]--; put(d); } };
+    const held = s.src.slice(), off = i => { on.delete(i); t[i] = -1; left--; if (vine) for (const d of near[i]) delete vine[d]; for (const d of L[i].down) if (t[d] >= 0) { n[d]--; put(d); } for (const d of L[i].left) if (t[d] >= 0) { a2[d]--; put(d); } for (const d of L[i].right) if (t[d] >= 0) { a1[d]--; put(d); } };
     const gain = (d, k, by) => { if (!sly && I.hid.has(d)) return .6; const q = kind(t[d]); return .6 + (q === k || tray.includes(q) ? 3 : by.has(q) ? 1.5 : 0); }; // ile daje odsłonięcie kostki d
     while (left && !(gold && !goldLeft)) {
-      const by = new Map(); for (const i of on) if ((open || !I.lock.has(i)) && !(ice && ice[i] > gone)) { const k = kind(t[i]); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }
+      const by = new Map(); for (const i of on) if ((open || !I.lock.has(i)) && !(ice && ice[i] > gone) && !(vine && vine[i])) { const k = kind(t[i]); by.has(k) ? by.get(k).push(i) : by.set(k, [i]); }
       let go = must >= 0 && t[must] >= 0 ? [must] : null; must = -1; for (let a = 0; a < tray.length && !go; a++) if (by.has(tray[a])) { const b = by.get(tray[a]); go = [b[Math.floor(r() * b.length)]]; }
       if (!go && tray.length < lim() - 1) { const two = [...by.values()].filter(b => b.length > 1); if (two.length) { const b = two[Math.floor(r() * two.length)]; go = [b[0], b[1]]; } }
       if (!go) {
@@ -410,7 +414,7 @@ const Engine = (() => {
       const r = rng(seed), t = s.t.slice(); s.src.forEach((i, k) => t[i] = s.tray[k]);
       const wait = {}, pairs = []; t.forEach(m => { if (m < 0) return; const g = kind(m); if (wait[g] !== undefined) { pairs.push([wait[g], m]); delete wait[g]; } else wait[g] = m; });
       const p = shuffled(pairs, r), used = {}; for (const [i, k] of queue(l, t.reduce((o, v, i) => (v >= 0 && o.push(i), o), []), r, 1, seats(l, s))) { t[i] = p[k][used[k] || 0]; used[k] = 1; }
-      return { ...s, t, tray: [], src: [], open: true, thaw: true, ice: null, cof: 0, tie: null, must: -1, ev: { type: 'reshuffle' } };
+      return { ...s, t, tray: [], src: [], open: true, thaw: true, ice: null, cof: 0, tie: null, vine: null, must: -1, ev: { type: 'reshuffle' } };
     }
     const r = rng(seed), on = s.t.reduce((o, v, i) => (v >= 0 && o.push(i), o), []), t = l.slots.map(() => -1);
     if (l.mode === 'tri') { const f = shuffled(on.map(i => s.t[i]), r); on.forEach((i, k) => t[i] = f[k]); return { ...s, t, ev: { type: 'reshuffle' } }; }
@@ -435,7 +439,7 @@ const Engine = (() => {
     return o.find(m => check(l, s, m[0], m[1]) !== 'pair') || o[0] || null;
   };
   const take = (l, s, i, j, type) => {
-    const t = s.t.slice(), ev = { type, tiles: [i, j], faces: [s.t[i], s.t[j]] };
+    if (s.vine) s = rip(l, s, i, j); const t = s.t.slice(), ev = { type, tiles: [i, j], faces: [s.t[i], s.t[j]] };
     if (l.mode === 'onet') ev.path = route(l, s.t, i, j);
     t[i] = t[j] = -1;
     let n = { ...s, t, n: (s.n || 0) + 1, ev };
@@ -447,12 +451,13 @@ const Engine = (() => {
   const step = (l, s, m) => {
     if (m.length === 1) return reshuffle(l, s, m[0]);
     const [i, j] = m;
-    if (l.mode === 'slot') { // ruchy żywiołów i bossów: wiatr, odwilż, zamiana miejsc, kamień, odwrócona plansza, podmiana w okienku, nić
+    if (l.mode === 'slot') { // ruchy żywiołów i bossów: wiatr, odwilż, zamiana miejsc, kamień, odwrócona plansza, podmiana w okienku, nić, liana
       if (j === -9) return { ...s, slots: windSlots(l, i), wind: i, ev: { type: 'wind' } };
-      if (j === -7) return { ...s, thaw: true, ice: null, ev: { type: 'thaw' } };
+      if (j === -7) return { ...s, thaw: true, ice: null, vine: null, ev: { type: 'thaw' } };
       if (j === -8) return { ...s, slots: mirror(seats(l, s)), ev: { type: 'mirror' } };
       if (m[2] === 5) { const v = s.tray[j]; if (s.t[i] < 0 || v === undefined) return s; const t = s.t.slice(), tray = s.tray.slice(); tray[j] = t[i]; t[i] = v; return { ...s, t, tray, ev: { type: 'wish', by: [i], at: j } }; }
       if (m[2] === 6) return s.t[i] < 0 || s.t[j] < 0 ? s : { ...s, tie: { ...s.tie, [i]: j, [j]: i }, ev: { type: 'tie', by: [i, j] } };
+      if (m[2] === 7) return s.t[i] < 0 ? s : { ...s, vine: { ...s.vine, [i]: 1 }, ev: { type: 'vine', by: [i] } };
       if (m[2] === 4) return { ...s, cof: (s.n || 0) + j, ev: { type: 'coffin' } };
       if (m[2] === 2) { if (s.t[i] < 0 || s.t[j] < 0) return s; const t = s.t.slice(); [t[i], t[j]] = [t[j], t[i]]; return { ...s, t, ev: { type: 'swap', by: [i, j] } }; }
       if (m[2] === 3) return s.t[i] < 0 ? s : { ...s, ice: { ...s.ice, [i]: (s.n || 0) + j }, ev: { type: 'stone', by: [i] } };
@@ -461,7 +466,7 @@ const Engine = (() => {
       if (s.must >= 0 && j === -1 && i !== s.must) return s; // druga kostka na nici Anansiego leci od razu za pierwszą
       const v = s.t[i], at = v >= 0 ? s.tray.findIndex(x => kind(x) === kind(v)) : -1;
       if (v === undefined || v < 0 || (j === -2 ? at < 0 : s.tray.length >= cap(s) || blockers(l, s, i))) return s;
-      const t = s.t.slice(), to = at < 0 ? s.tray.length : at + 1, full = s.tray.slice(), src = s.src.slice(); t[i] = -1; full.splice(to, 0, v); src.splice(to, 0, i); if (s.tie || s.must >= 0) { const p = s.tie && j === -1 && i !== s.must ? s.tie[i] : undefined; s = { ...s, must: p !== undefined && t[p] >= 0 ? p : -1 }; }
+      s = rip(l, s, i); const t = s.t.slice(), to = at < 0 ? s.tray.length : at + 1, full = s.tray.slice(), src = s.src.slice(); t[i] = -1; full.splice(to, 0, v); src.splice(to, 0, i); if (s.tie || s.must >= 0) { const p = s.tie && j === -1 && i !== s.must ? s.tie[i] : undefined; s = { ...s, must: p !== undefined && t[p] >= 0 ? p : -1 }; }
       const ev = { type: 'tray', from: i, at: to, full, trio: at >= 0, hit: at >= 0 ? [at, to] : [], face: v, faces: at >= 0 ? [s.tray[at], v] : [] };
       if (at < 0) return { ...s, t, tray: full, src, ev };
       let n = { ...s, t, tray: full.filter((_, k) => k !== at && k !== to), src: src.filter((_, k) => k !== at && k !== to), n: (s.n || 0) + 1, ev };
@@ -482,7 +487,7 @@ const Engine = (() => {
     return take(l, s, i, j, 'pair');
   };
   const replay = (l, list) => list.reduce((s, m) => step(l, s, m), deal(l));
-  return { VERSION, SEASON, KEY, SPOOL, TRAY, SLOTS, cap, frozen, windSlots, room, attempt, solve, rng, shuffled, kind, info, deal, free, blockers, route, check, moves, magnet, step, replay, left, done };
+  return { VERSION, SEASON, KEY, SPOOL, TRAY, SLOTS, cap, frozen, windSlots, room, attempt, solve, rng, shuffled, kind, info, deal, free, blockers, touching, route, check, moves, magnet, step, replay, left, done };
 })();
 if (typeof module !== 'undefined') module.exports = Engine;
 
@@ -584,7 +589,7 @@ const makeBig = (n, top = 5, size = 999) => {
 };
 if (typeof module !== 'undefined') module.exports = { BIG, makeBig };
 
-// Układy i trudność 320 plansz: [układ albo jego mapa, piętra, ziarno, obrazki, ile kostek może czekać, specjalne kostki]. Obrazki podmienia boards.js.
+// Układy i trudność 400 plansz: [układ albo jego mapa, piętra, ziarno, obrazki, ile kostek może czekać, specjalne kostki]. Obrazki podmienia boards.js.
 // Ziarna dobrane sztucznym graczem (narzedzia/gracz.js): zwykły gracz bez pomocy wygrywa na początku prawie zawsze, na ostatnim okrążeniu mniej więcej
 // co drugą planszę. W każdej legendzie jest coraz trudniej, najtrudniejszy jest boss, a następna legenda zaczyna się lżej.
 const LEVELS = [
@@ -670,6 +675,27 @@ const LEVELS = [
   [30,3,1106036,[33,2,21,1,4,20,15,13,7,12,6,10,29,26,27,31,0,3,22,30,9,32,19,11,24,23,5,8],1,{"hid":0.14}],
   [5,3,1206056,[7,12,15,1,29,4,2,6,13,26,33,10,20,21,0,9,31,16,25,32,23,22,28,14,17,11,19],1,{"season":1}],
   ["1111/1111/1111/1111",3,2306283,[2,6,1,33,26,20,12,13,4,21,10,7,29,15,17,24,0,9,27,16,28],3,{}],
+  // Nowe legendy: Mapinguari, Banshee, Fenrir, Golem
+  [1,4,1178004,[11,19,8,7,9,25,13,28,16,4,5,22,3,20,32,27,33,1,18,10,2,6,12,26,31,15,21],1,{}],
+  [".1111./111111/111111/111111/111111/.1111.",3,1278058,[5,2,14,26,25,7,0,27,15,33,12,31,8,24,6,16,4,30,10,22,3,23,1,9,11,13,17],1,{"season":1}],
+  [5,3,1278059,[14,5,24,0,15,33,12,2,26,7,25,27,31,8,1,32,18,19,9,13,29,6,28,11,23,20,17,16,3,4],1,{"hid":0.14}],
+  [0,3,1078141,[15,12,0,24,8,7,25,31,14,33,27,2,26,5,17,10,19,1,6,20,4,18,30,16,3,9,11],2,{"season":1}],
+  [30,3,1978330,[26,7,2,33,27,25,15,31,5,14,8,24,0,12,3,17,9,6,19,32,23,13,11,1,4,10,16],3,{}],
+  [5,3,1378018,[25,14,8,12,31,15,33,26,5,0,24,27,7,2,18,9,20,28,17,1,16,6,10],1,{}],
+  [30,3,1278017,[2,8,27,31,5,12,26,15,24,7,25,0,33,14,3,20,18,11,29,17,16,32,28,21,30,23,1,4,6,9,10],2,{"season":1}],
+  [29,3,1678043,[33,8,15,25,2,12,24,14,31,0,26,27,7,5,16,17,4,19,28,32,11,20,18,22],1,{"hid":0.14}],
+  [0,3,1078032,[6,1,15,4,26,13,33,10,29,21,12,2,7,20,8,3,24,28,23,18,19,0,5,9,11,14,16],1,{"season":1}],
+  [30,4,1378056,[21,6,29,13,1,4,12,15,10,20,26,2,33,7,25,8,32,27,31,24,23,18,0,3,5],2,{}],
+  [30,3,1678051,[24,26,15,33,12,8,14,5,25,0,31,2,27,7,30,11,10,18,9,22,3,21,23,6,1],1,{}],
+  [1,3,1378080,[31,15,25,26,8,24,0,14,27,5,2,33,7,12,30,20,32,9,19,10,16,11,28,3,23,1,21,6,4,13],2,{"season":1}],
+  [37,3,1378030,[8,2,33,25,0,31,26,24,14,15,27,5,12,7,20,1,16,22,9,28,30,6],1,{"hid":0.14}],
+  [35,4,1678037,[7,12,33,8,26,27,15,14,0,25,24,2,31,5,17,1,13,16,6,29,10,21,30,22,3,4],2,{"season":1}],
+  [28,3,1578036,[12,31,7,27,24,0,33,26,25,8,2,14,15,5,30,1,23,20,28,29,9,10,21,17,18,4,32,6,22,13,16,19,11,3],1,{}],
+  [35,4,978098,[10,20,12,7,29,26,33,21,4,2,13,1,15,6,28,14,19,30,31,23,16,18,11,22,0,3],1,{}],
+  [23,3,1178035,[29,33,21,7,6,2,12,4,10,13,15,26,1,20,0,14,24,30,27,22,23,16,11,32],1,{"season":1}],
+  [30,3,1178036,[33,2,21,1,4,20,15,13,7,12,6,10,29,26,27,31,0,3,22,30,9,32,19,11,24,23,5,8],1,{"hid":0.14}],
+  [35,3,1278090,[7,12,15,1,29,4,2,6,13,26,33,10,20,21,0,9,31,16,25,32,23,22,28,14,17,11,19],1,{"season":1}],
+  [29,3,978051,[2,6,1,33,26,20,12,13,4,21,10,7,29,15,17,24,0,9,27,16,28,8,23,11,31,25,22,3,5,14,18,19,30],1,{}],
   [18,4,650066,[4,9,13,7,33,8,27,26,10,5,15,24,12,31,18,21,16,0,30,1,25,20,2,3,6,11,14],2,{"spool":1}],
   [30,3,450161,[5,13,10,33,24,31,15,4,12,26,9,8,27,7,1,18,29,16,19,21,14,28,17,22,2,0,3],3,{"hid":0.2}],
   [37,5,50292,[26,15,7,13,5,31,4,9,24,33,12,27,10,8,25,1,20,2,23,30,14,18,6,29],2,{"spool":1}],
@@ -751,6 +777,27 @@ const LEVELS = [
   [0,4,1412076,[3,18,20,15,31,16,8,25,24,14,28,32,33,9,7,12,22,19,26,10,27,29,4,2,6,5,0,21,1,13,11,17],1,{"hid":0.14}],
   [1,4,1412043,[18,33,3,28,16,8,31,9,15,32,24,14,25,20,17,29,23,26,19,4,12,0,27,1,11,10,13,2,5,30,22],1,{"season":1}],
   [18,3,1012155,[32,28,25,20,31,9,16,15,24,3,8,14,18,33,17,0,21,22,7,4,2,5],2,{}],
+  // Nowe legendy: Mapinguari, Banshee, Fenrir, Golem
+  [37,4,986068,[5,17,7,33,20,13,0,12,27,1,11,19,15,14,29,6,30,4,21,31,28,9,23,16,22,2,18],2,{}],
+  [30,3,986052,[27,8,19,5,0,2,20,17,26,21,32,6,18,13,10,31,23,28,4,25,9,7,12,30,14,11,1,3,15,16,22,24,29,33],2,{"season":1}],
+  [30,3,1186040,[2,27,0,20,8,6,18,32,19,13,26,21,17,5,29,11,9,12,1,33,25,14,4,24,22,31],1,{"hid":0.14}],
+  [28,4,1486047,[21,6,19,27,32,8,18,26,0,13,20,17,2,5,23,4,29,30,22,24,7,1,33,12,25,10,28,9],1,{"season":1}],
+  [1,4,1786904,[17,8,19,20,32,2,13,5,6,18,0,21,27,26,4,22,16,31,14,1,15,12,23,28,33],1,{}],
+  [38,3,986010,[32,26,18,20,2,21,27,8,5,0,19,17,6,13,25,16,15,4,31,28,11,14,24,23,33,1,3,7,9],2,{}],
+  [0,4,1586023,[26,18,21,6,5,32,17,2,27,13,0,20,19,8,1,14,15,16,3,24,12,28,31,33,11,10,25,23,4,7],2,{"season":1}],
+  [0,5,1386054,[18,0,27,26,5,17,13,20,6,19,2,8,21,32,16,33,4,14,25,1,12,15,28,10,3,29,11,9,7],3,{"hid":0.14}],
+  [30,3,1086049,[31,18,9,14,24,8,16,3,33,20,32,25,15,28,19,23,7,1,6,11,21,2,5,22,0,4,10,12,13,17,26],3,{"season":1}],
+  [25,3,986609,[16,20,33,14,8,28,31,32,24,15,18,9,25,3,21,4,22,7,19,1,13,2,0,5,6,10,29,11,12,17,23,26,27,30],1,{}],
+  [35,3,1186024,[20,8,32,27,18,17,13,5,6,21,26,2,0,19,28,7,14,3,23,10,22,31,12,25,15,9,29],1,{}],
+  [28,4,1086108,[6,19,20,0,32,5,8,27,2,18,21,17,13,26,23,29,9,22,7,4,1,33,14,24,3,11,25,28],3,{"season":1}],
+  [5,4,1486134,[13,18,27,17,32,0,2,19,20,8,5,21,26,6,33,24,31,3,23,25,22,7,1,12,10,9,15],1,{"hid":0.14}],
+  [1,4,1386116,[19,17,0,6,20,13,32,26,27,2,5,8,21,18,23,7,4,22,10,30,11,24,25,33,1,3,9,12,14,15],3,{"season":1}],
+  [30,3,1386100,[8,26,2,13,0,19,27,20,32,5,18,21,17,6,29,11,22,30,16,24,15,4,12,9,31,7,3,14,33,25],2,{}],
+  [38,4,1086032,[25,28,24,16,14,15,3,8,33,32,18,31,9,20,0,6,21,10,19,4,26,30,7,29,13,27,1,2,5,11,12,17,22],3,{}],
+  [30,3,1286054,[9,32,16,24,20,8,3,28,25,14,31,18,15,33,26,30,6,19,1,22,10,13,5,17,23,2,21,0,4,7,11],2,{"season":1}],
+  [38,4,1586078,[3,18,20,15,31,16,8,25,24,14,28,32,33,9,7,12,22,19,26,10,27,29,4,2,6,5,0,21,1,13,11,17],2,{"hid":0.14}],
+  [1,4,1486043,[18,33,3,28,16,8,31,9,15,32,24,14,25,20,17,29,23,26,19,4,12,0,27,1,11,10,13,2,5,30,22],1,{"season":1}],
+  [38,3,986034,[32,28,25,20,31,9,16,15,24,3,8,14,18,33,17,0,21,22,7,4,2,5,11,12,30,1,6],1,{}],
   [25,3,944600,[4,17,29,32,11,10,12,13,5,8,7,0,26,2,23,9,21,1,27,30,22,3,6,16,18,19,14],3,{"hid":0.2}],
   [0,3,700114,[0,32,13,26,12,10,4,8,5,2,11,7,17,29,24,6,16,33,9,23,1,25,21,27,15,3,28,19,31],2,{"lock":3}],
   [28,4,300261,[26,7,4,2,0,17,8,32,12,10,11,29,5,13,27,3,21,20,25,19,1,16,30,23,33,15,24,28],1,{"spool":1}],
@@ -832,6 +879,27 @@ const LEVELS = [
   [0,4,1618046,[12,27,20,13,19,32,25,31,8,1,24,2,18,26,11,4,22,15,5,0,10,3,7,9,16,23,33,17,29,6,14],3,{"hid":0.14}],
   [38,3,918067,[25,19,12,24,20,18,2,32,8,1,31,27,26,13,22,0,23,14,29,33,30,17,28,5,15,4,21,16,10,6,7,11,3,9],2,{"season":1}],
   [0,4,1518131,[2,1,20,32,27,18,8,12,26,24,31,19,13,25,21,10,30,17,9,16,14,6,15,33,0,3,4,5,7],1,{}],
+  // Nowe legendy: Mapinguari, Banshee, Fenrir, Golem
+  [1,4,994051,[4,9,16,6,32,24,8,27,18,5,31,17,14,26,23,0,19,13,12,25,33,15,10,29,30,3,2,22,1,7,28,21,11,20],2,{}],
+  [38,3,994035,[7,20,3,2,11,28,17,19,12,1,32,5,15,13,31,0,33,30,16,9,27,21,4,8,14,22,6,26,29,23,10,18,24,25],2,{"season":1}],
+  [0,4,1194006,[13,2,5,17,20,3,28,15,1,19,7,12,11,32,8,22,10,25,4,6,14,0,27,24,21,9,29,18,33],1,{"hid":0.14}],
+  [0,4,1794070,[5,7,1,2,19,32,3,20,15,12,17,13,28,11,16,14,22,8,4,9,27,26,10,18,21,0,24,25,30,6,29],1,{"season":1}],
+  [23,3,1594101,[28,2,1,12,19,3,13,7,15,11,20,17,32,5,24,31,14,23,33,8,18,25,4,10],3,{}],
+  [35,4,1794094,[15,2,1,12,17,20,11,5,19,7,13,32,3,28,29,9,24,33,4,10,30,21,16,8,31,27,6,25,22],1,{}],
+  [38,4,1394155,[2,3,7,20,12,19,13,5,11,1,17,28,32,15,14,27,16,33,10,21,24,18,30,6,26,8,9,23,4],3,{"season":1}],
+  [30,5,1194050,[11,15,5,28,13,17,20,32,3,2,7,1,19,12,14,18,16,26,8,4,0,25,33,6,23,22],1,{"hid":0.14}],
+  [0,4,1394021,[24,8,25,27,26,1,31,32,19,18,13,20,12,2,5,0,22,17,33,16,7,15,14,23,6,3,10,29,21],3,{"season":1}],
+  [35,4,1094509,[20,8,26,32,13,31,25,2,18,1,19,27,24,12,29,4,0,15,6,3,16,30,23,7,28,17,5,11,22,9],2,{}],
+  [29,3,1194041,[19,12,1,20,15,3,32,13,28,17,7,2,5,11,14,18,8,24,21,23,29,30,25,33,26,9,31,6,4,22,16,10],1,{}],
+  [35,3,994021,[1,28,5,15,3,20,19,13,11,7,2,32,12,17,25,14,24,9,26,8,22,23,4,31,21,33,16,6,18],2,{"season":1}],
+  [38,3,1294215,[12,17,19,11,2,5,3,15,13,7,1,28,32,20,26,4,18,6,33,21,27,10,9,22,31,14,0],2,{"hid":0.14}],
+  [28,5,1694105,[17,32,3,20,11,28,1,2,12,15,5,7,13,19,22,27,4,33,31,21,9,6,16,26,0,8,10,14],3,{"season":1}],
+  [28,5,1294030,[3,5,32,19,2,7,17,12,1,15,13,28,11,20,31,14,10,27,0,26,29,23,33,18,25,6,24,4,21,8,9,16,22],1,{}],
+  [30,6,1794182,[27,19,18,20,32,31,25,26,8,12,24,2,13,1,28,23,5,21,9,6,11,14,29,0,4,15,10,3,16,17,33],1,{}],
+  [35,3,1194086,[31,2,18,27,8,32,20,12,19,13,24,25,26,1,15,33,23,17,10,9,5,0,21,29,4,6,22,7],1,{"season":1}],
+  [0,4,1194053,[12,27,20,13,19,32,25,31,8,1,24,2,18,26,11,4,22,15,5,0,10,3,7,9,16,23,33,17,29],1,{"hid":0.14}],
+  [38,3,994050,[25,19,12,24,20,18,2,32,8,1,31,27,26,13,22,0,23,14,29,33,30,17,28,5,15,4,21,16,10,6,7,11,3,9],2,{"season":1}],
+  [28,4,1294057,[2,1,20,32,27,18,8,12,26,24,31,19,13,25,21,10,30,17,9,16,14,6,15,33,0,3,4,5],1,{}],
   [38,4,550103,[15,25,10,7,5,0,28,9,23,30,22,29,16,3,20,24,32,17,14,18,31,26,33,12,6,4,13,19,8],3,{"gold":6}],
   [8,4,750209,[28,23,0,9,10,22,29,30,5,7,16,25,3,15,26,1,18,2,21,11,13,17,27,19,32,6,20,4,12,31,8,14],2,{"spool":1}],
   [0,5,750227,[22,25,28,16,9,3,5,30,7,10,29,15,23,0,11,24,26,19,6,4,8,2,31,20,32,21,17,13,14,12],2,{"gold":6}],
@@ -913,10 +981,31 @@ const LEVELS = [
   [35,5,1124104,[13,10,28,2,15,1,14,6,0,7,5,4,22,3,18,20,23,11,27,32,12,26,8,16,21,19,30,31],1,{"hid":0.14}],
   [1,3,1624081,[28,0,6,22,13,1,15,10,4,7,3,14,2,5,27,24,12,31,20,18,16,23,33,9,25,19,17,32,21,11,8,26],3,{"season":1}],
   [0,4,1324144,[7,10,1,28,5,3,14,2,13,0,4,15,6,22,17,19,23,12,16,26,30,20,24,25,8,9,11,18,21],3,{}],
+  // Nowe legendy: Mapinguari, Banshee, Fenrir, Golem
+  [1,5,1202004,[24,31,20,13,15,19,28,14,25,5,6,16,7,9,0,21,10,11,3,27,33,29,8,18,1,17],1,{}],
+  [0,5,1202124,[33,14,26,32,4,17,10,12,11,15,29,21,30,1,7,18,27,8,20,24,31,2,25,13,0,23,6,28,16],1,{"season":1}],
+  [8,4,1202040,[30,21,14,4,10,26,15,33,17,11,29,32,1,12,8,27,7,25,0,9,3,19,20,31,22,2,18,16,24,23,28],1,{"hid":0.14}],
+  [28,4,1702017,[26,29,14,10,12,33,11,1,15,32,4,30,17,21,16,19,5,6,2,24,20,13,18,0,3,31,25,28,9,7,8,22,23,27],3,{"season":1}],
+  [1,3,1702307,[10,14,17,11,33,15,26,4,32,30,1,29,21,12,3,23,19,20,6,2,18,7,0,16,25,9,28,31],2,{}],
+  [0,6,1502037,[12,17,11,29,14,4,10,15,21,33,30,32,1,26,7,8,18,5,16,13,2,31,27,3,20,0,9,24,23,22,19],1,{}],
+  [29,4,1002011,[32,26,10,11,15,30,17,33,21,1,29,12,14,4,16,23,31,24,20,7,13,8,0,5,25,27,3,9,19,2,6,18,22],2,{"season":1}],
+  [28,4,1302018,[17,21,33,12,26,10,14,4,32,11,1,15,30,29,6,22,0,31,20,3,8,23,28,25,27,24,18,7,2,19,5,9,13,16],2,{"hid":0.14}],
+  [38,4,1102015,[2,6,28,0,10,4,7,5,14,1,22,15,13,3,26,24,17,30,11,23,32,16,27,33,31,29,18,25,20,19,9,8,12,21],3,{"season":1}],
+  [35,5,1102475,[4,7,2,6,28,5,15,3,0,14,22,1,13,10,9,26,33,23,8,11,12,25,19,27,16,20,18],2,{}],
+  [28,5,1002088,[14,30,32,4,10,26,15,1,17,11,33,12,21,29,31,8,25,9,28,16,23,27,6,0,3,2,19,24],2,{}],
+  [0,3,1002021,[29,15,33,10,12,1,11,21,32,26,14,4,30,17,27,2,19,24,13,22,25,20,18,16,8,0,9,23,7,3,5,6,28],2,{"season":1}],
+  [29,3,1402064,[15,11,26,29,30,14,17,32,12,1,21,33,4,10,20,22,8,0,27,7,2,3,24,31,18],3,{"hid":0.14}],
+  [35,5,1502101,[4,29,1,21,14,30,17,11,15,10,12,32,26,33,20,28,2,27,18,24,0,16,23,31],1,{"season":1}],
+  [30,4,1402049,[21,30,11,17,4,1,12,29,26,33,10,15,32,14,0,6,31,23,7,8,5,27,28,24,19,20,3,2,13,9,16],2,{}],
+  [28,4,1402055,[5,3,15,4,13,1,6,7,22,28,10,0,14,2,32,21,23,33,29,26,8,17,31,9,12,11,16,27,25,18,19,20,24],3,{}],
+  [38,3,1202120,[0,4,13,7,3,14,22,2,5,28,1,6,10,15,25,26,20,12,27,17,31,32,19,16,30,29,11,23,24,33,8,9,21,18],1,{"season":1}],
+  [38,5,1702080,[13,10,28,2,15,1,14,6,0,7,5,4,22,3,18,20,23,11,27,32,12,26,8,16,21,19,30,31,9,17,24,25],3,{"hid":0.14}],
+  [8,3,1602062,[28,0,6,22,13,1,15,10,4,7,3,14,2,5,27,24,12,31,20,18,16,23,33,9,25,19,17,32,21,11,8,26,29,30],2,{"season":1}],
+  [0,4,1102121,[7,10,1,28,5,3,14,2,13,0,4,15,6,22,17,19,23,12,16,26,30,20,24,25,8,9,11,18,21],2,{}],
 ];
 if (typeof module !== "undefined") module.exports = LEVELS;
 
-// Podróż dookoła świata: 16 legend po 5 plansz (cztery zwykłe i walka z bossem), cztery okrążenia, razem 320 plansz.
+// Podróż dookoła świata: 20 legend po 5 plansz (cztery zwykłe i walka z bossem), cztery okrążenia, razem 400 plansz.
 // at: długość i szerokość na globusie, pin: gdzie stoi portret względem miejsca. pool: obrazki, które trafiają na kostki.
 // sig: sztuczka krainy na czwartej planszy. every: co ile ruchów boss atakuje. moves: kolejne ataki, od drugiego okrążenia dochodzi extra. later: mocniejsze ataki od drugiego okrążenia.
 const LEGENDS = [
@@ -951,7 +1040,15 @@ const LEGENDS = [
   { id: 'nian', foe: 'Nian', short: 'Nian', place: (EN?"China":"Chiny"), at: [114, 38], pin: [-20, 62], pool: [22, 29, 18, 17, 14, 15, 33, 7], sig: { spool: 1 }, every: 7, moves: [['sit', 3]], later: [['sit', 4]], extra: ['turn', 4], cold: 'nian',
     intro: (EN?"Once a year he comes out of the sea and eats whatever he finds. He fears only three things: noise, fire and the color red.":"Raz w roku wychodzi z morza i zjada wszystko, co znajdzie. Boi się tylko trzech rzeczy: huku, ognia i czerwonego koloru."), skill: (EN?"Sits down on the board and pins several tiles at once. Every pair you clear bangs like a firecracker. He runs off once you clear as many pairs as the number shows.":"Siada na planszy i przygniata kilka kostek naraz. Każda zbita para huczy jak petarda. Ucieknie, gdy zbijesz tyle par, ile pokazuje liczba."), attack: (EN?"Nian sits on your tiles!":"Nian siada na kostkach!"), outro: (EN?"You hung red lanterns and lit firecrackers. Nian fled back to the sea, and people have celebrated every New Year this way ever since.":"Powiesiłeś czerwone lampiony i odpaliłeś petardy. Nian zwiał do morza, a ludzie do dziś świętują tak każdy Nowy Rok.") },
   { id: 'bunyip', foe: 'Bunyip', short: 'Bunyip', place: 'Australia', at: [144, -35], pin: [-58, -44], pool: [28, 31, 20, 27, 15, 12, 23, 9], sig: { ice: .15, cold: 'woda' }, every: 8, moves: [['flood', 2, 3]], extra: ['swap', 2], cold: 'woda',
-    intro: (EN?"Lives at the bottom of a billabong and roars so loudly that even the kookaburras go quiet. Everyone describes him differently, because nobody looked for long.":"Mieszka na dnie rozlewiska i ryczy tak, że milkną nawet kukabury. Każdy opisuje go inaczej, bo nikt nie patrzył długo."), skill: (EN?"Raises the water and floods the bottom rows of tiles. The water drops once you clear as many pairs as the number shows.":"Podnosi wodę i zatapia dolne rzędy kostek. Woda opadnie, gdy zbijesz tyle par, ile pokazuje liczba."), attack: (EN?"Bunyip floods the board!":"Bunyip zalewa planszę!"), outro: (EN?"You sat quietly on the bank and waited. Bunyip stopped roaring, because for the first time somebody stayed. Then he showed you the way to the next lap.":"Usiadłeś cicho na brzegu i poczekałeś. Bunyip przestał ryczeć, bo pierwszy raz ktoś został. Potem pokazał Ci drogę na następne okrążenie.") }
+    intro: (EN?"Lives at the bottom of a billabong and roars so loudly that even the kookaburras go quiet. Everyone describes him differently, because nobody looked for long.":"Mieszka na dnie rozlewiska i ryczy tak, że milkną nawet kukabury. Każdy opisuje go inaczej, bo nikt nie patrzył długo."), skill: (EN?"Raises the water and floods the bottom rows of tiles. The water drops once you clear as many pairs as the number shows.":"Podnosi wodę i zatapia dolne rzędy kostek. Woda opadnie, gdy zbijesz tyle par, ile pokazuje liczba."), attack: (EN?"Bunyip floods the board!":"Bunyip zalewa planszę!"), outro: (EN?"You sat quietly on the bank and waited. Bunyip stopped roaring, because for the first time somebody stayed. Then he showed you the way across the ocean.":"Usiadłeś cicho na brzegu i poczekałeś. Bunyip przestał ryczeć, bo pierwszy raz ktoś został. Potem pokazał Ci drogę przez ocean.") },
+  { id: 'mapinguari', foe: 'Mapinguari', short: 'Mapinguari', place: (EN?"Brazil":"Brazylia"), at: [-62, -5], pin: [50, -46], pool: [21, 12, 20, 32, 16, 19, 27, 23], sig: { ice: .15, cold: 'liana' }, every: 7, moves: [['vine', 3]], later: [['vine', 5]], extra: ['swap', 2], cold: 'liana',
+    intro: (EN?"The shaggy guardian of the Amazon. He has one eye and a huge mouth on his belly, and he makes sure nobody touches the old trees.":"Kudłaty strażnik Amazonii. Ma jedno oko i wielką paszczę na brzuchu, a pilnuje, żeby nikt nie ruszał starych drzew."), skill: (EN?"Wraps tiles in vines. You cannot take a wrapped tile. The vine snaps when you take a tile that touches it.":"Oplata kostki lianami. Oplecionej kostki nie weźmiesz. Liana pęknie, gdy zabierzesz kostkę, która jej dotyka."), attack: (EN?"Mapinguari wraps tiles in vines!":"Mapinguari oplata kostki lianami!"), outro: (EN?"Instead of chopping, you planted a little tree. Mapinguari sniffed it, smiled with both mouths and let you through.":"Zamiast rąbać, posadziłeś w lesie drzewko. Mapinguari powąchał je, uśmiechnął się obiema paszczami i zrobił Ci przejście.") },
+  { id: 'banshee', foe: 'Banshee', short: 'Banshee', place: (EN?"Ireland":"Irlandia"), at: [-8, 53.2], pin: [-75, 88], pool: [31, 15, 24, 25, 22, 26, 14, 20], sig: { hid: .22 }, every: 7, moves: [['omen', 3, 3]], later: [['omen', 5, 3]], extra: ['turn', 4],
+    intro: (EN?"She weeps at night under the windows of old families. Whoever hears her knows that something will happen, just not what.":"Płacze nocą pod oknami starych rodów. Kto ją usłyszy, ten wie, że coś się wydarzy, tylko nie wie co."), skill: (EN?"Marks tiles with a ghost. Take a marked tile and the Banshee screams and blocks one of your slots for two pairs. The mark fades once you clear as many pairs as the number shows.":"Naznacza kostki duchem. Jeśli weźmiesz naznaczoną, Banshee krzyknie i zajmie Ci jedno okienko na dwie pary. Znak zniknie sam, gdy zbijesz tyle par, ile pokazuje liczba."), attack: (EN?"The Banshee marks tiles! Don't take them!":"Banshee naznacza kostki! Nie bierz ich!"), outro: (EN?"You asked her why she was crying. Nobody had ever asked. The Banshee dried her tears and hummed you a lullaby instead of a lament.":"Zapytałeś, czemu płacze. Nikt wcześniej nie zapytał. Banshee otarła łzy i zanuciła Ci kołysankę zamiast lamentu.") },
+  { id: 'fenrir', foe: 'Fenrir', short: 'Fenrir', place: (EN?"Scandinavia":"Skandynawia"), at: [17, 67], pin: [62, -58], pool: [27, 15, 17, 28, 24, 29, 18, 7], sig: { ice: .16 }, every: 8, moves: [['wolf', 5]], later: [['wolf', 7]], extra: ['cold', 2, 3],
+    intro: (EN?"A wolf so big that the gods were afraid to feed him. He broke two iron chains, so they wove the third from the sound of a cat's footsteps.":"Wilk tak wielki, że bogowie bali się go karmić. Zerwał dwa żelazne łańcuchy, a trzeci upletli mu z odgłosu kocich kroków."), skill: (EN?"Leaps onto the board and sits on a free tile. After each of your moves he jumps to the next one. You cannot take the tile under the wolf. The number shows how many moves until he leaves.":"Wskakuje na planszę i siada na wolnej kostce. Po każdym Twoim ruchu przeskakuje na następną. Kostki pod wilkiem nie weźmiesz. Liczba mówi, za ile ruchów odejdzie."), attack: (EN?"Fenrir leaps onto the board!":"Fenrir wskakuje na planszę!"), outro: (EN?"You scratched him behind the ear, which no god had ever dared to do. Fenrir wagged his tail and went to sleep until the end of the world.":"Podrapałeś go za uchem, czego nie odważył się zrobić żaden bóg. Fenrir zamerdał ogonem i poszedł spać aż do końca świata.") },
+  { id: 'golem', foe: 'Golem', short: 'Golem', place: (EN?"Prague":"Praga"), at: [14.4, 50.1], pin: [38, -64], pool: [25, 22, 23, 18, 26, 9, 13, 17], sig: { gold: 5 }, every: 8, moves: [['seal', 3]], later: [['seal', 4]], extra: ['turn', 4], cold: 'glina',
+    intro: (EN?"A rabbi shaped him from the clay of the Vltava to protect the city. The Golem takes orders literally, so once he brought the whole river instead of a bucket of water.":"Rabin ulepił go z gliny znad Wełtawy, żeby bronił miasta. Golem słucha poleceń dosłownie, więc raz przyniósł całą rzekę zamiast wiadra wody."), skill: (EN?"Picks one picture and covers every tile that shows it with clay. The clay falls off once you clear as many pairs as the number shows.":"Wybiera jeden obrazek i zalepia gliną wszystkie takie kostki. Glina odpadnie, gdy zbijesz tyle par, ile pokazuje liczba."), attack: (EN?"The Golem seals all tiles of one kind!":"Golem zalepia wszystkie takie same kostki!"), outro: (EN?"You took the slip with the spell out of his mouth, and the Golem fell asleep in the attic. He left you a handprint and the way to the next lap.":"Wyjąłeś mu z ust karteczkę z zaklęciem i Golem zasnął na strychu. Zostawił Ci odcisk dłoni i drogę na następne okrążenie.") }
 ];
 const LAPS = [(EN?"First lap":"Pierwsze okrążenie"), (EN?"Second lap":"Drugie okrążenie"), (EN?"Third lap":"Trzecie okrążenie"), (EN?"Final lap":"Ostatnie okrążenie")], LAP = LEGENDS.length, STEPS = 5, STOPS = LAPS.length * LAP;
 const legendOf = q => LEGENDS[q % LAP], lapOf = q => Math.floor(q / LAP);
@@ -1006,7 +1103,7 @@ const Boards = (() => {
     if (a === 'q') { // podróż: układ i trudność z levels.js, obrazki i sztuczki z legendy
       const q = +x, k = +y, g = legendOf(q), lap = lapOf(q), [sh, top, seed, motifs, hold, tw] = LEVELS[q * STEPS + k], end = k === STEPS - 1, r = Engine.rng(seed + 3), first = !(q + k);
       const base = { mode: 'slot', slots: makeBig(sh, top), seed, hold, motifs: some(r, motifs.length, g.pool), c: g.pool[k], land: q % LAP, legend: q % LAP, title: end ? g.short : `${g.short} ${k + 1}`, ...(first ? { hid: 0 } : {}) };
-      const own = end && { drakula: 8, jezdziec: 30 }[g.id]; if (own) base.motifs = base.motifs.map((m, _, all) => m === own ? Array.from({ length: 34 }, (_, i) => i).find(i => i !== own && !all.includes(i)) ?? own : m); // trumna i dynia bossa nie mylą się z kostką
+      const own = end && { drakula: 8, jezdziec: 30, banshee: 31 }[g.id]; if (own) base.motifs = base.motifs.map((m, _, all) => m === own ? Array.from({ length: 34 }, (_, i) => i).find(i => i !== own && !all.includes(i)) ?? own : m); // trumna i dynia bossa nie mylą się z kostką
       if (end) return { ...base, boss: g.id, every: Math.max(5, g.every - (lap > 1 ? 1 : 0)), moves: lap ? [...g.later || g.moves, g.extra] : g.moves, ...(g.night ? { night: 1 } : {}), cold: g.cold, maze: g.maze, veil: g.veil };
       if (k !== STEPS - 2 && !(lap && k === 1)) return { ...base, ...tw, ...(first ? { hid: 0 } : {}) };
       const { lock, gold, hid, ...calm } = tw; return { ...base, ...(g.sig.ice || g.sig.lock || g.sig.gold ? calm : tw), ...g.sig }; // zimne i zamknięte kostki nie mieszają się ze sobą
@@ -1094,6 +1191,10 @@ H.jezdziec=()=>`<path d="M2 200Q8 120 58 92L40 44Q76 58 100 58T160 44L142 92Q192
 H.anansi=()=>`${[[[62,120],[10,96],[6,30],[-2,26]],[[58,136],[-4,130],[4,80],[-10,84]],[[60,150],[0,160],[14,190],[-2,200]],[[138,120],[190,96],[194,30],[202,26]],[[142,136],[204,130],[196,80],[210,84]],[[140,150],[200,160],[186,190],[202,200]]].map(p=>mac(p,10,4.500,'url(#ci)',{k:5,pas:'#ffd23f'})).join('')}<path d="M40 200Q44 150 100 148Q156 150 160 200Z" fill="url(#zo)" stroke="${K}" stroke-width="6"/><path d="M62 166L76 200M88 158L96 200M138 166L124 200M112 158L104 200" stroke="#e8318f" stroke-width="7"/><path d="M48 182Q100 168 152 182" stroke="#17b89a" stroke-width="8" fill="none"/><path d="M42 102Q38 42 100 40Q162 42 158 102Q156 160 100 164Q44 160 42 102Z" fill="url(#fi)" stroke="${K}" stroke-width="6"/><path d="M46 70Q34 8 100 2Q166 8 154 70Q100 46 46 70Z" fill="url(#cz)" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M45 72Q100 46 155 72L154 56Q100 30 46 56Z" fill="url(#nz)" stroke="${K}" stroke-width="5" stroke-linejoin="round"/>${[58,79,100,121,142].map((x,i)=>`<path d="M${x-7} ${[58,51,48,51,58][i]}l7 -8l7 8l-7 8z" fill="${i%2?'#17b89a':'#e8318f'}" stroke="${K}" stroke-width="2.500"/>`).join('')}<path d="M70 38L84 14L100 32L116 14L130 38" stroke="#ffd23f" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><ellipse cx="55" cy="122" rx="11" ry="7" fill="#ff8fd0" opacity=".55"/><ellipse cx="145" cy="122" rx="11" ry="7" fill="#ff8fd0" opacity=".55"/>${oko(74,98,20,17,'#ffc21f',-1,2)}${oko(126,98,20,17,'#ffc21f',1,-2)}${[[88,76],[112,76],[60,78],[140,78]].map(([x,y],i)=>`<circle cx="${x}" cy="${y}" r="${i<2?6:5}" fill="#fff" stroke="${K}" stroke-width="3"/><circle cx="${x}" cy="${y}" r="2.500" fill="${K}"/>`).join('')}<path d="M94 112Q100 118 106 112" stroke="${K}" stroke-width="4.500" fill="none" stroke-linecap="round"/><path d="M66 126Q84 146 104 142Q126 140 136 120" stroke="${K}" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M78 134L82 150L92 139ZM112 140L120 151L124 134Z" fill="#fff" stroke="${K}" stroke-width="3" stroke-linejoin="round"/>`;
 H.nian=()=>`${[-100,-76,-52,-28,28,52,76,100,126,-126].map((a,i)=>`<g transform="translate(100 104) rotate(${a})"><path d="M-22 -44Q-34 -84 -10 -108Q-12 -92 4 -92Q26 -88 22 -44Z" fill="url(#${i%2?'mi':'ni'})" stroke="${K}" stroke-width="5" stroke-linejoin="round"/></g>`).join('')}<path d="M30 200Q36 164 100 160Q164 164 170 200Z" fill="url(#ni)" stroke="${K}" stroke-width="6"/><path d="M82 50Q78 14 100 -10Q122 14 118 50Z" fill="url(#nz)" stroke="${K}" stroke-width="5.500" stroke-linejoin="round"/><path d="M83 36Q100 42 117 34M86 22Q100 27 113 20M91 8Q100 12 107 6" stroke="#b05a10" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M40 94Q36 44 100 42Q164 44 160 94Q160 122 150 138Q138 176 100 178Q62 176 50 138Q40 122 40 94Z" fill="url(#fi)" stroke="${K}" stroke-width="6"/><path d="M40 78Q50 40 84 58Q92 72 74 80Q52 88 40 78ZM160 78Q150 40 116 58Q108 72 126 80Q148 88 160 78Z" fill="url(#nz)" stroke="${K}" stroke-width="5" stroke-linejoin="round"/>${oko(70,92,22,18,'#ff5a1f',-1,2)}${oko(130,92,22,18,'#ff5a1f',1,-2)}<path d="M100 104Q126 100 124 116Q120 128 100 126Q80 128 76 116Q74 100 100 104Z" fill="url(#ro)" stroke="${K}" stroke-width="5"/><circle cx="90" cy="116" r="4" fill="${K}"/><circle cx="110" cy="116" r="4" fill="${K}"/><path d="M50 128Q100 146 150 128Q154 176 100 180Q46 176 50 128Z" fill="#8a1040" stroke="${K}" stroke-width="5.500" stroke-linejoin="round"/><path d="M72 170Q100 152 128 170Q116 178 100 178T72 170Z" fill="#ff7ab8"/><path d="M56 131L66 156L76 136ZM144 131L134 156L124 136ZM82 138L88 148L95 139ZM118 138L112 148L105 139Z" fill="#fff" stroke="${K}" stroke-width="2.500" stroke-linejoin="round"/><path d="M42 118Q24 124 12 116M42 128Q28 140 14 138M158 118Q176 124 188 116M158 128Q172 140 186 138" stroke="#ffe98a" stroke-width="4.500" fill="none" stroke-linecap="round"/>`;
 H.bunyip=()=>`<path d="M14 200Q6 120 26 70M30 200Q28 140 20 110M186 200Q196 124 172 74M172 200Q174 150 184 118" stroke="#2f8a3a" stroke-width="8" fill="none" stroke-linecap="round"/>${[[26,58,8],[172,62,-10],[19,102,-6],[185,108,8]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="8" ry="20" transform="rotate(${a} ${x} ${y})" fill="url(#br)" stroke="${K}" stroke-width="4.500"/>`).join('')}<path d="M36 200Q24 150 38 108L20 112L36 88L24 78L44 68L38 48L60 48L62 26L80 36L98 14L114 34L134 24L138 46L160 46L156 68L176 78L164 88L180 112L162 108Q176 150 164 200Z" fill="url(#br)" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M42 60Q12 64 14 98Q22 120 40 110Q50 88 42 60ZM158 60Q188 64 186 98Q178 120 160 110Q150 88 158 60Z" fill="url(#fi)" stroke="${K}" stroke-width="5"/><path d="M72 46L82 58L94 40L104 58L116 42L128 56" stroke="#5a2a24" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${oko(74,84,23,20,'#7fe34a',-1,2)}${oko(126,84,23,20,'#7fe34a',1,-2)}<path d="M48 134Q48 104 100 104Q152 104 152 134Q152 164 100 162Q48 164 48 134Z" fill="url(#zo)" stroke="${K}" stroke-width="5.500"/><path d="M80 110Q100 100 120 110Q118 126 100 127Q82 126 80 110Z" fill="${K}"/><ellipse cx="93" cy="110" rx="6" ry="3" fill="#fff" opacity=".7"/><path d="M100 127V138M68 142Q84 150 100 138Q116 150 132 142" stroke="${K}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M68 144Q62 172 78 188Q88 170 86 147ZM132 144Q138 172 122 188Q112 170 114 147Z" fill="#fffaff" stroke="${K}" stroke-width="5" stroke-linejoin="round"/>${[[62,126],[70,134],[58,138],[138,126],[130,134],[142,138]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="2.600" fill="#b05a10"/>`).join('')}<path d="M-4 184Q16 170 36 184T76 184T116 184T156 184T204 182V206H-4Z" fill="url(#ni)" stroke="${K}" stroke-width="5"/><path d="M20 192H48M120 193H156" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"/>`;
+H.mapinguari=()=>`<path d="M6 200Q0 150 26 126L12 122L32 104L20 92L42 84L36 62L56 58L56 36L74 40L82 18L100 32L118 18L126 40L144 36L144 58L164 62L158 84L180 92L168 104L188 122L174 126Q200 150 194 200Z" fill="url(#cz)" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M58 96Q54 46 100 44Q146 46 142 96Q140 122 100 124Q60 122 58 96Z" fill="url(#po)" stroke="${K}" stroke-width="5.500"/><ellipse cx="100" cy="76" rx="29" ry="25" fill="#fff" stroke="${K}" stroke-width="5.500"/><circle cx="100" cy="78" r="17" fill="url(#mi)" stroke="${K}" stroke-width="3"/><ellipse cx="100" cy="78" rx="5" ry="13" fill="${K}"/><circle cx="92" cy="70" r="5" fill="#fff"/><path d="M66 58Q82 38 100 54Q118 38 134 58" stroke="${K}" stroke-width="9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M88 106Q100 98 112 106Q108 116 100 116Q92 116 88 106Z" fill="${K}"/><path d="M36 146Q100 122 164 146Q160 194 100 198Q40 194 36 146Z" fill="#8a1040" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M66 188Q100 164 134 188Q118 197 100 197T66 188Z" fill="#ff7ab8"/><path d="M42 144L53 168L64 138ZM68 137L78 160L90 134ZM110 134L122 160L132 137ZM136 138L147 168L158 144Z" fill="#fff" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M52 192L62 174L72 194ZM128 194L138 174L148 192Z" fill="#fff" stroke="${K}" stroke-width="3" stroke-linejoin="round"/><path d="M4 170L14 152L18 172L28 156L30 178M196 170L186 152L182 172L172 156L170 178" stroke="#fff0d0" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M60 30Q66 14 84 14Q78 28 60 30ZM140 30Q134 14 116 14Q122 28 140 30Z" fill="url(#zi)" stroke="${K}" stroke-width="4"/>`;
+H.banshee=()=>`<path d="M20 200Q-6 150 18 112Q-4 84 26 60Q32 4 100 0Q168 4 174 60Q204 84 182 112Q206 150 180 200Z" fill="url(#mi)" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M34 180Q18 148 36 118M166 180Q182 148 164 118M28 96Q20 82 38 68M172 96Q180 82 162 68" stroke="#0c8a74" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M44 200Q48 166 80 160H120Q152 166 156 200Z" fill="url(#fi)" stroke="${K}" stroke-width="6"/><path d="M52 90Q48 34 100 34Q152 34 148 90Q146 140 124 164Q100 182 76 164Q54 140 52 90Z" fill="url(#bl)" stroke="${K}" stroke-width="6"/><path d="M50 92Q44 26 100 24Q156 26 150 92Q136 74 128 52Q114 66 100 40Q86 66 72 52Q64 74 50 92Z" fill="url(#mi)" stroke="${K}" stroke-width="5.500" stroke-linejoin="round"/><path d="M60 90Q74 72 94 92Q84 112 68 106Q60 100 60 90ZM140 90Q126 72 106 92Q116 112 132 106Q140 100 140 90Z" fill="${K}"/><circle cx="78" cy="94" r="7" fill="#7fffd0"/><circle cx="122" cy="94" r="7" fill="#7fffd0"/><circle cx="76" cy="92" r="2.600" fill="#fff"/><circle cx="120" cy="92" r="2.600" fill="#fff"/><path d="M72 108Q66 130 74 134Q82 130 76 110ZM128 108Q134 130 126 134Q118 130 124 110Z" fill="url(#ni)" stroke="${K}" stroke-width="3"/><path d="M58 80Q72 66 88 78M142 80Q128 66 112 78" stroke="${K}" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M100 116Q118 116 118 140Q116 164 100 164Q84 164 82 140Q82 116 100 116Z" fill="#5a0f4a" stroke="${K}" stroke-width="5.500"/><path d="M90 156Q100 146 110 156Q106 162 100 162T90 156Z" fill="#ff7ab8"/><path d="M90 122L95 131L101 121ZM101 121L107 131L111 123Z" fill="#fff"/><path d="M-2 128Q10 138 -2 150M202 128Q190 138 202 150" stroke="#d9b3ff" stroke-width="6" fill="none" stroke-linecap="round"/><path d="M88 182Q100 190 112 182L106 200H94Z" fill="url(#zi)" stroke="${K}" stroke-width="4" stroke-linejoin="round"/>`;
+H.fenrir=()=>`<path d="M8 200Q10 150 34 134L20 128L38 110L28 94L48 90H152L172 94L162 110L180 128L166 134Q190 150 192 200Z" fill="url(#ci)" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M48 90Q22 46 32 -4Q62 12 84 44ZM152 90Q178 46 168 -4Q138 12 116 44Z" fill="url(#ci)" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M50 66Q38 40 42 18Q58 28 68 48ZM150 66Q162 40 158 18Q142 28 132 48Z" fill="url(#ro)" stroke="${K}" stroke-width="4" stroke-linejoin="round"/><path d="M40 104Q36 40 100 34Q164 40 160 104L146 112L150 126L128 128Q118 164 100 164Q82 164 72 128L50 126L54 112Z" fill="url(#ni)" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M100 36L88 62L100 92L112 62Z" fill="url(#ci)" stroke="${K}" stroke-width="4" stroke-linejoin="round"/>${oko(70,84,22,17,'#ffd21f',-1,8)}${oko(130,84,22,17,'#ffd21f',1,-8)}<path d="M44 66L88 82M156 66L112 82" stroke="${K}" stroke-width="10" stroke-linecap="round"/><path d="M66 118Q74 96 100 94Q126 96 134 118Q140 146 100 150Q60 146 66 118Z" fill="url(#bl)" stroke="${K}" stroke-width="5.500"/><path d="M84 100Q100 92 116 100Q114 114 100 116Q86 114 84 100Z" fill="${K}"/><ellipse cx="94" cy="100" rx="5" ry="2.500" fill="#fff" opacity=".7"/><path d="M68 126Q100 134 132 126Q130 166 100 170Q70 166 68 126Z" fill="#8a1040" stroke="${K}" stroke-width="5.500" stroke-linejoin="round"/><path d="M84 162Q100 148 116 162Q108 168 100 168T84 162Z" fill="#ff7ab8"/><path d="M72 128L80 150L88 130ZM128 128L120 150L112 130ZM92 131L97 140L102 131Z" fill="#fff" stroke="${K}" stroke-width="2.500" stroke-linejoin="round"/>${[[30,176,-24],[58,186,-10],[88,191,0],[144,186,12],[172,174,26]].map(([x,y,a])=>`<ellipse cx="${x}" cy="${y}" rx="17" ry="10" transform="rotate(${a} ${x} ${y})" fill="none" stroke="${K}" stroke-width="12"/><ellipse cx="${x}" cy="${y}" rx="17" ry="10" transform="rotate(${a} ${x} ${y})" fill="none" stroke="#ffd23f" stroke-width="6"/>`).join('')}`;
+H.golem=()=>`<path d="M-2 200V158Q0 138 24 136H176Q200 138 202 158V200Z" fill="url(#br)" stroke="${K}" stroke-width="6"/><path d="M62 200V152H138V200Z" fill="url(#po)" stroke="${K}" stroke-width="5"/><path d="M22 160L36 170L28 186M182 156L168 172L178 190" stroke="#5a2a24" stroke-width="5" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 70L18 74V112L38 116ZM164 70L182 74V112L162 116Z" fill="url(#br)" stroke="${K}" stroke-width="5.500" stroke-linejoin="round"/><path d="M40 34Q42 14 62 12L138 8Q158 10 160 30L166 118Q164 150 140 152H60Q36 150 34 118Z" fill="url(#br)" stroke="${K}" stroke-width="6" stroke-linejoin="round"/><path d="M44 60L92 72V86L46 80ZM156 58L108 72V86L155 80Z" fill="url(#br)" stroke="${K}" stroke-width="5" stroke-linejoin="round"/><path d="M52 84H88V104Q70 112 52 104ZM112 84H148V104Q130 112 112 104Z" fill="${K}"/><path d="M58 88H82V101Q70 106 58 101ZM118 88H142V101Q130 106 118 101Z" fill="#ffe14d"/><path d="M64 88H76V103H64ZM124 88H136V103H124Z" fill="#fffbd0"/><path d="M90 88L86 110H114L110 88Z" fill="url(#br)" stroke="${K}" stroke-width="4.500" stroke-linejoin="round"/><path d="M56 118H144V140H56Z" fill="${K}"/><path d="M70 114H130V144H70Z" fill="url(#zo)" stroke="${K}" stroke-width="4.500"/><path d="M64 111Q74 111 74 129T64 147Q56 147 56 129T64 111ZM136 111Q144 111 144 129T136 147Q126 147 126 129T136 111Z" fill="url(#bl)" stroke="${K}" stroke-width="4.500"/><path d="M82 122H118M82 129H112M82 136H116" stroke="#b05a10" stroke-width="3.500" stroke-linecap="round"/><ellipse cx="100" cy="38" rx="21" ry="19" fill="url(#zo)" stroke="${K}" stroke-width="5"/><path d="M100 40Q100 34 106 36Q112 42 103 47Q90 48 90 37Q93 26 105 27" stroke="#b05a10" stroke-width="4.500" fill="none" stroke-linecap="round"/><path d="M70 14Q76 2 90 6Q104 -6 114 4Q130 -2 134 11" fill="url(#zi)" stroke="${K}" stroke-width="5" stroke-linejoin="round"/><path d="M142 16L132 30L144 42M48 124L56 132M46 26L56 36L50 48" stroke="#5a2a24" stroke-width="4.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/><circle cx="100" cy="176" r="13" fill="url(#mi)" stroke="${K}" stroke-width="5"/>`;
 // ---------- obrazki na kostki, pole 100 x 100 ----------
 // Każdy kawałek ma ten sam przepis: gradient, cień od dołu po prawej, światło od góry po lewej i śliwkowy obrys.
 const V=(d,f,w=3,v='v')=>`<path d="${d}" fill="${f[0]==='#'?f:`url(#${f})`}" filter="url(#${v})"/><path d="${d}" fill="none" stroke="${K}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"/>`;
@@ -1195,7 +1296,7 @@ const Art = (() => {
   const NAMES = EN ? ['Medusa', 'Dracula', 'Kraken', 'Anubis', 'Baba Yaga', 'Minotaur', 'dragon', 'skull', 'coffin', 'ankh', 'hut on chicken legs', 'poisoned apple', 'cauldron', 'pyramid', 'lollipop', 'moon', 'feather', 'sword', 'crown', 'toadstool', 'owl', 'fern flower', 'lantern', 'potion', 'raven', 'castle', 'heart', 'wolf', 'anchor', 'diamond', 'pumpkin', 'ghost', 'spider', 'cupcake', 'fire', 'water', 'earth', 'air', 'key', 'candy bomb'] :
     ['Meduza', 'Drakula', 'Kraken', 'Anubis', 'Baba Jaga', 'Minotaur', 'smok', 'czaszka', 'trumna', 'ankh', 'chatka na kurzych nóżkach', 'zatrute jabłko', 'kociołek', 'piramida', 'lizak', 'księżyc', 'pióro', 'miecz', 'korona', 'muchomor', 'sowa', 'kwiat paproci', 'latarnia', 'mikstura', 'kruk', 'zamek', 'serce', 'wilk', 'kotwica', 'diament', 'dynia', 'duch', 'pająk', 'babeczka', 'ogień', 'woda', 'ziemia', 'powietrze', 'klucz', 'cukrowa bomba'];
   const imgs = [], load = (svg, defs = Rysunki.defs) => { const i = new Image(), [, vb] = /viewBox="([^"]+)"/.exec(svg), [, , w, h] = vb.split(' '); i.width = 400; i.height = Math.round(400 * h / w); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${i.width}" height="${i.height}"`).replace('>', `><defs>${defs}</defs>`)); imgs.push(new Promise(r => { i.onload = i.onerror = r; })); return i; };
-  const BOSSES = ['smok', 'drakula', 'meduza', 'minotaur', 'anubis', 'dzin', 'yeti', 'oni', 'jaga', 'kraken', 'nessie', 'waz', 'jezdziec', 'anansi', 'nian', 'bunyip'];
+  const BOSSES = ['smok', 'drakula', 'meduza', 'minotaur', 'anubis', 'dzin', 'yeti', 'oni', 'jaga', 'kraken', 'nessie', 'waz', 'jezdziec', 'anansi', 'nian', 'bunyip', 'mapinguari', 'banshee', 'fenrir', 'golem'];
   const M = Rysunki.ik.map(s => load(`<svg viewBox="-2.5 -2.5 105 105">${s}</svg>`, Rysunki.defs2)), BOSS = Object.fromEntries(BOSSES.map(n => [n, load(Rysunki.boss(n), Rysunki.defs2)])), FULL = Object.fromEntries(['meduza', 'drakula', 'kraken'].map(n => [n, load(Rysunki.boss(n, 1), Rysunki.defs2)]));
   const ready = Promise.all(imgs);
   const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
@@ -1247,7 +1348,11 @@ const Art = (() => {
     jezdziec: { sky: ['#0e1030', '#4a2a7a', '#ff9a4a'], a: '#3a2050', b: '#5a2a3a', c: '#24102c', kind: 'miasteczko', sweet: ['#ffd98a', '#ff7a2f'] },
     anansi: { sky: ['#2a1048', '#d0405a', '#ffd060'], a: '#8a3a4a', b: '#a8562a', c: '#4a2030', kind: 'baobaby', sweet: ['#fff0a0', '#f5a614'] },
     nian: { sky: ['#1a0c3a', '#a81e4a', '#ffb45a'], a: '#7a2a4a', b: '#3a5a4a', c: '#1a2c38', kind: 'wielkimur', sweet: ['#ff8fa3', '#c4143f'] },
-    bunyip: { sky: ['#1a1444', '#c0508a', '#ffb060'], a: '#c0503a', b: '#3a6a5a', c: '#163a44', kind: 'rozlewisko', sweet: ['#a8ffe0', '#17b89a'] }
+    bunyip: { sky: ['#1a1444', '#c0508a', '#ffb060'], a: '#c0503a', b: '#3a6a5a', c: '#163a44', kind: 'rozlewisko', sweet: ['#a8ffe0', '#17b89a'] },
+    mapinguari: { sky: ['#0a2030', '#1a7a5a', '#ffd070'], a: '#1f6a48', b: '#165040', c: '#0a2c2c', kind: 'amazonia', sweet: ['#ffd98a', '#ff7a2f'] },
+    banshee: { sky: ['#101a3c', '#2f6a80', '#b8a0e8'], a: '#4a5a8a', b: '#2f7a5a', c: '#123c40', kind: 'klify', sweet: ['#d9b3ff', '#7a35d8'] },
+    fenrir: { sky: ['#0a1038', '#1f6a8a', '#7fe3cf'], a: '#4a5aa8', b: '#6a86c8', c: '#2a3a7a', kind: 'fiordy', sweet: ['#a9e8ff', '#2a86e8'] },
+    golem: { sky: ['#1c1240', '#7a3a80', '#ffb070'], a: '#5a2f60', b: '#4a2450', c: '#28103a', kind: 'praga', sweet: ['#fff0a0', '#f5a614'] }
   };
   const KINDS = Object.keys(LANDS);
   const stars = (g, w, h, r, n, c = '#ffffff') => { g.fillStyle = c; for (let i = 0; i < n; i++) { g.globalAlpha = .3 + r() * .6; g.beginPath(); g.arc(r() * w, r() * h, .6 + r() * 1.3, 0, 7); g.fill(); } g.globalAlpha = 1; };
@@ -1294,6 +1399,25 @@ const Art = (() => {
       g.fillStyle = '#3fb0d0'; g.beginPath(); g.ellipse(w / 2, y + m * .1, m * .5, m * .07, 0, 0, 7); g.fill(); g.strokeStyle = '#d8f8ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(w / 2 - m * .2, y + m * .08); g.lineTo(w / 2 - m * .05, y + m * .08); g.moveTo(w / 2 + m * .1, y + m * .11); g.lineTo(w / 2 + m * .26, y + m * .11); g.stroke();
     }
   });
+  Object.assign(DECOR, {
+    amazonia: (g, w, y, m, L, r) => { // wielkie drzewa, liany i rzeka
+      hills(g, w, y + m * .2, y - m * .12, m * .26, 6, L.a, 9); g.fillStyle = '#3fb0b0'; g.beginPath(); g.moveTo(w / 2 - m * .03, y - m * .08); g.quadraticCurveTo(w / 2 + m * .16, y, w / 2 - m * .22, y + m * .14); g.lineTo(w / 2 + m * .24, y + m * .14); g.quadraticCurveTo(w / 2 + m * .28, y, w / 2 + m * .03, y - m * .08); g.fill();
+      for (const [x, s] of [[.08, 1], [.3, .74], [.72, .8], [.94, 1.1]]) { const X = w * x, h = s * m * .5, q = s * m * .035; poly(g, '#3a2a40', [X - q * 2, y + m * .14], [X - q * .8, y - h * .7], [X - q * .8, y - h], [X + q * .8, y - h], [X + q * .8, y - h * .7], [X + q * 2, y + m * .14]); g.fillStyle = L.b; for (const [a, b, c] of [[0, -1.05, .15], [-.13, -.96, .11], [.13, -.95, .12], [.03, -.86, .13]]) { g.beginPath(); g.ellipse(X + a * m * s, y + b * h, c * m * s, c * m * .6 * s, 0, 0, 7); g.fill(); } g.strokeStyle = '#58c838'; g.lineWidth = 2.5; for (const d of [-.1, .09]) { g.beginPath(); g.moveTo(X + d * m, y - h * .9); g.quadraticCurveTo(X + d * m * 1.4, y - h * .6, X + d * m, y - h * (.3 + r() * .2)); g.stroke(); } }
+    },
+    klify: (g, w, y, m, L) => { // klify, okrągła wieża i kamienny krąg
+      poly(g, L.a, [-5, y - m * .2], [w * .24, y - m * .2], [w * .3, y - m * .12], [w * .28, y + m * .14], [-5, y + m * .14]); poly(g, L.a, [w + 5, y - m * .12], [w * .68, y - m * .12], [w * .62, y - m * .04], [w * .66, y + m * .14], [w + 5, y + m * .14]); g.fillStyle = L.b; g.beginPath(); g.ellipse(w * .11, y - m * .2, w * .16, m * .025, 0, 0, 7); g.ellipse(w * .85, y - m * .12, w * .2, m * .025, 0, 0, 7); g.fill();
+      tower(g, w * .13, y - m * .2, m * .09, m * .3, '#38406a'); g.fillStyle = '#7a86b0'; for (const [x, h] of [[-.13, .1], [-.07, .14], [0, .11], [.07, .15]]) { g.beginPath(); g.roundRect(w * .85 + x * m, y - m * (.12 + h), m * .04, m * h, 4); g.fill(); } g.beginPath(); g.roundRect(w * .85 - m * .08, y - m * .275, m * .13, m * .03, 4); g.fill(); g.fillStyle = '#2a6a90'; g.fillRect(w * .28, y + m * .02, w * .38, m * .14); g.strokeStyle = '#d8f8ff'; g.lineWidth = 2; for (const k of [.05, .09]) { g.beginPath(); g.moveTo(w * .34, y + m * k); g.lineTo(w * .58, y + m * k); g.stroke(); }
+    },
+    fiordy: (g, w, y, m, L) => { // zorza, góry nad wodą i łódź
+      for (const [c, d] of [['#7fffd055', 0], ['#a88fff44', .06]]) { g.strokeStyle = c; g.lineWidth = m * .09; g.lineCap = 'round'; g.beginPath(); g.moveTo(-20, y - m * (.75 + d)); g.bezierCurveTo(w * .3, y - m * (1.05 - d), w * .6, y - m * (.55 + d), w + 20, y - m * (.9 - d)); g.stroke(); }
+      for (const [x, h, q] of [[.02, .5, .34], [.27, .34, .26], [.98, .56, .36], [.74, .38, .27]]) { const X = w * x; poly(g, L.a, [X - q * m, y + m * .1], [X, y - h * m], [X + q * m, y + m * .1]); poly(g, '#fff', [X - q * m * .3, y - h * m * .66], [X, y - h * m], [X + q * m * .3, y - h * m * .66], [X + q * m * .1, y - h * m * .58], [X, y - h * m * .7], [X - q * m * .12, y - h * m * .56]); }
+      const X = w / 2, Y = y + m * .05; g.fillStyle = '#2a7ab0'; g.fillRect(0, Y, w, m * .1); g.fillStyle = '#5a2a34'; g.beginPath(); g.moveTo(X - m * .17, Y - m * .06); g.quadraticCurveTo(X - m * .12, Y + m * .05, X, Y + m * .05); g.quadraticCurveTo(X + m * .12, Y + m * .05, X + m * .17, Y - m * .06); g.quadraticCurveTo(X + m * .09, Y + m * .01, X, Y + m * .01); g.quadraticCurveTo(X - m * .09, Y + m * .01, X - m * .17, Y - m * .06); g.fill(); g.fillRect(X - 2, Y - m * .21, 4, m * .22); for (let k = 0; k < 4; k++) { g.fillStyle = k % 2 ? '#fff0fa' : '#e8318f'; g.fillRect(X - m * .09 + k * m * .045, Y - m * .2, m * .045, m * .13); }
+    },
+    praga: (g, w, y, m, L) => { // wieże, dachy i kamienny most
+      for (const [x, a, b] of [[-.42, .1, .3], [-.24, .08, .42], [-.14, .08, .42], [.08, .13, .24], [.24, .09, .5], [.42, .11, .28]]) tower(g, w / 2 + x * m, y - m * .02, a * m, b * m, L.a, '#a84a3a'); for (const [x, q] of [[-.33, .15], [-.02, .13], [.16, .14], [.33, .13]]) { const X = w / 2 + x * m; g.fillStyle = '#6a3a68'; g.fillRect(X - q * m / 2, y - m * .15, q * m, m * .2); poly(g, '#c85a3a', [X - q * m * .6, y - m * .14], [X, y - m * .24], [X + q * m * .6, y - m * .14]); lit(g, X, y - m * .05, m * .03); }
+      g.fillStyle = '#8a6a80'; g.fillRect(-5, y + m * .01, w + 10, m * .05); g.beginPath(); const n = Math.max(4, Math.round(w / m * 4)), d = w / n; g.moveTo(-5, y + m * .05); for (let i = 0; i < n; i++) { const x = i * d; g.lineTo(x, y + m * .17); g.lineTo(x + d * .16, y + m * .17); g.quadraticCurveTo(x + d * .58, y + m * .02, x + d, y + m * .17); } g.lineTo(w + 5, y + m * .05); g.fill();
+    }
+  });
   // Cała kraina: niebo, poświata na środku ekranu, sylwetki, wzgórza i lizaki
   const land = (g, id, w, h, own) => {
     const L = LANDS[id] || LANDS.smok, r = Engine.rng(17), m = Math.min(w, h), y = h * .64; sky(g, w, h, own || L.sky); stars(g, w, h * .55, r, 90); moon(g, w / 2, h / 2, m * .15);
@@ -1325,7 +1449,7 @@ const num = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, EN ? ','
 const pl = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? b : c}`;
 const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, laps: 0, chal: 0, legends: 0 };
 // Zmiana numeru zasad kasuje tylko rozpoczęte plansze mahjonga. Reszta postępu zostaje.
-const RULES = 12;
+const RULES = 13;
 const fresh = () => ({ v: 1, rules: RULES, road: LAP, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { cukier: 1, legendy: 1, znaki: 1, kraina: 1, sliwka: 1, rozowa: 1 }, use: { skin: 'cukier', set: 'legendy', bg: 'kraina', thread: 'rozowa' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', giftN: 0, basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, help: { s: 3, h: 3, m: 3, u: 3 }, run: { key: '', n: 0 }, door: { rest: 0, miss: 0, key: '' }, ghost: null, nick: '', worlds: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, fx: true, calm: false, full: true } });
 let S = fresh();
 // coins to złoto, gems to diamenty. Jedno i drugie tylko z gry. q[przystanek][plansza] to zdobyte gwiazdki.
@@ -1357,7 +1481,7 @@ const quests = () => {
 };
 const ACH = [
   ['pairs', (EN?"Nimble Fingers":"Zręczne palce"), (EN?"Pairs matched":"Zbite pary"), [100, 1000, 5000, 20000], 0], ['boards', (EN?"Globetrotter":"Obieżyświat"), (EN?"Boards finished":"Ukończone plansze"), [10, 50, 200, 500], 25], ['perfect', (EN?"Without help":"Bez pomocy"), (EN?"Boards without help":"Plansze bez pomocy"), [5, 25, 100, 300], 17],
-  ['legends', (EN?"Monster Slayer":"Pogromca potworów"), (EN?"Bosses defeated":"Pokonani bossowie"), [1, 8, 16, 64], 7], ['laps', (EN?"Around the World":"Dookoła świata"), (EN?"Full laps":"Pełne okrążenia"), [1, 2, 3, 4], 18], ['chain', (EN?"In One Breath":"Jednym tchem"), (EN?"Longest streak of pairs":"Najdłuższa seria par"), [10, 20, 30, 40], 34], ['daily', (EN?"Daily Ritual":"Codzienny rytuał"), (EN?"Daily boards":"Plansze dnia"), [5, 30, 100, 300], 15],
+  ['legends', (EN?"Monster Slayer":"Pogromca potworów"), (EN?"Bosses defeated":"Pokonani bossowie"), [1, 10, 20, 80], 7], ['laps', (EN?"Around the World":"Dookoła świata"), (EN?"Full laps":"Pełne okrążenia"), [1, 2, 3, 4], 18], ['chain', (EN?"In One Breath":"Jednym tchem"), (EN?"Longest streak of pairs":"Najdłuższa seria par"), [10, 20, 30, 40], 34], ['daily', (EN?"Daily Ritual":"Codzienny rytuał"), (EN?"Daily boards":"Plansze dnia"), [5, 30, 100, 300], 15],
   ['tri', (EN?"Three's a Charm":"Do trzech razy"), (EN?"Triples boards":"Plansze w Trójkach"), [5, 25, 75, 200], 14], ['onet', (EN?"The Right Way":"Właściwa droga"), (EN?"Path boards":"Plansze Ścieżki"), [5, 25, 75, 200], 16], ['mem', (EN?"Owl's Memory":"Sowia pamięć"), (EN?"Memory boards":"Plansze w Pamięci"), [5, 25, 75, 200], 20],
   ['sprintBest', (EN?"Quick as a Wolf":"Szybki jak wilk"), (EN?"Most pairs in Time Attack":"Najwięcej par na czas"), [20, 40, 60, 80], 27], ['special', (EN?"Dragon's Hoard":"Skarbiec smoka"), (EN?"Special tiles":"Specjalne kostki"), [10, 100, 400, 1000], 29], ['ev', (EN?"The Whole Year":"Cały rok"), (EN?"Event medals":"Medale z wydarzeń"), [1, 3, 6, 12], 30]
 ];
@@ -1420,6 +1544,7 @@ const trayAt = k => slot() ? [SX + (k - 1.5) * (tw + 12), SY + tw * ASPECT / 2] 
 const TIPS = {
   ice: [35, (EN?"Ice":"Lód"), (EN?"A frozen tile thaws once you match as many pairs as the number shows.":"Zamarznięta kostka puści, gdy zbijesz tyle par, ile pokazuje liczba.")], stone: [0, (EN?"Stone":"Kamień"), (EN?"The stone cracks once you match as many pairs as the number shows.":"Kamień pęknie, gdy zbijesz tyle par, ile pokazuje liczba.")], sand: [13, (EN?"Sand":"Piasek"), (EN?"The sand slides off once you match as many pairs as the number shows.":"Piasek zsypie się z kostki, gdy zbijesz tyle par, ile pokazuje liczba.")], macka: [2, (EN?"Tentacles":"Macki"), (EN?"A tentacle lets go once you match as many pairs as the number shows.":"Macka puści kostkę, gdy zbijesz tyle par, ile pokazuje liczba.")],
   siec: [32, (EN?"Cobweb":"Pajęczyna"), (EN?"A tile caught in a cobweb comes free once you clear as many pairs as the number shows.":"Kostka w pajęczynie puści, gdy zbijesz tyle par, ile pokazuje liczba.")], woda: [35, (EN?"Water":"Woda"), (EN?"Water runs off the tile once you clear as many pairs as the number shows.":"Woda spłynie z kostki, gdy zbijesz tyle par, ile pokazuje liczba.")],
+  liana: [21, (EN?"Vine":"Liana"), (EN?"The vine lets go once you clear as many pairs as the number shows.":"Liana puści, gdy zbijesz tyle par, ile pokazuje liczba.")],
   wind: [37, (EN?"Wind":"Wiatr"), (EN?"Every few moves the wind shifts the layers and uncovers different tiles.":"Co kilka ruchów wiatr przesuwa piętra i odsłania inne kostki.")], maze: [5, (EN?"Moving Walls":"Ruchome mury"), (EN?"Every few moves the labyrinth shifts the layers and uncovers different tiles.":"Co kilka ruchów labirynt przesuwa piętra i odsłania inne kostki.")], night: [22, (EN?"Darkness":"Ciemność"), (EN?"You only see what is in the light. Tap the darkness to move the light there.":"Widać tylko to, co jest w świetle. Dotknij ciemności, żeby je tam przesunąć.")], soot: [6, (EN?"Soot":"Sadza"), (EN?"Tap a scorched tile to wipe off the soot.":"Dotknij osmalonej kostki, żeby zetrzeć sadzę.")], veil: [31, (EN?"Fog":"Mgła"), (EN?"Tap a foggy tile to clear the fog.":"Dotknij zamglonej kostki, żeby rozwiać mgłę.")],
   slot: [18, (EN?"Four Slots":"Cztery okienka"), (EN?"Take tiles that have nothing on top and a free left or right side. They jump into the slots at the top, and two matching ones disappear. Four different tiles end the game.":"Bierz kostki, na których nic nie leży i które mają wolny lewy albo prawy bok. Wskakują do okienek na górze, a dwie takie same znikają. Cztery różne kończą grę.")],
   season: [34, (EN?"Four Elements":"Cztery żywioły"), (EN?"Tiles in a golden frame match each other, even when the elements differ.":"Kostki w złotej ramce pasują do siebie, nawet gdy żywioły są różne.")], hid: [7, (EN?"Face-down Tiles":"Zakryte kostki"), (EN?"Tap a free face-down tile to see its picture for 2 seconds. Tap it again in that time to take it.":"Dotknij uwolnionej zakrytej kostki, a pokaże obrazek na 2 sekundy. Dotknij jej w tym czasie jeszcze raz, żeby ją wziąć.")], gold: [29, (EN?"Golden Tiles":"Złote kostki"), (EN?"Collect all the golden ones to finish the board.":"Zbierz wszystkie złote, a plansza będzie gotowa.")],
@@ -1428,7 +1553,7 @@ const TIPS = {
 };
 // Czym skute są kostki: słowo, kiedy puszcza, i co widać po odwilży
 const COLD = { ice: [(EN?"Ice":"Lód"), (EN?"The ice cracked because there were no moves left":"Lód pękł, bo nie było ruchu")], stone: [(EN?"Stone":"Kamień"), (EN?"The stone cracked because there were no moves left":"Kamień pękł, bo nie było ruchu")], sand: [(EN?"Sand":"Piasek"), (EN?"The sand slid off because there were no moves left":"Piasek się zsypał, bo nie było ruchu")], macka: [(EN?"Tentacle":"Macka"), (EN?"The tentacles let go because there were no moves left":"Macki puściły, bo nie było ruchu")], ogien: [(EN?"The fire":"Ogień"), (EN?"The fire went out because there were no moves left":"Ogień zgasł, bo nie było ruchu"), (EN?"The fire goes out":"Ogień zgaśnie")],
-  lawa: [(EN?"Lava":"Lawa"), (EN?"The crust cracked because no moves were left":"Skorupa pękła, bo nie było ruchu"), (EN?"The crust cracks":"Skorupa pęknie")], dynia: [(EN?"Pumpkin":"Dynia"), (EN?"The pumpkin goo dripped off because no moves were left":"Miąższ spłynął, bo nie było ruchu"), (EN?"The goo drips off":"Miąższ spłynie")], siec: [(EN?"Cobweb":"Pajęczyna"), (EN?"The cobweb snapped because no moves were left":"Pajęczyna pękła, bo nie było ruchu")], woda: [(EN?"Water":"Woda"), (EN?"The water dropped because no moves were left":"Woda opadła, bo nie było ruchu"), (EN?"The water drops":"Woda opadnie")], nian: ['Nian', (EN?"Nian ran off because no moves were left":"Nian uciekł, bo nie było ruchu"), (EN?"Nian runs off":"Nian ucieknie")] };
+  lawa: [(EN?"Lava":"Lawa"), (EN?"The crust cracked because no moves were left":"Skorupa pękła, bo nie było ruchu"), (EN?"The crust cracks":"Skorupa pęknie")], dynia: [(EN?"Pumpkin":"Dynia"), (EN?"The pumpkin goo dripped off because no moves were left":"Miąższ spłynął, bo nie było ruchu"), (EN?"The goo drips off":"Miąższ spłynie")], siec: [(EN?"Cobweb":"Pajęczyna"), (EN?"The cobweb snapped because no moves were left":"Pajęczyna pękła, bo nie było ruchu")], woda: [(EN?"Water":"Woda"), (EN?"The water dropped because no moves were left":"Woda opadła, bo nie było ruchu"), (EN?"The water drops":"Woda opadnie")], nian: ['Nian', (EN?"Nian ran off because no moves were left":"Nian uciekł, bo nie było ruchu"), (EN?"Nian runs off":"Nian ucieknie")], liana: [(EN?"Vine":"Liana"), (EN?"The vines snapped because no moves were left":"Liany pękły, bo nie było ruchu")], glina: [(EN?"Clay":"Glina"), (EN?"The clay fell off because no moves were left":"Glina odpadła, bo nie było ruchu"), (EN?"The clay falls off":"Glina odpadnie")] };
 const chill = () => L.cold || 'ice', gust_ = () => L.maze ? (EN?"The walls shift the layers":"Mury przesuwają piętra") : (EN?"The wind shifts the layers":"Wiatr przesuwa piętra");
 const open = (k, opt = {}) => {
   key = k; G = S.games[k] = S.games[k] || { m: [], p: [], h: 0, ms: 0 }; G.at = Date.now();
@@ -1568,8 +1693,8 @@ const draw = () => {
     let face = B.t[i], sx = 1;
     if (mem()) { const q = up ? clamp((T - up.t) / (calm ? 1 : 180)) : 0, z = up && up.end ? 1 - clamp((T - up.end) / 180) : 1, f = q * z; if (up && (q < 1 || up.end)) live = true; sx = Math.max(.04, Math.abs(1 - 2 * f)); if (f < .5) face = 'back'; }
     else if (I.hid.has(i) && !finishing) { const f = lk === undefined || b ? 0 : calm ? 1 : Math.min(clamp((T - lk) / 170), clamp((lk + LOOK - T) / 170)); if (lk !== undefined) live = true; if (!(hinted && hinted.includes(i))) { sx = Math.max(.04, Math.abs(1 - 2 * f)); if (f < .5) face = 'back'; } }
-    if (gone > .02) tile(face, x, y, (1 + u * .03) * gone, !!b && b.why !== 'ice' && S.set.dim, I.gold.has(i) && face !== 'back', sx);
-    const cold = b && b.why === 'ice' ? b.n : 0; if (cold) freeze(x, y, cold); if (!(b && b.why === 'up')) { if (sooty(i)) smear(x, y, i); if (foggy(i)) { smear(x, y, i, 1); count(x + W / 2, y + H * .78, W * .2, G.fog[i] - (B.n || 0), '#3a5aa0'); } }
+    if (gone > .02) tile(face, x, y, (1 + u * .03) * gone, !!b && b.why !== 'ice' && b.why !== 'vine' && S.set.dim, I.gold.has(i) && face !== 'back', sx);
+    const cold = b && b.why === 'ice' ? b.n : 0; if (cold) freeze(x, y, cold); if (b && b.why === 'vine') liana(x, y, i); if (!(b && b.why === 'up')) { if (sooty(i)) smear(x, y, i); if (foggy(i)) { smear(x, y, i, 1); count(x + W / 2, y + H * .78, W * .2, G.fog[i] - (B.n || 0), '#3a5aa0'); } }
     if (!B.open && I.lock.has(i)) padlock(x + W / 2, y + H / 2, W * .58);
     if (gone === 1 && (i === sel || guide && guide.includes(i))) ring(x, y);
   };
@@ -1582,7 +1707,7 @@ const draw = () => {
     g.drawImage(rest, 0, 0, cv.width / dpr, cv.height / dpr);
     for (const i of order) if (own(i)) one(i);
   }
-  if (boss && !finishing && !gust) { if (L.cold === 'nian' && B.ice) sitting(T); if (L.cold === 'woda' && B.ice) flooded(T); if (B.tie) threads(T); if (G.bomb && G.bomb.length) { pumpkins(T); live = true; } }
+  if (boss && !finishing && !gust) { if (L.cold === 'nian' && B.ice) sitting(T); if (L.cold === 'woda' && B.ice) flooded(T); if (B.tie) threads(T); if (G.bomb && G.bomb.length) { pumpkins(T); live = true; } if (G.mark && omens(T)) live = true; if ((G.wolf || boss.hop) && prowl(T)) live = true; }
   if (L.night && !finishing) { if (night(T)) live = true; for (const i of order) if (guide && guide.includes(i)) one(i); }
   if (gust && !gust.flip) { g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; g.lineCap = 'round'; g.setLineDash([26, 18]); g.lineDashOffset = -T * .5; for (let k = 0; k < 7; k++) { const y = BY + bh * (k + .5) / 7; g.globalAlpha = Math.sin(blow * Math.PI); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(vw * .3, y - 26, vw * .6, y + 26, vw, y - 8); g.stroke(); } g.globalAlpha = 1; g.setLineDash([]); }
   if (boss && drawBoss(T)) live = true;
@@ -1622,7 +1747,7 @@ const kick = () => { if (!raf && playing) raf = requestAnimationFrame(draw); };
 // ---------- ruch ----------
 let selT = 0, flash = '', flashT = 0;
 const say = (t, ms = 1700) => { flash = t; flashT = now(); setTimeout(() => { if (now() - flashT >= ms - 5) { flash = ''; refresh(); } }, ms); refresh(); };
-const nope = (i, b) => { fx = fx.filter(f => f.kind !== 'blocked'); if (!isCalm()) fx.push({ kind: 'blocked', by: b.by, t: now(), len: 380 }); cut(true); say({ up: (EN?"Something is on top of it":"Coś na nim leży"), side: (EN?"Free its left or right side":"Odsłoń lewy albo prawy bok"), lock: (EN?"Match the pair of keys first":"Najpierw zbij parę kluczy"), ice: `${EN?`${COLD[chill()][2] || COLD[chill()][0] + (EN?" lets go":" puści")} in ${pl(b.n || 0, (EN?"pair":"parę"), (EN?"pairs":"pary"), (EN?"pairs":"par"))}`:`${COLD[chill()][2] || COLD[chill()][0] + (EN?" lets go":" puści")} za ${pl(b.n || 0, (EN?"pair":"parę"), (EN?"pairs":"pary"), (EN?"pairs":"par"))}`}`, route: (EN?"There is no way for the path to get through":"Ścieżka nie ma którędy przejść"), full: slot() ? (EN?"The slots are full":"Okienka są pełne") : (EN?"The tray is full":"Tacka jest pełna") }[b.why]); felt(.1); kick(); };
+const nope = (i, b) => { fx = fx.filter(f => f.kind !== 'blocked'); if (!isCalm()) fx.push({ kind: 'blocked', by: b.by, t: now(), len: 380 }); cut(true); say({ up: (EN?"Something is on top of it":"Coś na nim leży"), side: (EN?"Free its left or right side":"Odsłoń lewy albo prawy bok"), lock: (EN?"Match the pair of keys first":"Najpierw zbij parę kluczy"), vine: (EN?"Take a tile that touches this vine":"Zabierz kostkę, która dotyka tej liany"), wolf: (EN?"Fenrir is sitting on this tile. Make another move":"Fenrir siedzi na tej kostce. Zrób inny ruch"), ice: `${EN?`${COLD[chill()][2] || COLD[chill()][0] + (EN?" lets go":" puści")} in ${pl(b.n || 0, (EN?"pair":"parę"), (EN?"pairs":"pary"), (EN?"pairs":"par"))}`:`${COLD[chill()][2] || COLD[chill()][0] + (EN?" lets go":" puści")} za ${pl(b.n || 0, (EN?"pair":"parę"), (EN?"pairs":"pary"), (EN?"pairs":"par"))}`}`, route: (EN?"There is no way for the path to get through":"Ścieżka nie ma którędy przejść"), full: slot() ? (EN?"The slots are full":"Okienka są pełne") : (EN?"The tray is full":"Tacka jest pełna") }[b.why]); felt(.1); kick(); };
 const pairFx = (ev, delay = 0, big = false) => {
   for (let e = ev, d = delay; e; e = e.extra, d += 260) {
     const [i, j] = e.tiles, a = mid(i), b = mid(j), flip = e.path ? false : a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]), T = flip ? [j, i] : [i, j], F = flip ? [e.faces[1], e.faces[0]] : e.faces, P = T.map(mid), path = e.path ? e.path.map(mid) : null, wait = path ? 60 + Math.min(260, path.length * 34) : 60;
@@ -1685,7 +1810,7 @@ const tap = i => {
   if (mem()) return flip(i);
   if (busy > now()) return;
   if (sooty(i) && !(Engine.blockers(L, B, i) || {}).by?.some(j => j !== i)) { G.soot = G.soot.filter(x => x !== i); restId = null; felt(.2); buzz(6); save(); refresh(); return kick(); }
-  const b = Engine.blockers(L, B, i); if (b) return nope(i, b);
+  const b = Engine.blockers(L, B, i); if (b && b.why === 'vine') { const f = Engine.free(L, B), n = Engine.touching(L.slots)[i].filter(j => f.includes(j)); if (n.length) b.by = n; } if (b) return nope(i, b); if (wolfOn(i)) return nope(i, { why: 'wolf', by: [i] });
   if (I.hid.has(i) && !showing(i)) { looks.set(i, now()); felt(); buzz(8); S.seen.look = (S.seen.look || 0) + 1; if (S.seen.look < 5) say((EN?"Tap again to take it":"Dotknij jeszcze raz, żeby ją wziąć"), 1900); refresh(); return kick(); }
   if (slot()) return play([i, -1]);
   if (tri()) { if (B.tray.length >= Engine.TRAY) return nope(i, { why: 'full', by: [] }); return play([i, -1]); }
@@ -1723,7 +1848,7 @@ const refresh = () => {
   for (const b of $('cells').children) {
     const i = +b.dataset.i, m = B.t[i]; b.disabled = m < 0; b.hidden = m < 0; if (m < 0) continue;
     const c = Engine.blockers(L, B, i), hide = mem() ? !peek.some(p => p.i === i && !p.end) : I.hid.has(i) && !showing(i);
-    b.setAttribute('aria-label', `${hide ? (EN?"face-down tile":"zakryta kostka") : foggy(i) ? (EN?"tile in the mist":"kostka we mgle") : Art.NAMES[m]}, ${L.mode === 'pair' || slot() || tri() ? `${EN?`layer ${L.slots[i][2] + 1}`:`piętro ${L.slots[i][2] + 1}`}` : `${EN?`row ${L.slots[i][1] + 1}, column ${L.slots[i][0] + 1}`:`rząd ${L.slots[i][1] + 1}, kolumna ${L.slots[i][0] + 1}`}`}${c ? (EN?", blocked":", zablokowana") : ''}${I.gold.has(i) ? (EN?", golden":", złota") : ''}`); b.setAttribute('aria-pressed', i === sel);
+    b.setAttribute('aria-label', `${hide ? (EN?"face-down tile":"zakryta kostka") : foggy(i) ? (EN?"tile in the mist":"kostka we mgle") : wolfOn(i) ? (EN?"tile under the wolf":"kostka pod wilkiem") : Art.NAMES[m]}, ${L.mode === 'pair' || slot() || tri() ? `${EN?`layer ${L.slots[i][2] + 1}`:`piętro ${L.slots[i][2] + 1}`}` : `${EN?`row ${L.slots[i][1] + 1}, column ${L.slots[i][0] + 1}`:`rząd ${L.slots[i][1] + 1}, kolumna ${L.slots[i][0] + 1}`}`}${c ? (EN?", blocked":", zablokowana") : ''}${I.gold.has(i) ? (EN?", golden":", złota") : ''}`); b.setAttribute('aria-pressed', i === sel);
   }
 };
 const mmss = ms => `${Math.floor(ms / 6e4)}:${pad2(Math.floor(ms / 1000) % 60)}`, clock = () => sprint ? mmss(Math.max(0, sprint.left)) : S.set.time ? mmss(G.ms) : '';
@@ -1765,7 +1890,7 @@ $('hint').onclick = () => {
   wake(); if (hinted && !mem()) return kick(); if (!spend('hint', 'h')) return; G.h++; G.run = 0; G.pend = -1; sel = -1;
   if (mem()) { const m = Engine.moves(L, B), x = m[Math.floor(Math.random() * m.length)], t = now(); peek = [{ i: x[0], t }, { i: x[1], t }]; setTimeout(() => { for (const p of peek) if (p.t === t) p.end = now(); kick(); }, 1100); }
   else if (slot()) { // podpowiedź szuka całej drogi do końca i pokazuje jej początek
-    const w = Engine.solve(L, B, 60, G.m.length + 1), m = Engine.moves(L, B), a = w ? w[0] : m[0][0], b = w ? w[1] : -1; hinted = [a]; if (b >= 0 && Engine.kind(B.t[a]) === Engine.kind(B.t[b]) && !Engine.blockers(L, B, b)) hinted.push(b); if (G.soot) G.soot = G.soot.filter(i => !hinted.includes(i)); if (G.fog) for (const i of hinted) delete G.fog[i]; if (L.night) { lamp = null; light(mid(a)); }
+    const w = Engine.solve(L, B, 60, G.m.length + 1), m = Engine.moves(L, B), a = w ? w[0] : m[0][0], b = w ? w[1] : -1; hinted = [a]; if (b >= 0 && Engine.kind(B.t[a]) === Engine.kind(B.t[b]) && !Engine.blockers(L, B, b)) hinted.push(b); if (G.soot) G.soot = G.soot.filter(i => !hinted.includes(i)); if (G.fog) for (const i of hinted) delete G.fog[i]; if (G.mark) for (const i of hinted) delete G.mark[i]; if (G.wolf && hinted.includes(G.wolf.i)) G.wolf = null; if (L.night) { lamp = null; light(mid(a)); }
   } else { const m = Engine.moves(L, B); if (!m.length) return; const x = tri() ? m[0] : m[Math.floor(Math.random() * m.length)]; hinted = x.filter(i => i >= 0); }
   save(); refresh(); kick();
 };
@@ -1826,7 +1951,8 @@ const sooty = i => !!G.soot && G.soot.includes(i) && B.t[i] >= 0;
 let busy = 0;
 const LOOKS = { ice: ['rgba(150,214,255,.66)', '#ffffffdd', '#3a8fe8', '#184a94'], stone: ['rgba(118,112,140,.86)', '#4a4460', '#4a4460', '#2b2540'], sand: ['rgba(240,184,90,.8)', '#fff0c0', '#b06a1a', '#6a3a10'], lawa: ['rgba(58,20,34,.86)', '#ff8a2f', '#ff5a1f', '#8a1a14'], woda: ['rgba(70,170,255,.62)', '#eafcff', '#1a5cc0', '#184a94'], dynia: [0, 0, '#c4500a', '#7a2a08'] };
 const freeze = (x, y, n) => {
-  const id = chill(), r = W * .19; if (id === 'ogien') return flames(x, y, n); if (boss && id === 'nian') { g.fillStyle = 'rgba(30,8,60,.55)'; g.beginPath(); g.roundRect(x, y, W, H, r); g.fill(); return; } if (boss && id === 'woda') return; g.save(); g.beginPath(); g.roundRect(x, y, W, H, r); g.clip();
+  const id = chill(), r = W * .19; if (id === 'ogien') return flames(x, y, n); if (id === 'glina') return clay(x, y, n); if (boss && id === 'nian') { g.fillStyle = 'rgba(30,8,60,.55)'; g.beginPath(); g.roundRect(x, y, W, H, r); g.fill(); return; } if (boss && id === 'woda') return; g.save(); g.beginPath(); g.roundRect(x, y, W, H, r); g.clip();
+  if (id === 'liana') { g.restore(); return liana(x, y, n, n); }
   if (id === 'siec') { // pajęczyna na całej kostce
     g.fillStyle = 'rgba(60,30,90,.3)'; g.fillRect(x, y, W, H); const c = [x + W / 2, y + H / 2], e = [0, 1, 2, 3, 4, 5, 6, 7].map(k => k * Math.PI / 4 + .2); g.lineCap = 'round'; for (const [s, w] of [['#2b0f3a', 3.6], ['#fff', 1.8]]) { g.strokeStyle = s; g.lineWidth = w; g.beginPath(); for (const a of e) { g.moveTo(...c); g.lineTo(c[0] + Math.cos(a) * W, c[1] + Math.sin(a) * W); } for (const q of [.36, .54, .74]) e.concat(e[0]).forEach((a, k) => { const p = [c[0] + Math.cos(a) * W * q, c[1] + Math.sin(a) * W * q]; if (!k) g.moveTo(...p); else { const h = a - Math.PI / 8 + (k === 8 ? Math.PI * 2 : 0) * 0; g.quadraticCurveTo(c[0] + Math.cos(h) * W * q * .8, c[1] + Math.sin(h) * W * q * .8, ...p); } }); g.stroke(); }
   } else if (id === 'dynia') { // miąższ z dyni spływa po kostce
@@ -1840,6 +1966,11 @@ const freeze = (x, y, n) => {
   } g.restore();
   const [, , c, d] = LOOKS[id] || [0, 0, '#5a2a9a', '#3c1787']; g.strokeStyle = c; g.lineWidth = 2; g.beginPath(); g.roundRect(x + 1, y + 1, W - 2, H - 2, r); g.stroke();
   g.fillStyle = d; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x + W / 2, y + H / 2, W * .25, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = `700 ${W * .36}px "Baloo 2",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x + W / 2, y + H / 2 + W * .03);
+};
+// Glina Golema: ramka z cegieł i pieczęć, a obrazek prześwituje, żeby było widać, że zalepił wszystkie takie same
+const clay = (x, y, n) => {
+  g.save(); g.beginPath(); g.roundRect(x, y, W, H, W * .19); g.clip(); g.fillStyle = 'rgba(140,76,46,.5)'; g.fillRect(x, y, W, H); const h = H / 5; g.strokeStyle = '#4a2018'; g.lineWidth = 1.6; for (let j = 0; j < 5; j++) for (let k = -1; k < 4; k++) { const a = x + (k + (j % 2) * .5) * W * .36, b = y + j * h, c = Math.hypot((a + W * .18 - x - W / 2) / W, (b + h / 2 - y - H / 2) / H); if (c < .36) continue; g.fillStyle = (j + k) % 2 ? '#c07a4e' : '#a8623c'; g.beginPath(); g.roundRect(a, b, W * .36, h, 3); g.fill(); g.stroke(); } g.restore();
+  g.strokeStyle = '#5a2a1c'; g.lineWidth = 2.5; g.beginPath(); g.roundRect(x + 1, y + 1, W - 2, H - 2, W * .19); g.stroke(); count(x + W * .77, y + W * .23, W * .2, n, '#7a3418');
 };
 // Płonąca kostka: żar od dołu i płomienie po bokach, obrazek zostaje widoczny, a liczba par jest w rogu
 const flames = (x, y, n) => {
@@ -1855,7 +1986,7 @@ const coffin = T => {
   g.drawImage(coffinPic(), -w * .47, -h * .54, w * .94, w * .94); const r = w * .2, cy = h * .29; g.fillStyle = '#c4143f'; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(0, cy, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = `700 ${r * 1.5}px "Baloo 2",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(B.cof - (B.n || 0), 0, cy + r * .12); g.restore(); return u < 1;
 };
 const pics = new Map(), pic = m => { const k = m + '|' + Math.round(W * dpr); if (!pics.has(k)) { const n = Math.ceil(W * 1.1 * dpr), c = Art.canvas(n, n), t = c.getContext('2d'); t.pxScale = 1; Art.motif(t, m, n / 2, n / 2, n * .9); pics.set(k, c); } return pics.get(k); };
-let coffinImg = null; const coffinPic = () => { if (!coffinImg) { const n = Math.ceil(90 * dpr); coffinImg = Art.canvas(n, n); const t = coffinImg.getContext('2d'); t.pxScale = 1; Art.motif(t, 8, n / 2, n / 2, n * .96); } return coffinImg; };
+let coffinImg = null, coffinFor = ''; const coffinPic = () => { if (!coffinImg || coffinFor !== L.boss) { const n = Math.ceil(90 * dpr); coffinImg = Art.canvas(n, n); const t = coffinImg.getContext('2d'); t.pxScale = 1; Art.motif(t, L.boss === 'banshee' ? 31 : 8, n / 2, n / 2, n * .96); coffinFor = L.boss; } return coffinImg; };
 const padlock = (x, y, z) => { g.lineCap = 'round'; for (const [c, w] of [['#2b0f3a', .24], ['#dfe6ff', .11]]) { g.strokeStyle = c; g.lineWidth = z * w; g.beginPath(); g.arc(x, y - z * .12, z * .26, Math.PI, 0); g.lineTo(x + z * .26, y + z * .05); g.moveTo(x - z * .26, y - z * .12); g.lineTo(x - z * .26, y + z * .05); g.stroke(); } g.fillStyle = '#ffc21f'; g.strokeStyle = '#2b0f3a'; g.lineWidth = z * .07; g.beginPath(); g.roundRect(x - z * .42, y, z * .84, z * .56, z * .12); g.fill(); g.stroke(); g.fillStyle = '#2b0f3a'; g.beginPath(); g.arc(x, y + z * .22, z * .1, 0, 7); g.fill(); g.fillRect(x - z * .04, y + z * .22, z * .08, z * .2); };
 // Kółko z liczbą: ile par albo ruchów zostało
 const count = (x, y, r, n, c) => { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); g.stroke(); g.fillStyle = '#fff'; g.font = `700 ${r * 1.5}px "Baloo 2",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(n, x, y + r * .12); };
@@ -1878,6 +2009,21 @@ const threads = T => {
   const seen = new Set(); for (const k in B.tie || {}) { const i = +k, j = tied(i); if (j < 0 || seen.has(j)) continue; seen.add(i); const a = mid(i), b = mid(j), c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + (isCalm() ? 6 : 6 + Math.sin(T / 380) * 4)], p = new Path2D(); p.moveTo(...a); p.quadraticCurveTo(c[0], c[1] + 6, ...b); g.lineCap = 'round'; for (const [s, w] of [['#2b0f3a', 8], ['#ffffff', 4.5]]) { g.strokeStyle = s; g.lineWidth = w; g.stroke(p); }
     for (const x of [i, j]) { g.strokeStyle = '#fff'; g.lineWidth = 3.5; g.shadowColor = '#2b0f3a'; g.shadowBlur = 4 * dpr; g.beginPath(); g.roundRect(X(x) + 2, Y(x) + 2, W - 4, H - 4, W * .19); g.moveTo(X(x) + 3, Y(x) + H * .3); g.lineTo(X(x) + W * .3, Y(x) + 3); g.moveTo(X(x) + W * .7, Y(x) + H - 3); g.lineTo(X(x) + W - 3, Y(x) + H * .7); g.stroke(); g.shadowColor = 'transparent'; } g.drawImage(pic(32), c[0] - W * .32, c[1] - W * .32, W * .64, W * .64); }
 };
+// Liana owinięta na krzyż, z listkami. Obrazek zostaje widoczny.
+const liana = (x, y, i, n) => {
+  const r = Engine.rng(i + 9); g.save(); g.beginPath(); g.roundRect(x - W * .04, y - W * .04, W * 1.08, H + W * .08, W * .2); g.clip(); g.fillStyle = 'rgba(20,70,40,.34)'; g.fillRect(x, y, W, H); g.lineCap = 'round'; const p = new Path2D(); p.moveTo(x - W * .1, y + H * .16); p.bezierCurveTo(x + W * .4, y + H * .02, x + W * .5, y + H * .95, x + W * 1.1, y + H * .8); p.moveTo(x + W * 1.1, y + H * .2); p.bezierCurveTo(x + W * .6, y + H * .1, x + W * .4, y + H * .9, x - W * .1, y + H * .78);
+  for (const [c, w] of [['#0f3a24', .15], ['#3fae3a', .095], ['#a8f07a', .03]]) { g.strokeStyle = c; g.lineWidth = W * w; g.stroke(p); } for (const [a, b] of [[.2, .14], [.78, .16], [.5, .5], [.2, .78], [.8, .76]]) { g.save(); g.translate(x + a * W, y + b * H); g.rotate(r() * 6); g.fillStyle = '#6ad84a'; g.strokeStyle = '#0f3a24'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(W * .1, -W * .12, W * .22, 0); g.quadraticCurveTo(W * .1, W * .12, 0, 0); g.fill(); g.stroke(); g.restore(); } g.restore();
+  if (n) count(x + W * .5, y + H * .5, W * .24, n, '#165a2c');
+};
+// Duchy Banshee na kostkach, których lepiej nie brać
+const omens = T => {
+  let any_ = false; for (const k in G.mark) { const i = +k; if (!marked(i)) continue; any_ = true; const [x, y] = [X(i), Y(i)], b = isCalm() ? 0 : Math.sin(T / 260 + i); g.save(); g.strokeStyle = '#7fffd0'; g.lineWidth = 4; g.shadowColor = '#7fffd0'; g.shadowBlur = (8 + b * 4) * dpr; g.beginPath(); g.roundRect(x + 2, y + 2, W - 4, H - 4, W * .19); g.stroke(); g.shadowColor = 'rgba(20,2,30,.6)'; g.drawImage(pic(31), x + W * .42, y + H * .4 + b * 2, W * .64, W * .64); g.restore(); count(x + W * .2, y + W * .2, W * .2, G.mark[i] - (B.n || 0), '#0c6a5a'); } return any_;
+};
+// Fenrir skacze z kostki na kostkę
+const prowl = T => {
+  const h = boss.hop, w = G.wolf, u = h && !isCalm() ? clamp((T - h.t) / 420) : 1, a = h && h.from !== null && h.from !== undefined ? mid(h.from) : foeAt(), z = W * 1.24; if (!w) { if (h && h.off && u < 1) { const e = foeAt(); g.save(); g.globalAlpha = 1 - u * .6; g.drawImage(bossSprite('fenrir', z * dpr), a[0] + (e[0] - a[0]) * u - z / 2, a[1] + (e[1] - a[1]) * u - z / 2, z, z); g.restore(); return true; } return false; }
+  const b = mid(w.i), x = a[0] + (b[0] - a[0]) * u, y = a[1] + (b[1] - a[1]) * u - Math.sin(u * Math.PI) * H * .9; g.save(); if (u === 1) { g.fillStyle = 'rgba(20,8,50,.5)'; g.beginPath(); g.roundRect(X(w.i), Y(w.i), W, H, W * .19); g.fill(); } g.translate(x, y); if (u < 1) g.rotate(Math.sin(u * Math.PI) * (b[0] < a[0] ? -.3 : .3)); g.drawImage(bossSprite('fenrir', z * dpr), -z / 2, -z / 2, z, z); g.restore(); if (u === 1) count(b[0] + W * .4, b[1] + H * .36, W * .21, w.until - acts(), '#184a94'); return u < 1;
+};
 // Tykające dynie: liczba mówi, ile ruchów zostało do wybuchu
 const pumpkins = T => {
   const n = acts(); for (const b of G.bomb || []) { if (B.t[b.i] < 0) continue; const u = boss.toss && (boss.hit || []).includes(b.i) && !isCalm() ? clamp((T - boss.toss - 40) / 440) : 1, [a, c] = foeAt(), m = mid(b.i), left = b.at - n, z = W * .66 * (left < 2 && !isCalm() ? 1 + Math.sin(T / 90) * .07 : 1), x = a + (m[0] + W * .2 - a) * u, y = c + (m[1] + H * .22 - c) * u - Math.sin(u * Math.PI) * 70; if (u === 1) { g.strokeStyle = left < 2 ? '#ff2a2a' : '#ff8a1f'; g.lineWidth = 4; g.globalAlpha = isCalm() ? 1 : .65 + .35 * Math.sin(T / (left < 2 ? 80 : 200)); g.beginPath(); g.roundRect(X(b.i) + 1, Y(b.i) + 1, W - 2, H - 2, W * .19); g.stroke(); g.globalAlpha = 1; } g.save(); g.translate(x, y); g.rotate((1 - u) * 9); g.shadowColor = 'rgba(20,2,30,.6)'; g.shadowBlur = 8 * dpr; g.drawImage(pic(30), -z / 2, -z / 2, z, z); g.restore(); if (u === 1) { count(X(b.i) + W * .2, Y(b.i) + W * .2, W * .21, left, left < 2 ? '#e8142f' : '#5a1a6a'); if (lvl() && Math.random() < .3) parts.add({ s: bit('iskra', '#ffd23f'), x: x - z * .05, y: y - z * .46, vx: rnd(-30, 30), vy: rnd(-60, -10), z: 14, life: 340, glow: 1 }); } }
@@ -1899,13 +2045,21 @@ const night = T => {
   g.strokeStyle = '#ffd96877'; g.lineWidth = 2; g.setLineDash([5, 7]); g.beginPath(); g.arc(p[0], p[1], r * 1.04, 0, 7); g.stroke(); g.setLineDash([]); return T - lamp.t < 330;
 };
 // Gdy wszystko zamarzło i nie ma ruchu, lód puszcza sam
-const unstick = () => { if (slot() && (L.ice || B.ice) && !lost && !isLost() && !Engine.done(L, B) && !Engine.moves(L, B).length) { say(COLD[chill()][1], 2200); play([-1, -7]); } };
+const unstick = () => { if (slot() && (L.ice || B.ice || B.vine) && !lost && !isLost() && !Engine.done(L, B) && !Engine.moves(L, B).length) { say(COLD[chill()][1], 2200); play([-1, -7]); } };
+// Znaki Banshee i wilk Fenrira, który po każdym ruchu gracza przeskakuje na najbliższą wolną kostkę
+let markN = 0;
+const marked = i => !!G.mark && G.mark[i] > (B.n || 0) && B.t[i] >= 0, wolfOn = i => !!G.wolf && G.wolf.i === i && G.wolf.until > acts() && B.t[i] >= 0;
+const perch = (from, n) => { // nie siada na jedynej kostce, która ratuje gracza
+  const f = Engine.free(L, B), have = B.tray.map(Engine.kind), tight = B.tray.length >= Engine.cap(B) - 1; if (f.length < 4) return undefined; const ok = f.filter(i => i !== from && !(tight && have.includes(Engine.kind(B.t[i])))); if (from === null) return ok[(n * 7 + L.seed) % ok.length];
+  const [x, y] = at[from]; return ok.sort((a, b) => Math.hypot(at[a][0] - x, at[a][1] - y) - Math.hypot(at[b][0] - x, at[b][1] - y))[0];
+};
+const hop = n => { const w = G.wolf; if (!w) return; const i = w.until > n ? perch(w.i, n) : undefined; if (i === undefined) { G.wolf = null; boss.hop = { from: w.i, t: now(), off: 1 }; return; } boss.hop = { from: w.i, t: now() }; G.wolf = { ...w, i }; restId = null; };
 // Żywioł lub boss rusza się co kilka ruchów gracza, ale nigdy tak, żeby plansza była nie do przejścia
 const fate = () => {
-  const every = L.every || L.wind; if (!every || !slot() || B.must >= 0) return false; const n = acts(), left = every - n % every, bombs = (G.bomb || []).filter(b => B.t[b.i] >= 0), due = bombs.filter(b => b.at <= n);
+  const every = L.every || L.wind; if (!every || !slot() || B.must >= 0) return false; const n = acts(), left = every - n % every, bombs = (G.bomb || []).filter(b => B.t[b.i] >= 0), due = bombs.filter(b => b.at <= n), cry = boss && B.ev && B.ev.from >= 0 && G.mark && G.mark[B.ev.from] > markN ? B.ev.from : -1; markN = B.n || 0; hop(n);
   if (G.bomb && bombs.length < G.bomb.length) { G.bomb = bombs; if (!due.length) { say((EN?"Pumpkin defused!":"Dynia rozbrojona!"), 1500); pluck(note(9), .1, .08, .9); if (left !== every) return true; } }
-  if (boss && left === 1 && !due.length) { say(`${L.boss === 'anubis' ? (EN?"Anubis checks the scale":"Anubis sprawdza wagę") : LEGENDS[L.legend].foe + (EN?" is about to attack":" szykuje się do ataku")}`, 1500); return false; }
-  if (left !== every && !due.length) return false;
+  if (boss && left === 1 && !due.length && cry < 0) { say(`${L.boss === 'anubis' ? (EN?"Anubis checks the scale":"Anubis sprawdza wagę") : LEGENDS[L.legend].foe + (EN?" is about to attack":" szykuje się do ataku")}`, 1500); return false; }
+  if (left !== every && !due.length && cry < 0) return false;
   const safe = m => { const s = Engine.step(L, B, m); return s !== B && Engine.solve(L, s, 90, n + 1) ? m : null; }, R = Engine.rng(G.m.length * 31 + L.seed), rnd = a => a[Math.floor(R() * a.length)], list = [], hit = []; let told = '';
   const free = Engine.free(L, B), windy = () => { const w = safe([(B.wind || 0) % 4 + 1, -9]); if (w) list.push(w); };
   // Sztuczki bossów. Każda, która zmienia ruchy, jest sprawdzana: plansza musi zostać do przejścia.
@@ -1936,6 +2090,14 @@ const fate = () => {
       let s = B; for (let a = 0, got = 0; a < 24 && got < k; a++) { const i = rnd(free), j = rnd(free); if (i === undefined || i === j || Engine.kind(B.t[i]) === Engine.kind(B.t[j]) || [i, j].some(x => tied(x) >= 0 || hit.includes(x))) continue; const m = [i, j, 6], q = Engine.step(L, s, m); if (Engine.solve(L, q, 60, n + 1)) { got++; s = q; list.push(m); hit.push(i, j); } }
       if (!list.length) ACT.swap(2); else if (list.length > 1) told = (EN?"Anansi stretches his threads!":"Anansi rozciąga swoje nici!"); else boss.tie = now();
     },
+    seal: len => { // Golem zalepia wszystkie kostki z jednym obrazkiem
+      const kinds = Engine.shuffled([...new Set(free.map(i => Engine.kind(B.t[i])))], R).sort((a, b) => B.tray.some(m => Engine.kind(m) === a) - B.tray.some(m => Engine.kind(m) === b));
+      for (const k of kinds) { const q = B.t.map((_, i) => i).filter(i => B.t[i] >= 0 && Engine.kind(B.t[i]) === k); if (q.length < 2 || free.filter(i => !q.includes(i)).length < 4) continue; const M = q.map(i => [i, len, 3]), s = M.reduce((s, m) => Engine.step(L, s, m), B); if (Engine.solve(L, s, 60, n + 1)) { list.push(...M); hit.push(...q); return; } } ACT.turn(4); told = (EN?"The Golem stomps and flips the tiles!":"Golem tupie i odwraca kostki!");
+    },
+    vine: k => { let s = B; const near = Engine.touching(L.slots), old = new Set(Object.keys(B.vine || {}).map(Number)), keys = new Set(); for (const i of Engine.shuffled(free, R)) { if (hit.length === k || free.length - hit.length < 5) break; const f = near[i].filter(j => free.includes(j) && !hit.includes(j) && !old.has(j)); if (!f.length || keys.has(i)) continue; /* zawsze zostaje wolna kostka, która zerwie lianę */ keys.add(f[0]); const m = [i, 0, 7], q = Engine.step(L, s, m); if (Engine.solve(L, q, 60, n + 1)) { s = q; list.push(m); hit.push(i); } } if (!list.length) { ACT.turn(4); told = (EN?"Mapinguari roars and flips the tiles!":"Mapinguari ryczy i odwraca kostki!"); } },
+    omen: (k, len) => { const a = Engine.shuffled(free.filter(i => !marked(i)), R).slice(0, Math.min(k, free.length - 3)); for (const i of a) { G.mark = { ...G.mark, [i]: (B.n || 0) + len }; hit.push(i); } if (!a.length) { ACT.turn(4); told = (EN?"The Banshee flips the tiles!":"Banshee odwraca kostki!"); } },
+    shriek: () => { delete G.mark[cry]; const m = B.tray.length < 3 && Engine.cap(B) === Engine.SLOTS && safe([0, 2, 4]); if (m) { list.push(m); boss.cof = now(); told = (EN?"The Banshee's scream blocks a slot!":"Krzyk Banshee zajmuje okienko!"); } else { ACT.turn(4); told = (EN?"The Banshee's scream flips the tiles!":"Krzyk Banshee odwraca kostki!"); } },
+    wolf: k => { G.wolf = null; const i = perch(null, n); if (i === undefined) { ACT.turn(4); told = (EN?"Fenrir howls and flips the tiles!":"Fenrir wyje i odwraca kostki!"); return; } G.wolf = { i, until: n + k }; hit.push(i); boss.hop = { from: null, t: now() }; },
     sit: len => { // Nian przygniata kwadrat dwa na dwa, razem z tym, co leży na tych miejscach wyżej
       const on = B.t.map((_, i) => i).filter(i => B.t[i] >= 0), S = [], midX = (Math.min(...at.map(p => p[0])) + Math.max(...at.map(p => p[0])) + 1) / 2;
       for (const i of on) for (const [dx, dy] of [[0, 0], [-1, 0], [0, -1], [-1, -1]]) { const x = at[i][0] + dx, y = at[i][1] + dy, q = on.filter(j => at[j][0] >= x - .01 && at[j][0] <= x + 1.01 && at[j][1] >= y - .01 && at[j][1] <= y + 1.01), f = q.filter(j => free.includes(j)).length; if (f && free.length - f > 3) S.push([Math.min(3, f) + R() - Math.abs(x + 1 - midX) * .35, q]); }
@@ -1947,11 +2109,12 @@ const fate = () => {
     },
     scale: k => { const d = tilt(); if (Math.abs(d) < 3) return false; ACT.cold(k, 3, free.filter(i => side(i) !== Math.sign(d))); G.w = [0, 0]; }
   };
-  let calmed = false; if (!boss) windy(); else { const [a, ...p] = due.length ? ['boom'] : L.moves[(n / every - 1) % L.moves.length]; calmed = ACT[a](...p) === false; boss.hit = hit; }
+  let calmed = false; if (!boss) windy(); else { const [a, ...p] = due.length ? ['boom'] : cry >= 0 ? ['shriek'] : L.moves[(n / every - 1) % L.moves.length]; calmed = ACT[a](...p) === false; boss.hit = hit; }
   if (L.boss === 'waz' && list.length && list[0][2] === 3) told = (EN?"The volcano spews hot lava!":"Wulkan sypie gorącą lawą!");
   if (calmed) { say((EN?"The scale is balanced. Anubis nods":"Waga w równowadze. Anubis kiwa głową"), 2200); G.w = [0, 0]; [4, 7].forEach((x, a) => pluck(note(x), a * .1, .07, .9)); return true; }
   if (boss) { boss.act = now(); strike(); say(told || LEGENDS[L.legend].attack, 1900); [0, -2, -4].forEach((x, a) => pluck(note(x), a * .1, .09, .9)); buzz([50, 30, 50]); busy = now() + (isCalm() ? 0 : 520); }
   else if (list.length) say(gust_(), 1500);
+  if (cry >= 0) zaraz(300, () => { const [x, y] = foeAt(); for (const d of [0, 140, 280]) wave(x, y, vw * (.7 + d / 500), '#a8ffe0', 620, d); swish(.7, 2600, 700, .16); shake(8, 520); buzz([90, 30, 90]); kick(); });
   if (boss && boss.wish && now() - boss.wish.t < 50) { const p = trayAt(boss.wish.k); zaraz(480, () => { wave(p[0], p[1], tw, '#ffd23f', 500); burst(p[0], p[1], 26, { shapes: ['gwiazdka', 'iskra'], colors: ['#c89aff', '#ffd23f', '#7fe3cf'], speed: 260, z: 20 }); kick(); }); }
   if (due.length) zaraz(430, () => { for (const b of due) { const p = mid(b.i); wave(p[0], p[1], W * 2.4, '#ff8a2f', 460); burst(p[0], p[1], 46, { shapes: ['odlamek', 'iskra'], colors: ['#ff8a2f', '#ffd23f', '#ff5a1f'], speed: 430, z: 24, g: 600 }); } shake(12, 420); boom(.3); buzz([70, 30, 60]); kick(); });
   const k = key; setTimeout(() => { if (k !== key || !playing || lost) return; for (const m of list) play(m); restId = null; save(); refresh(); kick(); }, isCalm() || !boss ? 0 : 480); restId = null; refresh(); kick(); return true;
@@ -2042,7 +2205,8 @@ const AIR = {
   smok: ['iskra', 'up', ['#ff8a2f', '#ffc23a'], 26, 12], drakula: ['nietoperz', 'bats', ['#1c082c', '#5a1a6a'], 9, 34], meduza: ['iskra', 'blink', ['#a8ffe0', '#ff9ae0'], 22, 17], minotaur: ['iskra', 'wind', ['#ffd98a', '#ffb070'], 20, 12],
   anubis: ['iskra', 'wind', ['#ffd98a', '#ff9a4a'], 32, 10], dzin: ['gwiazdka', 'up', ['#ffd23f', '#c89aff'], 16, 13], yeti: ['iskra', 'down', ['#d8e8ff', '#ffffff'], 38, 13], oni: ['platek', 'down', ['#ffb3e2', '#ff7ab8'], 20, 15],
   jaga: ['iskra', 'blink', ['#c8ff6a', '#ffe98a'], 26, 18], kraken: ['babel', 'up', ['#a9e8ff', '#8fb8ff'], 20, 15], nessie: ['mgla', 'wind', ['#cfe8ff', '#a0e8d0'], 9, 230], waz: ['pioro', 'down', ['#7fe3cf', '#ffd23f', '#ff7a9c'], 13, 20],
-  jezdziec: ['platek', 'down', ['#ff8a2f', '#d8502a', '#ffc23a'], 18, 16], anansi: ['iskra', 'blink', ['#ffe98a', '#ffb03a'], 26, 17], nian: ['iskra', 'up', ['#ff5a4a', '#ffd23f'], 28, 14], bunyip: ['babel', 'up', ['#a8ffe0', '#a9e8ff'], 18, 14]
+  jezdziec: ['platek', 'down', ['#ff8a2f', '#d8502a', '#ffc23a'], 18, 16], anansi: ['iskra', 'blink', ['#ffe98a', '#ffb03a'], 26, 17], nian: ['iskra', 'up', ['#ff5a4a', '#ffd23f'], 28, 14], bunyip: ['babel', 'up', ['#a8ffe0', '#a9e8ff'], 18, 14],
+  mapinguari: ['iskra', 'blink', ['#c8ff6a', '#ffe98a'], 28, 17], banshee: ['mgla', 'wind', ['#d8d0ff', '#a8ffe0'], 8, 210], fenrir: ['iskra', 'down', ['#ffffff', '#a9e8ff'], 34, 13], golem: ['iskra', 'wind', ['#ffd98a', '#e0a070'], 24, 11]
 };
 const air = T => {
   const q = lvl(); if (!q) return false; const [s, how, cols, n, z] = AIR[Art.KINDS[L.land || 0]], t = T / 1000, w = vw + 80, h = vh + 80;
@@ -2092,7 +2256,8 @@ const ATTACK = {
   smok: ['iskra', ['#ff5a1f', '#ffb03a', '#ffe98a'], 'stream', 60], drakula: ['nietoperz', ['#1c082c', '#6a1a6a', '#c4143f'], 'swarm', 30], meduza: ['iskra', ['#7fffd0', '#c8ff6a'], 'beam', 26], minotaur: ['cegla', ['#a05a40', '#c87a4a', '#7a3a30'], 'fall', 26],
   anubis: ['iskra', ['#ffd98a', '#f5a614'], 'stream', 60], dzin: ['gwiazdka', ['#c89aff', '#ffd23f', '#7fe3cf'], 'spin', 40], yeti: ['iskra', ['#ffffff', '#a9d8ff'], 'stream', 60], oni: ['odlamek', ['#8a86a0', '#c8c4dc', '#ff5a4a'], 'fall', 30],
   jaga: ['platek', ['#8fd83a', '#d4ff8a', '#ff8fd0'], 'spin', 38], kraken: ['babel', ['#a9e8ff', '#7ab8ff'], 'stream', 46], nessie: ['mgla', ['#e0f0ff', '#a0e8d0'], 'swarm', 22], waz: ['pioro', ['#7fe3cf', '#ffd23f', '#ff7a9c', '#8fb8ff'], 'swarm', 34],
-  jezdziec: ['iskra', ['#ff7a2f', '#ffd23f', '#a8ffe0'], 'stream', 46], anansi: ['iskra', ['#ffffff', '#ffe98a', '#c89aff'], 'stream', 40], nian: ['odlamek', ['#ff3d4e', '#ffd23f', '#7fe3cf'], 'fall', 30], bunyip: ['babel', ['#a9e8ff', '#5fc4ff', '#a8ffe0'], 'swarm', 40]
+  jezdziec: ['iskra', ['#ff7a2f', '#ffd23f', '#a8ffe0'], 'stream', 46], anansi: ['iskra', ['#ffffff', '#ffe98a', '#c89aff'], 'stream', 40], nian: ['odlamek', ['#ff3d4e', '#ffd23f', '#7fe3cf'], 'fall', 30], bunyip: ['babel', ['#a9e8ff', '#5fc4ff', '#a8ffe0'], 'swarm', 40],
+  mapinguari: ['platek', ['#58c838', '#8fd83a', '#2f8a3a'], 'stream', 46], banshee: ['iskra', ['#a8ffe0', '#d9b3ff', '#ffffff'], 'spin', 46], fenrir: ['iskra', ['#a9e8ff', '#ffffff', '#ffd23f'], 'stream', 40], golem: ['cegla', ['#b06a42', '#d08a5a', '#8a4a34'], 'fall', 30]
 };
 const strike = () => {
   if (!lvl()) return; const [s, cols, how, n] = ATTACK[L.boss], [x, y] = foeAt(), hits = (boss.hit || []).map(mid), glow = s === 'iskra', N = Math.ceil(n * lvl()); swish(.5, 220, 1500, .14); boom(.16, .22);
