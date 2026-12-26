@@ -21,19 +21,21 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cu
 button:focus-visible{outline:3px solid var(--btn);outline-offset:2px}
 .screen{min-height:100%;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .hem{width:100%;height:46px;flex:none;background:var(--btn);display:block}
-header{width:100%;max-width:520px;padding:8px 16px 0;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+#play{position:fixed;inset:0;height:100dvh;min-height:0;overflow:hidden}#play>*{position:relative}#play>#board{position:absolute;inset:0}
+header{width:100%;max-width:720px;padding:6px 8px 0;pointer-events:none;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 h1{font-size:1.625rem;line-height:1.1;font-weight:700;margin:0}
+header h1,#count,#pts:not(:empty){background:var(--felt);color:var(--dark);border-radius:12px;padding:5px 12px;font-size:1.25rem;line-height:1.2;box-shadow:0 0 0 1.5px var(--rim)}
 #count{display:flex;align-items:center;gap:6px;font-weight:700;font-size:1.375rem}
-#count svg{width:34px;height:30px}
-#say{min-height:44px;display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;text-align:center;font-size:1.25rem;font-weight:700;padding:2px 12px}
-#area{flex:1;width:100%;display:flex;align-items:center;justify-content:center}
-#board{position:relative;touch-action:manipulation;flex:none}
+#count svg{width:26px;height:24px}
+#play>#say{position:absolute;z-index:2;display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;text-align:center;font-weight:700;pointer-events:none;opacity:0}#play>#say.on{opacity:1}#sayt:not(:empty){background:var(--dark);color:var(--felt);border-radius:14px;padding:8px 16px;text-wrap:balance}#shuffle{pointer-events:auto}
+#area{flex:1;pointer-events:none}
+#board{touch-action:manipulation}
 #price{position:absolute;right:-3px;top:-7px;min-width:28px;padding:1px 5px;border-radius:10px;background:#d99a1c;box-shadow:0 0 0 1.5px #7a4a00;font-size:.875rem;font-weight:700}
 #pts{font-weight:700}#count.goldy rect{fill:#f3c65a}
 #board canvas{position:absolute;left:0;top:0;pointer-events:none}
 #cells button{position:absolute;border-radius:10px;pointer-events:none}
-#play nav{width:100%;max-width:520px;display:flex;flex-wrap:wrap;gap:8px;padding:8px 12px 14px;justify-content:center}
-#play nav button{flex:1 1 auto;min-height:60px;padding:6px 5px;border-radius:14px;background:var(--felt);color:var(--dark);position:relative;box-shadow:0 0 0 1.5px var(--rim),0 3px 0 1px #cbb798;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+#play nav{width:100%;max-width:720px;display:flex;flex-wrap:wrap;gap:6px;padding:4px 8px 8px;pointer-events:none;justify-content:center}
+#play nav button{pointer-events:auto;flex:1 1 auto;min-height:54px;padding:4px 5px;border-radius:14px;background:var(--felt);color:var(--dark);position:relative;box-shadow:0 0 0 1.5px var(--rim),0 3px 0 1px #cbb798;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
 #play nav button:active{transform:translateY(2px);box-shadow:0 0 0 1.5px var(--rim),0 1px 0 1px #cbb798}
 #play nav button:disabled{opacity:.45;cursor:default}
 #play nav svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
@@ -96,7 +98,16 @@ dialog .row{width:100%;min-height:52px;display:flex;justify-content:space-betwee
 dialog .main{width:100%;margin-top:12px}
 dialog p{margin:0 0 12px}
 claude-share{--claude-color:#1f5a54;--claude-height:48px}
-@media (max-height:600px){#say{min-height:40px}}
+#play.wide header{position:absolute;left:calc(5px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));width:var(--side);padding:2px 6px 0 2px;justify-content:center;gap:8px}
+#play.wide nav{position:absolute;right:env(safe-area-inset-right);top:0;bottom:0;width:112px;flex-flow:column nowrap;padding:8px}#play.wide nav button{flex:0 1 84px;min-height:46px}
+#play.wide nav button{font-size:1rem}@media (max-width:345px){#play nav{gap:4px;padding:4px 4px 6px}#play nav button{font-size:.9375rem;padding:4px 2px}}
+.fs{min-height:40px;padding:0 14px;border-radius:12px;font-weight:700}#full2{box-shadow:0 0 0 1.5px currentColor}
+@media (orientation:landscape) and (min-width:800px){
+#home{padding:env(safe-area-inset-top) env(safe-area-inset-right) 12px calc(112px + env(safe-area-inset-left))}#top{max-width:none;padding:0 24px}
+#tabs{top:0;right:auto;width:calc(112px + env(safe-area-inset-left));flex-direction:column;border:0;border-right:2px solid var(--rim);padding:0 0 0 env(safe-area-inset-left)}#tabs button{max-width:none;min-height:0}#tabs button[aria-current=page]{box-shadow:inset 5px 0 0 var(--nitka)}
+#quilt{flex:1;display:grid;grid-template:"k t" 1fr "k a" 1fr/auto minmax(280px,440px);justify-content:center;column-gap:40px}#qtext{grid-area:t;align-self:end}#qwrap{grid-area:k;align-self:center}.act{grid-area:a;align-self:start}
+#panel{max-width:1240px;padding:0 24px 20px;display:grid;grid-template-columns:1fr 1fr;column-gap:16px}#panel>*{grid-column:1/-1}#panel>.mode{grid-column:auto}#panel>.back{justify-self:start}.ach{grid-template-columns:1fr 1fr}.month button{max-height:64px}.cards{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+}
 @media (prefers-reduced-motion:reduce){#slots button.free{animation:none;background:#ffffff70}#qdone{transition:none}}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
@@ -105,20 +116,21 @@ claude-share{--claude-color:#1f5a54;--claude-height:48px}
 </head>
 <body>
 <main id="play" class="screen" hidden>
-  <canvas class="hem" aria-hidden="true"></canvas>
+  <div id="board"><canvas id="cv" aria-hidden="true"></canvas><div id="cells"></div></div>
   <header><h1 id="title"></h1><span id="pts"></span><div id="count" role="img"><svg viewBox="0 0 34 30" aria-hidden="true"><rect x="9" y="8" width="20" height="20" rx="4" fill="#1f5a54" stroke="#123b37" stroke-width="2"/><rect x="4" y="3" width="20" height="20" rx="4" fill="#fffbf2" stroke="#8a7258" stroke-width="2"/><path d="M14 18c-4-3-6-5-6-7.500a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 2.500-2 4.500-6 7.500z" fill="#b8232f"/></svg><span id="pairs">0</span></div></header>
   <div id="say" aria-live="polite"><span id="sayt"></span><button id="shuffle" class="main small" hidden>Przełóż kafelki</button></div>
-  <div id="area"><div id="board"><canvas id="cv" aria-hidden="true"></canvas><div id="cells"></div></div></div>
+  <div id="area"></div>
   <nav aria-label="Pomoc">
     <button id="undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4L3 9l5 5M3 9h11a6 6 0 0 1 0 12h-4"/></svg>Cofnij</button>
     <button id="hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21h6M9.500 17.500h5M9 15a6.500 6.500 0 1 1 6 0z"/></svg>Podpowiedź</button>
     <button id="third"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3v9a7 7 0 0 0 14 0V3h-5v9a2 2 0 0 1-4 0V3zM5 7h5M14 7h5"/></svg><span>Magnes</span><i id="price" style="font-style:normal"></i></button>
     <button id="menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Menu</button>
+    <button id="full" class="fs" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg><span>Cały ekran</span></button>
   </nav>
 </main>
 <div id="home" class="screen" hidden>
   <canvas class="hem" aria-hidden="true"></canvas>
-  <div id="top"><span id="level"></span><span id="coins"></span></div>
+  <div id="top"><span id="level"></span><button id="full2" class="fs" hidden>Cały ekran</button><span id="coins"></span></div>
   <main id="quilt">
     <div id="qtext"><button id="qprev" aria-label="Poprzednia kołdra">‹</button><div><h1 id="qtitle"></h1><span id="qsub" aria-live="polite"></span></div><button id="qnext" aria-label="Następna kołdra">›</button></div>
     <div id="qwrap"><canvas id="qback"></canvas><canvas id="qdone"></canvas><div id="slots"></div></div>
@@ -1040,7 +1052,7 @@ const pl = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 &
 const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, quilts: 0, chal: 0 };
 // Zmiana numeru zasad kasuje tylko rozpoczęte plansze mahjonga. Kołdry, guziki i reszta postępu zostają.
 const RULES = 4;
-const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false } });
+const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false, full: true } });
 let S = fresh();
 const merge = s => { const f = fresh(), o = { ...f, ...s }; for (const k of ['own', 'use', 'st', 'lin', 'set']) o[k] = { ...f[k], ...(s[k] || {}) }; if (s.rules !== RULES) { for (const k in o.games) if (!('tom'.includes(k[0]) || k[0] === 'f' && !k.includes(':p:'))) delete o.games[k]; if (!o.games[o.last]) o.last = null; o.rules = RULES; } return o; };
 const valid = s => s && s.v === 3 && Array.isArray(s.q) && s.games && s.set;
@@ -1123,12 +1135,13 @@ const music = () => {
 };
 
 // Plansza na Canvas: haft to tysiące ściegów, więc rysujemy je raz i potem tylko przesuwamy gotowe obrazki.
-const cv = $('cv'), PAD = 10, ASPECT = 1.15, TH = .13;
-let g = cv.getContext('2d'), key, L, B, G, I, sel = -1, hinted = null, fx = [], finishing = 0, dpr = 1, spr = {}, haft, cloth, order = [], raf = 0, RED = [], peek = [], sprint = null, playing = false;
-let W = 60, H = 69, D = 8, minX = 0, minY = 0, cw = 0, ch = 0, bh = 0, tw = 0, BY = PAD, lost = false; // BY: góra planszy, nad nią są okienka
-const X = i => PAD + D + (L.slots[i][0] - minX) * W - L.slots[i][2] * D, Y = i => BY + D + (L.slots[i][1] * ASPECT - minY) * W - L.slots[i][2] * D;
+const cv = $('cv'), ASPECT = 1.15, TH = .13;
+let g = cv.getContext('2d', { alpha: false }), key, L, B, G, I, sel = -1, hinted = null, fx = [], finishing = 0, dpr = 1, spr = {}, haft, cloth, order = [], raf = 0, RED = [], peek = [], sprint = null, playing = false;
+let W = 60, H = 69, D = 8, minX = 0, minY = 0, cw = 0, ch = 0, bh = 0, tw = 0, lost = false;
+let vw = 0, vh = 0, OX = 0, BY = 0, SX = 0, SY = 0, at = [], clothId = ''; // ekran, lewy górny róg planszy, środek i góra okienek, miejsca kostek na ekranie
+const X = i => OX + D + (at[i][0] - minX) * W - L.slots[i][2] * D, Y = i => BY + D + (at[i][1] * ASPECT - minY) * W - L.slots[i][2] * D;
 const mid = i => [X(i) + W / 2, Y(i) + H / 2], tri = () => L.mode === 'tri', slot = () => L.mode === 'slot', mem = () => L.mode === 'mem';
-const trayAt = k => slot() ? [PAD + cw / 2 + (k - 1.5) * (tw + 12), PAD + tw * ASPECT / 2 + 5] : [PAD + (k + .5) * cw / Engine.TRAY, PAD + bh + tw * ASPECT * .5 + 9], sideAt = k => [PAD + (k + .5) * cw / Engine.TRAY, PAD + bh + tw * ASPECT * 1.5 + 18];
+const trayAt = k => slot() ? [SX + (k - 1.5) * (tw + 12), SY + tw * ASPECT / 2] : [OX + (k + .5) * cw / Engine.TRAY, BY + bh + tw * ASPECT * .5 + 9], sideAt = k => [OX + (k + .5) * cw / Engine.TRAY, BY + bh + tw * ASPECT * 1.5 + 18];
 
 const TIPS = {
   slot: [8, 'Cztery okienka', 'Dotknij odkrytej kostki, a wskoczy do okienka na górze. Dwie takie same znikają. Cztery różne kończą grę.'],
@@ -1141,12 +1154,12 @@ const open = (k, opt = {}) => {
   if (k[0] === 's') { G.m = []; G.p = []; } else sprint = null;
   B = Engine.replay(L, G.m); I = Engine.info(L);
   if (k[0] !== 's') S.last = k;
-  order = L.slots.map((_, i) => i).sort((a, b) => { const p = L.slots[a], q = L.slots[b]; return p[2] - q[2] || p[0] + p[1] - q[0] - q[1] || p[0] - q[0]; });
+  at = L.slots; order = L.slots.map((_, i) => i).sort((a, b) => { const p = L.slots[a], q = L.slots[b]; return p[2] - q[2] || p[0] + p[1] - q[0] - q[1] || p[0] - q[0]; });
   sel = -1; hinted = null; fx = []; finishing = 0; flash = ''; peek = []; lost = false; trimGames();
   show('play'); playing = true;
   $('cells').innerHTML = order.map(i => `<button data-i="${i}"></button>`).join('');
   $('third').querySelector('span').textContent = tri() ? 'Odłóż' : 'Magnes'; $('third').hidden = L.mode === 'onet' || mem() || !!sprint; $('undo').hidden = mem();
-  layout(); refresh(); save(); if (S.set.music) music();
+  refresh(); layout(); save(); if (S.set.music) music();
   if (Engine.done(L, B)) { finish(true); return; }
   if (isLost()) return lose();
   if (key === 'q:0:0' || opt.quiet) return;
@@ -1157,25 +1170,41 @@ const open = (k, opt = {}) => {
 const trimGames = () => { const o = Object.keys(S.games).filter(k => k[0] !== 'q').sort((a, b) => (S.games[b].at || 0) - (S.games[a].at || 0)); for (const k of o.slice(30)) delete S.games[k]; };
 const layout = () => {
   if (!playing) return;
-  $('board').style.width = $('board').style.height = '0px';
-  const lift = slot() ? .1 : TH, cols = Math.max(...L.slots.map(s => s[0])) + 1, rows = Math.max(...L.slots.map(s => s[1])) + 1;
-  minX = Math.min(...L.slots.map(s => s[0] - s[2] * lift)); minY = Math.min(...L.slots.map(s => s[1] * ASPECT - s[2] * lift)); // piętra wystają w lewo i w górę
-  const uw = cols - minX + 3 * lift, uh = rows * ASPECT - minY + 3 * lift, side = tri() && B.side.length;
-  const aw = Math.min(document.documentElement.clientWidth, 640) - 2 * PAD - 4, ah = $('area').clientHeight - 2 * PAD - 4, tr = tri() ? (side ? 2 : 1) * ASPECT / 7 : 0;
-  // tacka ma 7 miejsc na szerokość planszy
-  if (slot()) W = Math.max(Math.min(aw / uw, (ah - 24) / (uh + 1.06 * ASPECT), 104), Math.min(34, aw / uw)); // nad planszą rząd okienek
-  else W = Math.max(Math.min(aw / uw, tri() ? (ah - (side ? 34 : 18)) / (uh + uw * tr) : ah / uh, 104), Math.min(tri() ? 36 : 42, aw / uw));
-  H = W * ASPECT; D = W * lift; dpr = Math.min(devicePixelRatio || 1, 2.5); cw = uw * W; bh = uh * W; tw = tri() ? cw / 7 : slot() ? W * 1.06 : 0; BY = slot() ? PAD + tw * ASPECT + 20 : PAD; ch = BY - PAD + bh + (tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0);
-  const w = cw + 2 * PAD, h = ch + 2 * PAD;
-  Object.assign($('board').style, { width: w + 'px', height: h + 'px' }); Object.assign(cv.style, { width: w + 'px', height: h + 'px' }); cv.width = w * dpr; cv.height = h * dpr;
+  const P = $('play'), wideNow = P.clientWidth > P.clientHeight * 1.15 && P.clientWidth >= 560; P.classList.toggle('wide', wideNow);
+  const css = getComputedStyle(P), pad = k => parseFloat(css['padding' + k]) || 0, x0 = pad('Left') + 5, y0 = pad('Top') + 5; vw = P.clientWidth; vh = P.clientHeight;
+  const nav = P.querySelector('nav'), head = P.querySelector('header'), lift = slot() ? .1 : TH, side = tri() && B.side.length;
+  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - 5, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : nav.offsetTop - 2, ah = bottom - top;
+  // Na szerokim ekranie próbujemy też planszy obróconej na bok i okienek obok niej. Wygrywa układ z największymi kostkami.
+  const fit = (turn, beside) => {
+    const p = L.slots.map(([x, y, z]) => turn ? [y, x, z] : [x, y, z]), left = Math.min(...p.map(s => s[0] - s[2] * lift)), up = Math.min(...p.map(s => s[1] * ASPECT - s[2] * lift));
+    const uw = Math.max(...p.map(s => s[0])) + 1 - left + 2 * lift, uh = (Math.max(...p.map(s => s[1])) + 1) * ASPECT - up + 2 * lift;
+    let w; if (wideNow) { const free = x1 - x0 - (beside ? 64 : 176); w = Math.min(free / (uw + (beside ? 4.24 : 0)), slot() && !beside ? (ah - 28) / (uh + 1.06 * ASPECT) : tri() ? (ah - (side ? 34 : 18)) / (uh + uw * (side ? 2 : 1) * ASPECT / 7) : ah / uh); }
+    else w = Math.min((x1 - x0) / uw, slot() ? (ah - 28) / (uh + 1.06 * ASPECT) : tri() ? (ah - (side ? 34 : 18)) / (uh + uw * (side ? 2 : 1) * ASPECT / 7) : ah / uh); // tacka ma 7 miejsc na szerokość planszy
+    return { p, left, up, uw, uh, beside, w: Math.min(w, 170) };
+  };
+  let best = fit(false, false); if (wideNow) { const more = []; if (slot()) more.push(fit(false, true)); if (L.mode !== 'pair') { more.push(fit(true, false)); if (slot()) more.push(fit(true, true)); } for (const m of more) if (m.w > best.w * 1.06) best = m; }
+  at = best.p; minX = best.left; minY = best.up; W = best.w; H = W * ASPECT; D = W * lift; cw = best.uw * W; bh = best.uh * W; dpr = Math.min(devicePixelRatio || 1, 2.5, Math.sqrt(6e6 / (vw * vh)));
+  if (wideNow) {
+    tw = tri() ? cw / 7 : slot() ? W * 1.06 : 0; if (best.beside) tw = Math.max(tw, Math.min(W * 1.35, tw + (x1 - x0 - cw - 4 * (tw + 12) - 12) * .12)); const need = best.beside ? 4 * (tw + 12) + 12 : 168, spare = x1 - x0 - need - cw; OX = x0 + need + spare / 2; P.style.setProperty('--side', OX - x0 + 'px');
+    const low = tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0, high = slot() && !best.beside ? tw * ASPECT + 22 : 0; BY = y0 + high + Math.max(0, ah - high - low - bh) / 2;
+    SX = best.beside ? x0 + (OX - x0) / 2 : OX + cw / 2; SY = best.beside ? head.offsetTop + head.offsetHeight + 12 : BY - high + 6;
+    Object.assign($('say').style, { left: x0 + 'px', width: OX - x0 - 6 + 'px', top: (best.beside ? SY + tw * ASPECT + 16 : head.offsetTop + head.offsetHeight + 12) + 'px', bottom: '' });
+  } else {
+    P.style.setProperty('--side', '0px'); OX = x0 + (x1 - x0 - cw) / 2;
+    if (slot()) { const spare = Math.max(0, ah - 28 - bh - W * 1.06 * ASPECT); tw = Math.min(W * 1.3, (vw - 70) / 4, W * 1.06 + spare * .5 / ASPECT); const rest = Math.max(0, ah - 28 - bh - tw * ASPECT); SX = vw / 2; SY = top + 6 + rest * .25; BY = SY + tw * ASPECT + 16 + rest * .3; }
+    else { tw = tri() ? cw / 7 : 0; BY = top + Math.max(0, ah - bh - (tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0)) / 2; }
+    Object.assign($('say').style, { left: '0', width: '100%', top: '', bottom: vh - bottom + 4 + 'px' });
+  }
+  Object.assign(cv.style, { width: vw + 'px', height: vh + 'px' }); cv.width = vw * dpr; cv.height = vh * dpr;
   for (const b of $('cells').children) Object.assign(b.style, { left: X(+b.dataset.i) + 'px', top: Y(+b.dataset.i) + 'px', width: W + 'px', height: H + 'px' });
-  cloth = Art.canvas(cw * dpr, bh * dpr); Art.weave(cloth.getContext('2d'), cloth.width, cloth.height, L.ground, dpr);
-  haft = Art.canvas(cw * dpr, bh * dpr); const q = haft.getContext('2d'); q.scale(dpr, dpr); q.pxScale = dpr; Art.pattern(q, L.tint, L.c, cw, bh, L.style);
-  under = Art.canvas(cv.width, cv.height); { const g = under.getContext('2d'); g.scale(dpr, dpr);
-  g.save(); g.shadowColor = 'rgba(30,20,14,.45)'; g.shadowBlur = 8 * dpr; g.shadowOffsetY = 2 * dpr; g.fillStyle = L.ground; g.beginPath(); g.roundRect(PAD - 4, BY - 4, cw + 8, bh + 8, 9); g.fill(); g.restore();
-  g.drawImage(cloth, PAD, BY, cw, bh);
-  g.strokeStyle = 'rgba(58,42,32,.28)'; g.lineWidth = 1.5; g.setLineDash([6, 5]); g.beginPath(); g.roundRect(PAD, BY, cw, bh, 6); g.stroke(); g.setLineDash([]);
-    g.globalAlpha = .6; g.drawImage(haft, PAD, BY, cw, bh); }
+  // Len z haftem zajmuje cały ekran. Drugi raz szyjemy go tylko po zmianie planszy, rozmiaru albo tła.
+  const id = [key, vw, vh, dpr, S.use.bg].join('|');
+  if (id !== clothId) {
+    clothId = id; const ground = S.use.bg === 'len' ? L.ground : Art.BGS[S.use.bg][1];
+    cloth = Art.canvas(vw * dpr, vh * dpr); Art.weave(cloth.getContext('2d'), cloth.width, cloth.height, ground, dpr);
+    haft = Art.canvas(vw * dpr, vh * dpr); const q = haft.getContext('2d'); q.scale(dpr, dpr); q.pxScale = dpr; Art.pattern(q, L.tint, L.c, vw, vh, L.style);
+    under = Art.canvas(cv.width, cv.height); const g = under.getContext('2d'); g.drawImage(cloth, 0, 0); g.globalAlpha = .5; g.drawImage(haft, 0, 0);
+  }
   rest = Art.canvas(cv.width, cv.height); restId = null;
   const th = Art.THREADS[S.use.thread]; RED = th.slice(1); spr = {}; draw();
 };
@@ -1210,10 +1239,10 @@ const small = (m, [x, y], s = 1) => tile(m, x - W / 2, y - H / 2, tw / W * .93 *
 const draw = () => {
   raf = 0; if (!playing) return;
   const T = now(), calm = isCalm(); let live = false;
-  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.drawImage(under, 0, 0, cv.width / dpr, cv.height / dpr);
   const vivid = finishing ? clamp((T - finishing) / 350) : 0; if (finishing && vivid < 1) live = true;
-  if (vivid) { g.globalAlpha = vivid; g.drawImage(haft, PAD, BY, cw, bh); g.globalAlpha = 1; }
+  if (vivid) { g.globalAlpha = vivid; g.drawImage(haft, 0, 0, vw, vh); g.globalAlpha = 1; }
   fx = fx.filter(f => T - f.t < f.len); if (fx.length) live = true;
   // haft rozkwita na odsłoniętym miejscu
   for (const f of fx) if (f.kind === 'pair' || (f.kind === 'tray' && slot())) for (const i of f.tiles) if (!L.slots[i][2]) {
@@ -1221,7 +1250,7 @@ const draw = () => {
     const [x, y] = mid(i), a = x - W / 2 + D * .5, b = y - H / 2 + D * .5;
     g.save(); g.beginPath(); g.rect(a, b, W, H); g.clip(); g.beginPath(); g.rect(a, b, W, H);
     for (let n = 0; n < 32; n++) { const q = n * Math.PI / 16, r = u * W * (n % 2 ? .65 : 1); g[n ? 'lineTo' : 'moveTo'](x + Math.cos(q) * r, y + Math.sin(q) * r); }
-    g.closePath(); g.clip('evenodd'); g.drawImage(cloth, (a - PAD) * dpr, (b - BY) * dpr, W * dpr, H * dpr, a, b, W, H); g.restore();
+    g.closePath(); g.clip('evenodd'); g.drawImage(cloth, a * dpr, b * dpr, W * dpr, H * dpr, a, b, W, H); g.restore();
   }
   const first = key === 'q:0:0' && !G.m.length && sel < 0, guide = first ? firstPair() : hinted, wob = calm ? .8 : .55 + .45 * Math.sin(T / 260);
   if (guide && !calm) live = true;
@@ -1253,7 +1282,7 @@ const draw = () => {
     if (slot()) { // pełne okienka robią się czerwone, zanim będzie za późno
       const n = B.tray.length; for (let k = 0; k < Engine.SLOTS; k++) { const [x, y] = trayAt(k), w = tw + 8, h = tw * ASPECT + 8; g.beginPath(); g.roundRect(x - w / 2, y - h / 2, w, h, W * .16); g.fillStyle = '#1f5a54'; g.fill(); g.lineWidth = n >= 3 ? 3.5 : 2.5; g.strokeStyle = n >= 3 ? '#e2483d' : '#d99a1c'; g.stroke(); g.setLineDash([4, 4]); g.strokeStyle = '#ffffff66'; g.lineWidth = 1.3; g.beginPath(); g.roundRect(x - w / 2 + 5, y - h / 2 + 5, w - 10, h - 10, W * .1); g.stroke(); g.setLineDash([]); }
     } else {
-    g.fillStyle = Art.SKINS[S.use.skin][5]; g.strokeStyle = Art.SKINS[S.use.skin][6]; g.lineWidth = 2; g.beginPath(); g.roundRect(PAD - 4, PAD + bh + 5, cw + 8, tw * ASPECT + 9, 10); g.fill(); g.stroke();
+    g.fillStyle = Art.SKINS[S.use.skin][5]; g.strokeStyle = Art.SKINS[S.use.skin][6]; g.lineWidth = 2; g.beginPath(); g.roundRect(OX - 4, BY + bh + 5, cw + 8, tw * ASPECT + 9, 10); g.fill(); g.stroke();
     g.setLineDash([4, 4]); g.strokeStyle = '#ffffff66'; g.lineWidth = 1.3; for (let k = 0; k < 7; k++) { const [x, y] = trayAt(k); g.beginPath(); g.roundRect(x - tw * .43, y - tw * ASPECT * .45, tw * .86, tw * ASPECT * .9, 5); g.stroke(); } g.setLineDash([]); }
     tray.forEach((m, k) => { if (fly.some(q => q.at === k && q.face === m)) return; const hit = f && f.hit.includes(k), z = hit ? 1 - inn(clamp((T - f.t - 260) / 220)) : 1; if (z > .03) small(m, trayAt(k), z * (hit && z === 1 ? 1.06 : 1)); });
     B.side.forEach((m, k) => small(m, sideAt(k)));
@@ -1282,7 +1311,7 @@ const nope = (i, b) => { fx = fx.filter(f => f.kind !== 'blocked'); if (!isCalm(
 const pairFx = (ev, delay = 0, big = false) => {
   for (let e = ev, d = delay; e; e = e.extra, d += 260) {
     const [i, j] = e.tiles, a = mid(i), b = mid(j), flip = e.path ? false : a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]), T = flip ? [j, i] : [i, j], F = flip ? [e.faces[1], e.faces[0]] : e.faces, P = T.map(mid), path = e.path ? e.path.map(mid) : null, wait = path ? 60 + Math.min(260, path.length * 34) : 60;
-    const lim = v => Math.max(PAD + W, Math.min(PAD + cw - W - D, v)), c = path ? along(path, .5) : [lim((P[0][0] + P[1][0]) / 2), (P[0][1] + P[1][1]) / 2];
+    const lim = v => Math.max(OX + W, Math.min(OX + cw - W - D, v)), c = path ? along(path, .5) : [lim((P[0][0] + P[1][0]) / 2), (P[0][1] + P[1][1]) / 2];
     const p2 = along(path || P, .45); fx.push({ kind: 'pair', tiles: T, faces: F, from: P, path, dir: path ? (p2[0] > c[0] ? 1 : -1) : 0, to: c, wait, hit: wait + FLY - 60, big, t: now() + d, len: d + wait + FLY - 60 + HUG + POP });
   }
 };
@@ -1335,6 +1364,7 @@ const refresh = () => {
   $('undo').disabled = !G.m.length || mem() || lost; $('hint').disabled = stuck || over || lost; $('third').disabled = over || lost || (tri() ? !B.tray.length : !Engine.magnet(L, B)); $('price').hidden = tri(); $('price').textContent = '30';
   $('shuffle').hidden = !stuck || (tri() && B.tray.length > 0);
   $('sayt').textContent = stuck ? (tri() && B.tray.length ? 'Tacka jest pełna. Odłóż trzy albo cofnij' : 'Brak par.') : flash || (key === 'q:0:0' && G.m.length < 2 ? 'Dotknij obu podświetlonych kostek' : '');
+  $('say').classList.toggle('on', !!$('sayt').textContent || stuck);
   for (const b of $('cells').children) {
     const i = +b.dataset.i, m = B.t[i]; b.disabled = m < 0; b.hidden = m < 0; if (m < 0) continue;
     const c = Engine.blockers(L, B, i), hide = mem() ? !peek.some(p => p.i === i && !p.end) : I.hid.has(i) && c;
@@ -1352,7 +1382,7 @@ setInterval(() => { // czas liczymy tylko na widocznej planszy
 $('board').addEventListener('pointerdown', e => {
   if (e.button) return; wake(); if (Engine.done(L, B)) return finishing ? leave() : undefined;
   const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-  if (tri() && y > PAD + bh + tw * ASPECT + 14 && B.side.length) { const k = Math.floor((x - PAD) / (cw / 7)); if (k >= 0 && k < B.side.length) return B.tray.length >= Engine.TRAY ? nope(0, { why: 'full', by: [] }) : play([-3, k]); }
+  if (tri() && y > BY + bh + tw * ASPECT + 14 && B.side.length) { const k = Math.floor((x - OX) / (cw / 7)); if (k >= 0 && k < B.side.length) return B.tray.length >= Engine.TRAY ? nope(0, { why: 'full', by: [] }) : play([-3, k]); }
   for (let n = order.length - 1; n >= 0; n--) { const i = order[n]; if (B.t[i] >= 0 && x >= X(i) && x < X(i) + W + D * .5 && y >= Y(i) && y < Y(i) + H + D * .5) return tap(i); }
 });
 $('cells').addEventListener('click', e => { if (e.detail === 0 && e.target.dataset.i) { wake(); tap(+e.target.dataset.i); } });
@@ -1518,7 +1548,7 @@ const quiltFrame = (q, w, h, b, d, done) => { // tło i girlanda na ramie
   return c;
 };
 const sizeQuilt = () => {
-  const aw = Math.min(document.documentElement.clientWidth - 24, 520), ah = innerHeight - 46 - 48 - 74 - 76 - 74;
+  const wide = matchMedia('(orientation:landscape) and (min-width:800px)').matches, aw = wide ? innerWidth - 112 - 340 - 60 : Math.min(document.documentElement.clientWidth - 16, 900), ah = innerHeight - 46 - 48 - (wide ? 20 : 74 + 76 + 74);
   cellQ = Math.floor(Math.max(50, Math.min(aw / 3.44, ah / 4.44))); const b = Math.round(cellQ * .22), w = cellQ * 3 + 2 * b, h = cellQ * 4 + 2 * b, d = Math.min(devicePixelRatio || 1, 3);
   Object.assign($('qwrap').style, { width: w + 'px', height: h + 'px' }); Object.assign($('slots').style, { left: b + 'px', top: b + 'px', width: cellQ * 3 + 'px', height: cellQ * 4 + 'px', gridAutoRows: cellQ + 'px' });
   for (const [id, done] of [['qback', 0], ['qdone', 1]]) { const c = quiltFrame(viewQ, w, h, b, d, done); c.id = id; c.style.opacity = $(id).style.opacity; $(id).replaceWith(c); }
@@ -1542,7 +1572,7 @@ const sewIn = d => {
 // Kwadrat czeka nad kołdrą, aż gracz wskaże miejsce.
 const hover = () => {
   $('fly')?.remove(); const c = patchFor(placing.q, { k: placing.k, st: placing.stars }); c.id = 'fly'; c.style.width = c.style.height = cellQ + 'px'; document.body.append(c);
-  const r = $('next').parentElement.getBoundingClientRect(), f = placing.from, sc = Math.min(.82, 76 / cellQ), to = `translate(${innerWidth / 2 - cellQ * sc / 2}px,${r.top + r.height / 2 - cellQ * sc / 2}px) scale(${sc}) rotate(-4deg)`;
+  const r = $('next').parentElement.getBoundingClientRect(), f = placing.from, sc = Math.min(.82, 76 / cellQ), to = `translate(${r.left + r.width / 2 - cellQ * sc / 2}px,${r.top + r.height / 2 - cellQ * sc / 2}px) scale(${sc}) rotate(-4deg)`;
   if (f && !isCalm()) c.animate([{ transform: `translate(${f.left}px,${f.top}px) scale(${f.width / cellQ},${f.height / cellQ})` }, { transform: to }], { duration: 650, easing: 'cubic-bezier(.3,.9,.3,1)' }); c.style.transform = to;
 };
 const place = i => {
@@ -1618,10 +1648,19 @@ $('home').addEventListener('click', e => {
   }
   if (a === 'settings') settings();
 });
+// ---------- pełny ekran ----------
+// Na dotyk gra sama chowa paski przy pierwszym dotknięciu. Kto z tego wyjdzie, nie jest wciągany z powrotem. Na laptopie jest przycisk.
+const touch = matchMedia('(pointer: coarse)').matches; let fullTried = false;
+const fullScreen = on => { const p = on ? !document.fullscreenElement && document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) : document.fullscreenElement && document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); };
+if (document.fullscreenEnabled) {
+  if (touch) addEventListener('click', e => { if (e.target.closest?.('dialog') || fullTried || !S.set.full || matchMedia('(display-mode: fullscreen)').matches) return; fullTried = true; fullScreen(true); }, true);
+  else for (const id of ['full', 'full2']) { $(id).hidden = false; $(id).onclick = () => fullScreen(!document.fullscreenElement); }
+  document.addEventListener('fullscreenchange', () => { const t = document.fullscreenElement ? 'Zwykły ekran' : 'Cały ekran'; $('full').querySelector('span').textContent = $('full2').textContent = t; });
+}
 // ---------- menu i ustawienia ----------
-const OPT = [['sound', 'Dźwięk'], ['music', 'Spokojna muzyka'], ['vib', 'Wibracje'], ['dim', 'Przyciemniaj zablokowane'], ['pts', 'Punkty na planszy'], ['time', 'Czas na planszy'], ['calm', 'Mniej ruchu']];
+const OPT = [['sound', 'Dźwięk'], ['music', 'Spokojna muzyka'], ['vib', 'Wibracje'], ['dim', 'Przyciemniaj zablokowane'], ['pts', 'Punkty na planszy'], ['time', 'Czas na planszy'], ['calm', 'Mniej ruchu'], ...(document.fullscreenEnabled && touch ? [['full', 'Pełny ekran']] : [])];
 const settings = () => { $('opts').innerHTML = OPT.map(([k, t]) => `<button class="row" role="switch" aria-checked="${S.set[k]}" data-opt="${k}">${t}<i class="sw"></i></button>`).join(''); $('backup').value = ''; if (!$('dset').open) $('dset').showModal(); };
-$('opts').onclick = e => { const k = e.target.closest('[data-opt]')?.dataset.opt; if (!k) return; S.set[k] = !S.set[k]; wake(); save(); if (k === 'vib') buzz(20); if (k === 'music') music(); e.target.closest('button').setAttribute('aria-checked', S.set[k]); refresh(); kick(); };
+$('opts').onclick = e => { const k = e.target.closest('[data-opt]')?.dataset.opt; if (!k) return; S.set[k] = !S.set[k]; wake(); save(); if (k === 'vib') buzz(20); if (k === 'music') music(); if (k === 'full') fullScreen(S.set.full); e.target.closest('button').setAttribute('aria-checked', S.set[k]); refresh(); kick(); };
 $('setclose').onclick = () => { $('dset').close(); if (!playing) redraw(); };
 $('menu').onclick = () => { const done = Engine.done(L, B); $('mrestart').hidden = !!sprint || done; $('mshuffle').hidden = done || lost || !slot() || !G.m.length; $('dmenu').showModal(); };
 // Przycisk Wstecz w aplikacji na Androida; fałsz znaczy, że nie ma już dokąd wracać
@@ -1674,7 +1713,7 @@ if (hot?.ready) hot.ready(d => start(d)); else start(hot?.data);
   document.getElementById('instok').onclick = () => { d.close(); pytanie?.prompt(); };
   document.getElementById('instno').onclick = () => { sessionStorage.nieteraz = 1; d.close(); };
   // W zainstalowanej grze systemowy przycisk Wstecz cofa o jeden ekran
-  if (matchMedia('(display-mode: standalone)').matches) {
+  if (matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches) {
     const zapas = () => { if (history.state !== 'gra') history.pushState('gra', ''); };
     addEventListener('pointerup', zapas);
     addEventListener('popstate', () => { if (window.goBack()) zapas(); else history.back(); });
