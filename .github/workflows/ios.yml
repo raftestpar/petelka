@@ -10,18 +10,26 @@ concurrency:
 permissions: { contents: read }
 jobs:
   ios:
+    name: ${{ matrix.nazwa }}
     runs-on: macos-latest
     timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nazwa: iphone, model: iPhone 17 Pro Max }
+          - { nazwa: ipad, model: iPad Pro 13 }
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
       - run: xcodebuild -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Debug -sdk iphonesimulator -derivedDataPath sklepy/ios/build -quiet build
       # Ta sama wersja, która pójdzie do sklepu, jeszcze bez podpisu
-      - run: xcodebuild -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Release -sdk iphoneos -derivedDataPath sklepy/ios/build -quiet CODE_SIGNING_ALLOWED=NO build
-      - run: bash sklepy/test/ios.sh "iPhone 17 Pro Max" iphone
-      - run: bash sklepy/test/ios.sh "iPad Pro 13" ipad
+      - if: matrix.nazwa == 'iphone'
+        run: xcodebuild -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Release -sdk iphoneos -derivedDataPath sklepy/ios/build -quiet CODE_SIGNING_ALLOWED=NO build
+      - run: bash sklepy/test/ios.sh "${{ matrix.model }}" ${{ matrix.nazwa }}
+        timeout-minutes: 22
       - if: always()
         run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && cat wynik/*.txt
       - if: always()
         uses: actions/upload-artifact@v4
-        with: { name: ios, path: wynik }
+        with: { name: '${{ matrix.nazwa }}', path: wynik }

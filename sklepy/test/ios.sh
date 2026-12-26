@@ -1,5 +1,5 @@
 # Uruchamia grę w symulatorze iPhone'a albo iPada i robi zrzuty: ios.sh "iPhone 17 Pro Max" iphone
-set -ex
+PS4="+ \t "; set -ex
 mkdir -p wynik; U=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
 d=[x for k,v in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in k for x in v if x['name'].startswith(sys.argv[1])]
