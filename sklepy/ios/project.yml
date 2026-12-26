@@ -1,0 +1,35 @@
+# Projekt Xcode powstaje z tego pliku: xcodegen generate
+name: Mythjong
+options: { bundleIdPrefix: pl.mythjong, deploymentTarget: { iOS: "16.4" }, developmentLanguage: en }
+targets:
+  Mythjong:
+    type: application
+    platform: iOS
+    sources:
+      - Zrodla
+      - Assets.xcassets
+      - PrivacyInfo.xcprivacy
+      - { path: ../gra/index.html, buildPhase: resources }
+      - { path: ../most.js, buildPhase: resources }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: pl.mythjong.game
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Mythjong
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, pl]
+        LSApplicationCategoryType: public.app-category.board-games
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: { UIColorName: noc }
+        UIStatusBarHidden: true
+        UIViewControllerBasedStatusBarAppearance: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

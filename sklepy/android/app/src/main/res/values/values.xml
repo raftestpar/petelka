@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <color name="noc">#1c0b3a</color>
+  <style name="Gra" parent="android:Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/noc</item>
+  </style>
+  <string name="stary_tytul">Mythjong needs an update</string>
+  <string name="stary_opis">Update “Android System WebView” and “Chrome” in the Play Store, then open Mythjong again.</string>
+  <string name="zamknij">Close</string>
+</resources>

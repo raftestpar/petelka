@@ -1,0 +1,16 @@
+// Łączy grę z telefonem w wersjach do Google Play i App Store. Aplikacja wkleja ten plik na koniec strony.
+// Telefon daje obiekt Most: udostepnij(tekst), kopiuj(tekst), otworz(adres), a na iPhonie też drgaj(ms).
+{
+  const STRONA = 'https://raftestpar.github.io/petelka/', en = document.documentElement.lang === 'en';
+  // Link do pojedynku ma prowadzić na stronę gry, a nie na wewnętrzny adres aplikacji
+  const link = t => String(t).replaceAll(location.origin + '/', STRONA);
+  const daj = (n, value) => Object.defineProperty(navigator, n, { value, configurable: true });
+  daj('share', async ({ text = '', url = '' }) => { Most.udostepnij(link([text, url].filter(Boolean).join('\n'))); });
+  daj('clipboard', { writeText: async t => { Most.kopiuj(link(t)); } });
+  if (Most.drgaj) daj('vibrate', p => { Most.drgaj([].concat(p)[0] || 0); return true; });
+  // Oba sklepy wymagają polityki prywatności także w samej grze
+  const b = document.createElement('button');
+  b.className = 'row'; b.id = 'prywatnosc'; b.textContent = en ? 'Privacy policy' : 'Polityka prywatności';
+  b.onclick = () => Most.otworz(STRONA + (en ? 'privacy.html' : 'prywatnosc.html'));
+  document.getElementById('setclose').before(b);
+}

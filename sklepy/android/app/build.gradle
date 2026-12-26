@@ -1,0 +1,35 @@
+// Paczka do Google Play: KLUCZ=/ścieżka/petelka.jks KLUCZ_HASLO=... ANDROID_HOME=... gradle bundleRelease
+plugins { id 'com.android.application' }
+
+android {
+  namespace 'pl.mythjong.game'
+  compileSdk 36
+  defaultConfig {
+    applicationId 'pl.mythjong.game' // po pierwszym wysłaniu do sklepu nie da się go zmienić
+    minSdk 24
+    targetSdk 36
+    versionCode 1
+    versionName '1.0.0'
+  }
+  signingConfigs {
+    release {
+      storeFile file(System.getenv('KLUCZ') ?: 'brak-klucza.jks')
+      storePassword System.getenv('KLUCZ_HASLO')
+      keyAlias 'petelka'
+      keyPassword System.getenv('KLUCZ_HASLO')
+    }
+  }
+  buildTypes { release { signingConfig signingConfigs.release } }
+  // Język zmienia się też w grze, więc oba zawsze jadą w paczce
+  bundle { language { enableSplit = false } }
+  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+  sourceSets.main.assets.srcDir layout.buildDirectory.dir('gra')
+}
+
+def gra = tasks.register('gra', Copy) { from '../../gra/index.html', '../../most.js'; into layout.buildDirectory.dir('gra') }
+tasks.named('preBuild') { dependsOn gra }
+
+dependencies {
+  implementation 'androidx.activity:activity:1.10.1'
+  implementation 'androidx.core:core:1.16.0'
+}

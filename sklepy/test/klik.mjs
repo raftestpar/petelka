@@ -1,0 +1,20 @@
+// Sprawdza grę w prawdziwym WebView przez protokół DevTools: node klik.mjs
+import fs from 'node:fs'; import { execSync } from 'node:child_process'; import assert from 'node:assert';
+const cel = (await (await fetch('http://localhost:9222/json')).json()).find(t => t.type === 'page');
+const ws = new WebSocket(cel.webSocketDebuggerUrl); await new Promise(r => ws.onopen = r);
+let id = 0; const czeka = new Map(); ws.onmessage = e => { const m = JSON.parse(e.data); czeka.get(m.id)?.(m); };
+const js = kod => new Promise((ok, zle) => { czeka.set(++id, m => m.result?.exceptionDetails ? zle(Error(JSON.stringify(m.result.exceptionDetails))) : ok(m.result.result.value)); ws.send(JSON.stringify({ id, method: 'Runtime.evaluate', params: { expression: kod, returnByValue: true, awaitPromise: true, userGesture: true } })); });
+const spij = s => new Promise(r => setTimeout(r, s * 1e3)), zrzut = n => fs.writeFileSync(`wynik/android-${n}.png`, execSync('adb exec-out screencap -p', { maxBuffer: 1e8 }));
+console.log(await js(`JSON.stringify({ua: navigator.userAgent, lang: navigator.language, w: innerWidth, h: innerHeight, dpr: devicePixelRatio, gora: getComputedStyle(document.body).paddingTop})`));
+assert.equal(await js(`typeof Most.udostepnij`), 'function');
+assert.equal(await js(`document.getElementById('prywatnosc').textContent.length > 5`), true);
+await js(`document.getElementById('tgraj').click()`); await spij(6); zrzut('2-samouczek');
+assert.ok(await js(`document.querySelectorAll('#cells [data-i]').length`) > 0, 'brak kostek');
+const zapis = await js(`localStorage['mythjong-1']`); assert.ok(zapis, 'brak zapisu');
+await js(`document.querySelectorAll('dialog[open]').forEach(d => d.close()); settings()`); await spij(3); zrzut('3-ustawienia');
+// Link do pojedynku nie może prowadzić na adres wewnętrzny
+await js(`navigator.clipboard.writeText(location.origin + '/#duch7=x')`);
+await js(`document.getElementById('setclose').click(); open('q:0:0')`).catch(e => console.log('open', e.message)); await spij(4); zrzut('4-plansza');
+await js(`localStorage['mythjong-lang'] = 'pl'; location.reload()`).catch(() => {}); await spij(6);
+assert.equal(await js(`document.documentElement.lang + document.title`), 'plMythjong');
+console.log('OK'); process.exit();
