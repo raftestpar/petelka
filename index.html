@@ -142,7 +142,7 @@ claude-share{--claude-color:#1f5a54;--claude-height:48px}
   <main id="quilt">
     <div id="qtext"><button id="qprev" aria-label="Poprzednia kołdra">‹</button><div><h1 id="qtitle"></h1><span id="qsub" aria-live="polite"></span></div><button id="qnext" aria-label="Następna kołdra">›</button></div>
     <div id="qwrap"><canvas id="qback"></canvas><canvas id="qdone"></canvas><canvas id="qlive"></canvas><div id="slots"></div></div>
-    <div class="act"><button id="next" class="main"></button><button id="qsave" class="main">Zapisz obrazek</button><button id="qmode" class="alt" hidden></button></div>
+    <div class="act"><button id="next" class="main"></button><button id="qsave" class="main">Zapisz obrazek</button><button id="qduel" class="alt" hidden>Wyzwij znajomego</button><button id="qmode" class="alt" hidden></button></div>
   </main>
   <main id="panel" hidden></main>
   <nav id="tabs" aria-label="Główne"><button data-tab="quilt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></svg>Kołdra</button><button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2.500v4M16 2.500v4M9 15l2 2 4-4"/></svg>Dziś</button><button data-tab="modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Tryby</button><button data-tab="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.300-2.700-.8-1.500.2-3.300 2-3.300H18a3 3 0 0 0 3-3c0-5-4-9-9-9zM7.500 12h.01M10 7.500h.01M15 7.500h.01"/></svg>Wygląd</button><button data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM3.500 21a8.500 8.500 0 0 1 17 0"/></svg>Ja</button></nav>
@@ -161,7 +161,9 @@ claude-share{--claude-color:#1f5a54;--claude-height:48px}
 <dialog id="dskarb" aria-labelledby="skarbh"><h2 id="skarbh">Skarbiec</h2><div id="skarb"></div><button class="main" id="skarbsklep">Zobacz, co kupić</button><button class="row" id="skarbok" style="border:0;justify-content:center">Zamknij</button></dialog>
 <dialog id="dtip" aria-labelledby="tiph"><div id="tipi"></div><h2 id="tiph"></h2><p id="tipp"></p><button class="main" id="tipok">Rozumiem</button></dialog>
 <dialog id="dres" aria-labelledby="resh"><h2 id="resh"></h2><p id="resp"></p><button class="main" id="resnext"></button><button class="row" id="resshare" style="justify-content:center">Wyzwij znajomego</button><button class="row" id="resclose" style="justify-content:center">Zamknij</button></dialog>
-<dialog id="dcode" aria-labelledby="codeh"><h2 id="codeh">Kod od znajomego</h2><input type="text" id="codein" aria-label="Kod" placeholder="P-..." autocomplete="off"><p id="codeerr" hidden>Ten kod jest niepełny. Skopiuj go jeszcze raz.</p><button class="main" id="codeok">Zagraj</button><button class="row" id="codeno" style="border:0;justify-content:center">Wróć</button></dialog>
+<dialog id="dduel" aria-labelledby="duelh"><canvas id="duelc" width="260" height="260" style="width:130px;height:130px;margin:auto;display:block" aria-hidden="true"></canvas><h2 id="duelh"></h2><p id="duelp"></p><button class="main" id="duelgo">Zagraj</button><button class="row" id="duelno" style="border:0;justify-content:center">Nie teraz</button></dialog>
+<dialog id="dnick" aria-labelledby="nickh"><h2 id="nickh">Wyślij swojego ducha</h2><p>Znajomy zagra tę samą planszę i zobaczy Twoje tempo. Cała rozgrywka mieści się w linku.</p><label for="nick">Podpis, jeśli chcesz</label><input type="text" id="nick" maxlength="14" autocomplete="off" placeholder="Imię albo pseudonim"><button class="main" id="nickgo">Wyślij link</button><button class="row" id="nickno" style="border:0;justify-content:center">Wróć</button></dialog>
+<dialog id="dcode" aria-labelledby="codeh"><h2 id="codeh">Link albo kod od znajomego</h2><input type="text" id="codein" aria-label="Link albo kod" placeholder="Wklej tutaj" autocomplete="off"><p id="codeerr" hidden>Ten link albo kod jest niepełny. Skopiuj go jeszcze raz.</p><button class="main" id="codeok">Zagraj</button><button class="row" id="codeno" style="border:0;justify-content:center">Wróć</button></dialog>
 <script>
 // Zasady gry. Ten plik nie zna ekranu, czasu ani zapisu.
 // 'slot' to główny tryb: wolna kostka leci do jednego z czterech okienek, a dwie takie same w okienkach znikają.
@@ -856,6 +858,7 @@ const Boards = (() => {
   };
   const cache = new Map();
   const build = key => {
+    if (key[0] === 'g') return build(key.slice(2)); // pojedynek na dowolnej planszy
     const [a, x, y, z, w] = key.split(':');
     if (a === 'q') {
       const q = +x, k = +y, Q = QUILTS[q], base = { mode: 'slot', c: Q.pool[k], ground: q ? Q.g[(k * 3 + (k / 4 | 0)) % Q.g.length] : Q.g[[0, 1, 3, 4, 2, 0, 1, 2, 4, 3, 2, 1][k]], style: q % 3, tint: q * 12 + k, title: `Kwadrat ${k + 1}`, sub: Q.name };
@@ -1120,7 +1123,7 @@ const pl = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 &
 const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, quilts: 0, chal: 0, legends: 0 };
 // Zmiana numeru zasad kasuje tylko rozpoczęte plansze mahjonga. Kołdry, złoto i reszta postępu zostają.
 const RULES = 4;
-const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, worlds: {}, leg: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false, full: true } });
+const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, ghost: null, nick: '', worlds: {}, leg: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false, full: true } });
 let S = fresh();
 // coins to złoto (dawniej guziki), gems to diamenty. Jedno i drugie tylko z gry.
 const GEMS = { streak: 1, day: 2, record: 2, chal: 2, quilt: 5, event: 10, ach: 2, legend: 8 }, STREAK = 30;
@@ -1233,7 +1236,7 @@ const open = (k, opt = {}) => {
   B = Engine.replay(L, G.m); I = Engine.info(L);
   if (k[0] !== 's') S.last = k;
   at = L.slots; gust = null; lamp = null; boss = L.boss ? { hurt: 0, act: 0 } : null; if (L.soot && !G.m.length && !G.soot) { const r = Engine.rng(L.seed); G.soot = L.slots.map((_, i) => i).filter(() => r() < L.soot); } order = L.slots.map((_, i) => i).sort((a, b) => { const p = L.slots[a], q = L.slots[b]; return p[2] - q[2] || p[0] + p[1] - q[0] - q[1] || p[0] - q[0]; });
-  freshTrail(); sel = -1; hinted = null; fx = []; finishing = 0; flash = ''; peek = []; lost = false; trimGames();
+  lead = leadAt = ghostN = 0; freshTrail(); sel = -1; hinted = null; fx = []; finishing = 0; flash = ''; peek = []; lost = false; trimGames();
   show('play'); playing = true;
   $('cells').innerHTML = order.map(i => `<button data-i="${i}"></button>`).join('');
   $('third').querySelector('span').textContent = tri() ? 'Odłóż' : 'Magnes'; $('third').hidden = L.mode === 'onet' || mem() || !!sprint; $('undo').hidden = mem();
@@ -1259,7 +1262,7 @@ const layout = () => {
   const P = $('play'), wideNow = P.clientWidth > P.clientHeight * 1.15 && P.clientWidth >= 560; P.classList.toggle('wide', wideNow);
   const css = getComputedStyle(P), pad = k => parseFloat(css['padding' + k]) || 0, x0 = pad('Left') + 5, y0 = pad('Top') + 5; vw = P.clientWidth; vh = P.clientHeight;
   const nav = P.querySelector('nav'), head = P.querySelector('header'), lift = slot() ? .1 : TH, side = tri() && B.side.length;
-  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - 5, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : nav.offsetTop - 8, foe = L.boss && !wideNow ? Math.min(150, (bottom - top) * .19) : 0, ah = bottom - top - foe;
+  const x1 = wideNow ? nav.offsetLeft - 4 : vw - pad('Right') - 5, top = wideNow ? y0 : head.offsetTop + head.offsetHeight + 4, bottom = wideNow ? vh - pad('Bottom') - 5 : nav.offsetTop - 8, foe = L.boss && !wideNow ? Math.min(150, (bottom - top) * .19) : 0, duo = G.duel ? 52 : 0, ah = bottom - top - (wideNow ? 0 : foe + duo);
   // Na szerokim ekranie próbujemy też planszy obróconej na bok i okienek obok niej. Wygrywa układ z największymi kostkami.
   const fit = (turn, beside) => {
     const p = seat(turn), w0 = L.wind || L.boss === 'diabel' ? .5 : 0, wx = turn ? 0 : w0, wy = turn ? w0 : 0, base = L.slots.map(([x, y, z]) => turn ? [y, x, z] : [x, y, z]), left = Math.min(...base.map(s => s[0] - s[2] * lift)) - wx, up = Math.min(...base.map(s => s[1] * ASPECT - s[2] * lift)) - wy * ASPECT;
@@ -1273,11 +1276,11 @@ const layout = () => {
   if (wideNow) {
     tw = tri() ? cw / 7 : slot() ? W * 1.06 : 0; if (best.beside) tw = Math.max(tw, Math.min(W * 1.35, tw + (x1 - x0 - cw - 4 * (tw + 12) - 12) * .12)); const need = best.beside ? 4 * (tw + 12) + 12 : 168, spare = x1 - x0 - need - cw; OX = x0 + need + spare / 2; P.style.setProperty('--side', OX - x0 + 'px');
     const low = tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0, high = slot() && !best.beside ? tw * ASPECT + 22 : 0; BY = y0 + high + Math.max(0, ah - high - low - bh) / 2;
-    SX = best.beside ? x0 + (OX - x0) / 2 : OX + cw / 2; SY = best.beside ? head.offsetTop + head.offsetHeight + 12 : BY - high + 6; if (L.boss) { const t = best.beside ? SY + tw * ASPECT + 14 : head.offsetTop + head.offsetHeight + 10, z = Math.min(OX - x0 - 16, vh - t - 20, 330); bossAt = [x0 + (OX - x0) / 2, t + z / 2, z]; }
+    SX = best.beside ? x0 + (OX - x0) / 2 : OX + cw / 2; SY = best.beside ? head.offsetTop + head.offsetHeight + 12 + duo : BY - high + 6; duelAt = [x0 + 2, head.offsetTop + head.offsetHeight + 6, OX - x0 - 14]; if (L.boss) { const t = best.beside ? SY + tw * ASPECT + 14 : head.offsetTop + head.offsetHeight + 10 + duo, z = Math.min(OX - x0 - 16, vh - t - 20, 330); bossAt = [x0 + (OX - x0) / 2, t + z / 2, z]; }
   } else {
     P.style.setProperty('--side', '0px'); OX = x0 + (x1 - x0 - cw) / 2;
-    if (slot()) { const spare = Math.max(0, ah - 28 - bh - W * 1.06 * ASPECT); tw = Math.min(W * 1.3, (vw - 70) / 4, W * 1.06 + spare * .5 / ASPECT); const rest = Math.max(0, ah - 28 - bh - tw * ASPECT); SX = vw / 2; SY = top + 6 + foe + rest * .25; if (foe) bossAt = [vw / 2, top + foe / 2, foe]; BY = SY + tw * ASPECT + 16 + rest * .3; }
-    else { tw = tri() ? cw / 7 : 0; BY = top + Math.max(0, ah - bh - (tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0)) / 2; }
+    if (slot()) { const spare = Math.max(0, ah - 28 - bh - W * 1.06 * ASPECT); tw = Math.min(W * 1.3, (vw - 70) / 4, W * 1.06 + spare * .5 / ASPECT); const rest = Math.max(0, ah - 28 - bh - tw * ASPECT); SX = vw / 2; SY = top + 6 + foe + duo + rest * .25; duelAt = [x0 + 3, top + foe + 2, x1 - x0 - 6]; if (foe) bossAt = [vw / 2, top + foe / 2, foe]; BY = SY + tw * ASPECT + 16 + rest * .3; }
+    else { tw = tri() ? cw / 7 : 0; duelAt = [x0 + 3, top + 2, x1 - x0 - 6]; BY = top + duo + Math.max(0, ah - bh - (tri() ? (side ? 2 : 1) * (tw * ASPECT + 9) + 9 : 0)) / 2; }
   }
   Object.assign(cv.style, { width: vw + 'px', height: vh + 'px' }); cv.width = vw * dpr; cv.height = vh * dpr;
   for (const b of $('cells').children) Object.assign(b.style, { left: X(+b.dataset.i) + 'px', top: Y(+b.dataset.i) + 'px', width: W + 'px', height: H + 'px' });
@@ -1365,6 +1368,7 @@ const draw = () => {
   if (L.night && !finishing) { if (night(T)) live = true; for (const i of order) if (guide && guide.includes(i)) one(i); }
   if (gust) { g.strokeStyle = '#ffffffcc'; g.lineWidth = 3; g.lineCap = 'round'; g.setLineDash([26, 18]); g.lineDashOffset = -T * .5; for (let k = 0; k < 7; k++) { const y = BY + bh * (k + .5) / 7; g.globalAlpha = Math.sin(blow * Math.PI); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(vw * .3, y - 26, vw * .6, y + 26, vw, y - 8); g.stroke(); } g.globalAlpha = 1; g.setLineDash([]); }
   if (boss && drawBoss(T)) live = true;
+  if (G.duel && drawDuel(T)) live = true;
   if (first && guide.length === 2 && !slot()) { const [a, b] = guide.map(mid), p = new Path2D(); p.moveTo(a[0] + W * .32, a[1] + H * .3); p.lineTo(a[0] + W * (.5 + wob * .2), a[1] + H * .3 + (calm ? 0 : Math.sin(T / 90) * 1.5)); cord(p, 5); }
   if (tri() || slot()) { // tacka albo okienka i odłożone kafelki
     const lt = fx.filter(f => f.kind === 'tray').pop(), f = lt && lt.trio ? lt : null, tray = f ? f.full : B.tray, fly = fx.filter(f => f.kind === 'tray' && T - f.t < 210);
@@ -1418,12 +1422,12 @@ const play = m => { // każdy ruch przechodzi tędy
   if (ev.type === 'pair') { if (!calm) pairFx(ev, 0, G.run % 10 === 0); clack(at); pluck(note(((G.run || 1) - 1) % 12), at + .02, .08); if (ev.extra) clack(at + .26); setTimeout(() => buzz(18), at * 1000); if (ev.opened) say('Supełki puściły!'); }
   if (ev.type === 'tray') { felt(); buzz(8); if (!calm) fx.push({ kind: 'tray', from: ev.from >= 0 ? mid(ev.from) : sideAt(ev.k), at: ev.at, full: ev.full, trio: ev.trio, face: ev.face, hit: ev.hit, tiles: [ev.from], t: now(), len: ev.trio ? 480 : slot() ? 420 : 210 }); if (ev.extra && !calm) pairFx(ev.extra, 260); if (ev.opened) say('Supełki puściły!'); if (ev.trio) { clack(.24); pluck(note(((G.run || 1) - 1) % 12), .26, .08); setTimeout(() => buzz(18), 240); } }
   if (ev.type === 'reshuffle' || ev.type === 'aside') felt();
-  save(); if (tri() && (before.side.length > 0) !== (B.side.length > 0)) layout(); refresh(); kick();
+  track(); save(); if (tri() && (before.side.length > 0) !== (B.side.length > 0)) layout(); refresh(); kick();
   if (shown !== (B.slots || L.slots)) reseat(ev.type === 'wind');
   if (auto(m)) { unstick(); return true; }
   if (L.night && ev.from >= 0) lamp = null, light(mid(ev.from));
   if (boss && pairs) boss.hurt = now();
-  const door = L.boss ? null : secretDoor(m, before, pairs);
+  const door = L.boss || G.duel ? null : secretDoor(m, before, pairs);
   if (Engine.done(L, B)) finish(); else if (door) setTimeout(() => { if (playing && !lost && !Engine.done(L, B)) enterWorld(door); }, calm ? 200 : 620); else if (isLost()) { lost = true; refresh(); clearTimeout(finT); finT = setTimeout(lose, calm ? 100 : 520); } else if (fate()) {} else if (slot() && ev.type === 'tray' && B.tray.length === 3) { say('Uwaga, zostało jedno okienko'); buzz([15, 40, 15]); }
   if (slot() && !door && !lost && !Engine.done(L, B)) unstick();
   return true;
@@ -1472,7 +1476,7 @@ const mmss = ms => `${Math.floor(ms / 6e4)}:${pad2(Math.floor(ms / 1000) % 60)}`
 let lastTick = Date.now();
 setInterval(() => { // czas liczymy tylko na widocznej planszy
   const t = Date.now(), d = Math.min(1000, t - lastTick); lastTick = t; if (!playing || document.hidden || bonus || document.querySelector('dialog[open]') || Engine.done(L, B) && !sprint) return;
-  G.ms += d; if (sprint) { sprint.left -= d; if (sprint.left <= 0) return endSprint(); }
+  G.ms += d; if (G.duel) race(); if (sprint) { sprint.left -= d; if (sprint.left <= 0) return endSprint(); }
   if (sprint || S.set.time) $('pts').textContent = [S.set.pts || sprint ? num(sprint ? sprint.pairs : G.p.reduce((a, b) => a + b, 0)) + (sprint ? ' par' : ' pkt') : '', clock()].filter(Boolean).join('  ');
 }, 250);
 // Dotyk trafia w najwyższy kafelek pod palcem. Klawiatura i czytnik ekranu używają przycisków.
@@ -1533,6 +1537,7 @@ const pay = () => { // nagroda za planszę, tylko raz
     const base = key.split(':').slice(0, -1).join(':');
     if (type === 'd') { const [, d, n] = key.split(':'), a = S.day[d] = S.day[d] || [0, 0, 0], had = a.every(Boolean); if (!a[n]) s.daily++; a[n] = Math.max(a[n], stars); if (!had && a.every(Boolean)) { gems += GEMS.day; toast('Wszystkie trzy plansze dnia' + prize(0, GEMS.day)); } }
     if (type === 'e') { const [, m, n] = key.split(':'), a = S.ev[m] = S.ev[m] || []; const had = a.filter(Boolean).length; a[n] = Math.max(a[n] || 0, stars); if (had < 10 && a.filter(Boolean).length === 10) { s.ev++; coins += 150; gems += GEMS.event; toast(`Serwetka „${EVENTS[m.slice(5) - 1].name}”` + prize(150, GEMS.event)); } }
+    if (G.duel && duelEnd().win) { s.chal++; if (S.chalDay !== dayKey()) { S.chalDay = dayKey(); gems += GEMS.chal; } }
     if (type === 'l') { const [, i, n] = key.split(':'), a = S.leg[i] = S.leg[i] || []; if (n === '4' && !a[4]) { s.legends++; gems += GEMS.legend; coins += 100; } a[n] = Math.max(a[n] || 0, stars); }
     if ('tom'.includes(type)) { const n = +key.slice(2); if (n === S.lin[type]) S.lin[type]++; }
     if (type === 'f') { const id = key; S.best[id] = Math.max(S.best[id] || 0, score); const o = Object.keys(S.best); if (o.length > 200) delete S.best[o[0]]; if (G.goal) { if (score > G.goal) { s.chal++; if (S.chalDay !== dayKey()) { S.chalDay = dayKey(); gems += GEMS.chal; } } } }
@@ -1543,7 +1548,7 @@ const pay = () => { // nagroda za planszę, tylko raz
 };
 const leave = () => {
   if (!playing || !Engine.done(L, B)) return; clearTimeout(finT);
-  const r = pay(), k = key; if (k[0] === 'q') { const [, q, n] = k.split(':'); return sewIn({ q: +q, k: +n, ...r, from: $('board').getBoundingClientRect() }); }
+  const r = pay(), k = key; remember(k, r); save(); if (G.duel) r.duel = { ...duelEnd(), game: G.duel }; if (k[0] === 'q') { const [, q, n] = k.split(':'); return sewIn({ q: +q, k: +n, ...r, from: $('board').getBoundingClientRect() }); }
   delete S.games[k]; if (S.last === k) S.last = null; save(); result(k, r);
 };
 const startSprint = () => { sprint = { left: 18e4, pairs: 0, n: 0, seed: Math.floor(Math.random() * 1e9) }; open(`s:${sprint.seed}:0`); };
@@ -1637,7 +1642,7 @@ const secretDoor = (m, before, pairs) => {
   return null;
 };
 const tapCloth = (x, y) => { // piąte dotknięcie środka haftu
-  if (sprint || lost || Engine.done(L, B) || Math.hypot(x - vw / 2, y - vh / 2) > Math.min(vw, vh) * .23) return;
+  if (sprint || lost || G.duel || Engine.done(L, B) || Math.hypot(x - vw / 2, y - vh / 2) > Math.min(vw, vh) * .23) return;
   const t = now(); trail.taps = t - trail.tapAt < 1500 ? trail.taps + 1 : 1; trail.tapAt = t; pluck(note(trail.taps + 4), 0, .06, .5); buzz(6);
   if (trail.taps >= SECRET.taps) { trail.taps = 0; if ((G.worlds || []).includes('lot') || S.lotDay === dayKey()) return say('Haft dziś już śpi. Wróć jutro', 2200); S.lotDay = dayKey(); enterWorld('lot'); }
 };
@@ -1856,6 +1861,57 @@ const Scene = (() => {
   return { draw, tap, build };
 })();
 
+// ---------- pojedynek z duchem ----------
+// Link niesie całą grę znajomego: klucz planszy, wynik i chwile, w których znikały pary. Nic nie idzie przez serwer.
+const DUEL = 'https://raftestpar.github.io/petelka/', B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const goalN = () => L.gold ? I.gold.size : Math.floor(L.slots.length / 2);
+const progress = () => Engine.done(L, B) ? goalN() : L.gold ? [...I.gold].filter(i => B.t[i] < 0 && !B.src.includes(i)).length : Math.min(goalN(), Math.floor((L.slots.length - Engine.left(B)) / 2));
+const track = () => { if (sprint) return; const n = progress(), a = G.tl = G.tl || []; while (a.length < n) a.push(G.ms); if (Engine.done(L, B) && !G.paid) a[n - 1] = G.ms; };
+const packTimes = a => { let p = 0, o = ''; for (const t of a) { let d = Math.max(0, Math.round(t / 250) - p); p += d; while (d >= 63) { o += '_'; d -= 63; } o += B64[d]; } return o; };
+const unpackTimes = s => { const o = []; let p = 0; for (const c of s) { const d = B64.indexOf(c); if (d < 0) throw 0; p += d; if (d < 63) o.push(p * 250); } return o; };
+const boardOf = k => k[0] === 'g' ? k.slice(2) : S.games[k] && S.games[k].live ? 'q+' + k.slice(1) : k;
+const remember = (k, r) => { if (G.tl && G.tl.length === goalN()) S.ghost = { k: boardOf(k), t: packTimes(G.tl), s: r.score, from: k }; };
+const duelLink = () => { const g = S.ghost, web = /^https?:$/.test(location.protocol) && !window.claude ? location.origin + location.pathname : DUEL; return `${web}#duch=${[g.k.replace(/:/g, '_').replace('+', 'Q'), g.s.toString(36), g.t, encodeURIComponent(S.nick || '')].join('.')}`; };
+const readDuel = v => {
+  const m = /duch=([a-zA-Z0-9_-]+)\.([0-9a-z]+)\.([\w-]+)\.([^\s]*)/.exec(v); if (!m || m[3].length > 900) return null;
+  try { const k = m[1].replace('Q', '+').replace(/_/g, ':'); if (!/^(q\+?|d|e|f|l|t|o|m):/.test(k)) return null; const b = Boards.get('g:' + k), t = unpackTimes(m[3]); if (!b.slots.length || !t.length || t.length !== (b.gold ? Engine.info(b).gold.size : Math.floor(b.slots.length / 2))) return null; return { k: 'g:' + k, t, s: parseInt(m[2], 36), n: decodeURIComponent(m[4]).replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14) }; } catch { return null; }
+};
+const duelAsk = d => {
+  const b = Boards.get(d.k); $('duelh').textContent = `${d.n || 'Znajomy'} wyzywa Cię na pojedynek`; $('duelp').textContent = `Plansza „${b.title}”, ${pl(d.t.length, L_goal(b), L_goal(b, 1), L_goal(b, 2))}, czas ${mmss(d.t[d.t.length - 1])}. Nad planszą zobaczysz ducha, który gra tak szybko jak znajomy. Wygrywa ten, kto skończy w krótszym czasie.`;
+  $('duelgo').onclick = () => { $('dduel').close(); wake(); S.seen.home = 1; S.games[d.k] = { m: [], p: [], h: 0, ms: 0, duel: { t: d.t, s: d.s, n: d.n || 'Znajomy' } }; open(d.k); }; $('dduel').showModal(); const c = $('duelc'), g = c.getContext('2d'); g.clearRect(0, 0, 260, 260); ghostPic(g, 130, 130, 210, 0);
+};
+const L_goal = (b, n = 0) => b.gold ? ['złota kostka', 'złote kostki', 'złotych kostek'][n] : ['para', 'pary', 'par'][n];
+const duelFromUrl = () => { if (!/duch=/.test(location.hash)) return false; const d = readDuel(location.hash); try { history.replaceState(null, '', location.pathname + location.search); } catch {} if (d) duelAsk(d); else toast('Ten link do pojedynku jest niepełny'); return !!d; };
+addEventListener('hashchange', () => S && duelFromUrl());
+const invite = () => { $('dres').close(); $('nick').value = S.nick || ''; $('dnick').showModal(); };
+$('nickno').onclick = () => $('dnick').close(); $('duelno').onclick = () => $('dduel').close();
+$('nickgo').onclick = async () => {
+  S.nick = $('nick').value.replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 14); save(); $('dnick').close(); const url = duelLink(), b = Boards.get('g:' + S.ghost.k), t = unpackTimes(S.ghost.t), text = `Zagraj ze mną w Pętelkę! Plansza „${b.title}”, mój czas ${mmss(t[t.length - 1])}. Pobij mojego ducha:`;
+  if (navigator.share && !window.Telefon && matchMedia('(pointer:coarse)').matches) try { await navigator.share({ text, url }); return; } catch (e) { if (e && e.name === 'AbortError') return; }
+  copy(text + ' ' + url);
+};
+// Duszek z filcu; nic strasznego
+const ghostPic = (g, x, y, s, T) => {
+  g.save(); g.translate(x, y); g.scale(s / 100, s / 100); const w = i => Math.sin(T / 240 + i) * 3, p = new Path2D(`M-34 40V-6C-34 -52 34 -52 34 -6V40Q26 ${30 + w(0)} 17 40Q8 ${30 + w(2)} 0 40Q-8 ${30 + w(4)} -17 40Q-26 ${30 + w(6)} -34 40Z`);
+  g.fillStyle = '#f4f7fb'; g.fill(p); g.lineWidth = 5; g.strokeStyle = '#2f62b0'; g.lineJoin = 'round'; g.stroke(p); g.strokeStyle = '#8db4e8'; g.lineWidth = 2.4; g.setLineDash([5, 4]); g.beginPath(); g.arc(0, -8, 25, Math.PI, 0); g.stroke(); g.setLineDash([]);
+  g.fillStyle = '#26222b'; for (const e of [-12, 12]) { g.beginPath(); g.ellipse(e, -8, 4.5, 6.5, 0, 0, 7); g.fill(); } g.fillStyle = '#f0a5ae'; for (const e of [-21, 21]) { g.beginPath(); g.ellipse(e, 4, 5, 3.4, 0, 0, 7); g.fill(); } g.strokeStyle = '#26222b'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.arc(0, 1, 7, .3, 2.84); g.stroke(); g.restore();
+};
+let duelAt = [0, 0, 0], lead = 0, leadAt = 0, ghostN = 0;
+const ghostCount = ms => { const t = G.duel.t; let n = 0; while (n < t.length && t[n] <= ms) n++; return n; };
+const race = () => { // co ćwierć sekundy: gdzie jest duch i kto prowadzi
+  const n = ghostCount(G.ms), me = progress(); if (n !== ghostN) { ghostN = n; kick(); if (n === goalN()) { say(`${G.duel.n} kończy z czasem ${mmss(G.duel.t[n - 1])}. Graj dalej!`, 2600); lead = -1; return; } }
+  const d = Math.sign(me - n); if (d && d !== lead && G.ms - leadAt > 5000 && n < goalN()) { if (lead || me + n > 2) say(d > 0 ? 'Wyprzedzasz ducha!' : `${G.duel.n} Cię wyprzedza`, 1500); lead = d; leadAt = G.ms; }
+};
+const drawDuel = T => {
+  const [x, y, w] = duelAt, N = goalN(), lab = Math.min(92, w * .27), x0 = x + lab, x1 = x + w - 34; g.save(); g.fillStyle = '#fffdf6ee'; g.strokeStyle = '#8a7258'; g.lineWidth = 1.5; g.beginPath(); g.roundRect(x, y, w, 46, 12); g.fill(); g.stroke();
+  [[G.duel.n, ghostCount(G.ms), '#2f62b0', 14], ['Ty', progress(), '#c62f36', 34]].forEach(([n, v, c, dy], i) => {
+    const e = x0 + (x1 - x0) * v / N, yy = y + dy; g.font = '700 15px Podkova,serif'; g.textAlign = 'left'; g.textBaseline = 'middle'; g.fillStyle = '#2c2028'; let s = n; while (g.measureText(s).width > lab - 12) s = s.slice(0, -1); g.fillText(s, x + 10, yy + 1); g.textAlign = 'right'; g.fillText(v, x + w - 8, yy + 1);
+    g.lineCap = 'round'; g.lineWidth = 3; g.strokeStyle = '#d9cbb0'; g.setLineDash([1, 7]); g.beginPath(); g.moveTo(x0, yy); g.lineTo(x1, yy); g.stroke(); g.setLineDash([]); g.strokeStyle = c; g.lineWidth = 4.5; g.beginPath(); g.moveTo(x0, yy); g.lineTo(e, yy); g.stroke();
+    if (i) { g.fillStyle = c; g.beginPath(); g.arc(e, yy, 7, 0, 7); g.fill(); g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); g.arc(e, yy, 4, .5, 3.4); g.stroke(); } else ghostPic(g, e, yy, 24, isCalm() ? 0 : T);
+  }); g.restore(); return !isCalm() && !finishing;
+};
+const duelEnd = () => { const d = G.duel, a = G.ms, b = d.t[d.t.length - 1]; return { win: a <= b, by: Math.abs(a - b), n: d.n, t: b }; };
+
 // Ekrany poza planszą: kołdra, dzień, tryby, wygląd, profil.
 let tab = 'quilt', viewQ = 0, placing = null, cellQ = 0, lastQ = '', calM = null, freeSet = { shape: 0, diff: 1, mode: 'p' };
 const icon = (m, s = 44, set = 'haft') => `<canvas class="ico" data-m="${m}" data-s="${s}" data-set="${set}" style="width:${s}px;height:${s}px" aria-hidden="true"></canvas>`;
@@ -1897,7 +1953,7 @@ const eventView = () => { const ek = dayKey().slice(0, 7), E = EVENTS[+ek.slice(
 const modes = () => {
   const c = (act, m, t, d, r) => `<button class="mode" data-act="${act}">${icon(m, 64)}<span><b>${t}</b><span>${d}</span></span><em>${r}</em></button>`;
   const lg = LEGENDS.findIndex((_, i) => !(S.leg[i] || [])[4]), at = lg < 0 ? 4 : lg;
-  return `<button class="event legend" data-act="legends"><canvas data-boss="${LEGENDS[at].boss}" style="width:92px;height:92px"></canvas><span><b>Polskie legendy</b><span>${lg < 0 ? 'Wszystkie opowieści ukończone' : `Teraz: ${LEGENDS[at].name}`}</span>${bar(S.st.legends, 5)}<span>Ukończone: ${S.st.legends} z 5</span></span></button><h2>Tryby gry</h2>${c('free', 15, 'Dowolna plansza', '40 układów, także z lodem, wiatrem i nocą', 'Wybierz')}${c('lin-t', 17, 'Trójki', 'Zbieraj po trzy takie same na tacce', S.lin.t)}${c('lin-o', 20, 'Nitka', 'Łącz pary drogą przez puste pola', S.lin.o)}${c('lin-m', 28, 'Pamięć', 'Odkrywaj kafelki i szukaj par', S.lin.m)}${c('sprint', 7, 'Na czas', 'Trzy minuty, jak najwięcej par', S.st.sprintBest ? 'Rekord ' + S.st.sprintBest : 'Graj')}${c('code', 13, 'Wyzwanie od znajomego', 'Wpisz kod i zagraj tę samą planszę', 'Kod')}${c('rules', 26, 'Jak grać', 'Zasady wszystkich trybów', 'Czytaj')}`;
+  return `<button class="event legend" data-act="legends"><canvas data-boss="${LEGENDS[at].boss}" style="width:92px;height:92px"></canvas><span><b>Polskie legendy</b><span>${lg < 0 ? 'Wszystkie opowieści ukończone' : `Teraz: ${LEGENDS[at].name}`}</span>${bar(S.st.legends, 5)}<span>Ukończone: ${S.st.legends} z 5</span></span></button><h2>Tryby gry</h2>${c('free', 15, 'Dowolna plansza', '40 układów, także z lodem, wiatrem i nocą', 'Wybierz')}${c('lin-t', 17, 'Trójki', 'Zbieraj po trzy takie same na tacce', S.lin.t)}${c('lin-o', 20, 'Nitka', 'Łącz pary drogą przez puste pola', S.lin.o)}${c('lin-m', 28, 'Pamięć', 'Odkrywaj kafelki i szukaj par', S.lin.m)}${c('sprint', 7, 'Na czas', 'Trzy minuty, jak najwięcej par', S.st.sprintBest ? 'Rekord ' + S.st.sprintBest : 'Graj')}${c('code', 13, 'Pojedynek z duchem', 'Wklej link albo kod od znajomego', 'Wklej')}${c('rules', 26, 'Jak grać', 'Zasady wszystkich trybów', 'Czytaj')}`;
 };
 // ---------- legendy ----------
 const legendOpen = i => !i || !!(S.leg[i - 1] || [])[4];
@@ -1954,7 +2010,7 @@ const quiltText = html => {
   const n = sewn(viewQ), nx = nextNew(), here = nx && nx[0] === viewQ;
   $('qtitle').textContent = QUILTS[viewQ].name; $('qprev').disabled = !viewQ || !!placing; $('qnext').disabled = viewQ >= lastOpen() || !!placing;
   if (html) $('qsub').innerHTML = html; else $('qsub').textContent = n === 12 ? live() ? 'Kołdra gotowa! Dotykaj postaci na obrazie' : 'Kołdra gotowa! Dotknij kwadratu, aby zagrać jeszcze raz' : `Kołdra ${viewQ + 1} z 20, wszyte kwadraty: ${n} z 12`;
-  const b = $('next'); b.hidden = !!placing; $('qsave').hidden = !!placing || n < 12; $('qmode').hidden = !!placing || !n; $('qmode').textContent = live() ? 'Kwadraty' : 'Żywy obraz';
+  const b = $('next'); b.hidden = !!placing; $('qsave').hidden = !!placing || n < 12; $('qmode').hidden = !!placing || !n; $('qduel').hidden = !!placing || !html || !S.ghost || S.ghost.from[0] !== 'q'; $('qmode').textContent = live() ? 'Kwadraty' : 'Żywy obraz';
   b.textContent = here ? canPlay(`q:${nx[0]}:${nx[1]}`) ? `Graj dalej: kwadrat ${nx[1] + 1}` : n ? 'Następny kwadrat' : 'Zacznij tę kołdrę' : nx ? 'Następna kołdra' : 'Haft dnia';
 };
 const quiltFrame = (q, w, h, b, d, done) => { // tło i girlanda na ramie
@@ -1982,6 +2038,7 @@ const liveStep = () => {
 const liveGo = () => { $('quilt').classList.toggle('live', live()); if (!liveOn && live()) { liveOn = true; liveStep(); } };
 document.addEventListener('visibilitychange', () => liveGo());
 const liveTap = (e, i) => { const r = $('slots').getBoundingClientRect(), x = e.clientX ? (e.clientX - r.left) / r.width * 300 : i % 3 * 100 + 50, y = e.clientY ? (e.clientY - r.top) / r.height * 400 : (i / 3 | 0) * 100 + 50; wake(); const a = Scene.tap(viewQ, x, y, liveT()); if (a) { pluck(note(a.m % 10), 0, .09, .9); pluck(note(a.m % 10 + 2), .09, .07, .9); buzz(12); } };
+$('qduel').onclick = () => invite();
 $('qmode').onclick = () => { S.set.flat = !S.set.flat; save(); wake(); go('quilt'); };
 const paintQuilt = () => {
   liveGo(); const P = quilt(viewQ), spots = placing ? freeSlots(viewQ) : []; $('qdone').style.opacity = sewn(viewQ) === 12 ? 1 : 0;
@@ -2060,14 +2117,15 @@ const result = (k, r) => {
   $('resp').innerHTML = `${r.sprint !== undefined ? (r.rec ? '<b>Nowy rekord!</b>' : `Rekord: ${S.st.sprintBest}`) : `${stars(r.stars)}<b>${num(r.score)} pkt</b><span>Czas ${mmss(r.ms)}</span>`}${r.goal ? `<b>${r.score > r.goal ? 'Wyzwanie wygrane!' : `Znajomy ma ${num(r.goal)} pkt`}</b>` : ''}<span>${gains(r)}</span>`;
   $('resnext').textContent = lin || f ? 'Następna plansza' : r.sprint !== undefined ? 'Jeszcze raz' : k[0] === 'e' ? 'Plansze wydarzenia' : leg && leg[1] < 4 ? leg[1] === 3 ? 'Do finału' : 'Następna plansza' : 'Dalej';
   if (leg && leg[1] === 4) { $('resh').textContent = `${LEGENDS[leg[0]].foe} pokonany`.replace('Kaczka pokonany', 'Kaczka odpłynęła'); $('resp').innerHTML = `<canvas id="resboss" width="320" height="320" style="width:130px;height:130px"></canvas><span style="font-size:1.0625rem">${LEGENDS[leg[0]].outro}</span>` + $('resp').innerHTML; $('resboss').getContext('2d').drawImage(bossSprite(LEGENDS[leg[0]].boss, 320), 0, 0); }
-  $('resnext').onclick = () => { $('dres').close(); if (leg) { if (leg[1] < 4) open(`l:${leg[0]}:${leg[1] + 1}`); else sub(legendsView()); } else if (lin) open(`${k[0]}:${S.lin[k[0]]}`); else if (f) freeGo(); else if (r.sprint !== undefined) startSprint(); else if (k[0] === 'e') sub(eventView()); else go('today'); };
-  $('resshare').hidden = !f; $('resshare').onclick = () => { const c = code(k, r.score); copy(`Pętelka: mam ${r.score} pkt na planszy „${Boards.get(k).title}”. Pobij mnie! Kod: ${c}`, c); };
+  if (r.duel) { const d = r.duel; $('resh').textContent = d.win ? 'Wygrywasz pojedynek!' : `Duch był szybszy o ${mmss(d.by)}`; $('resp').innerHTML = `<canvas id="resduch" width="220" height="220" style="width:96px;height:96px"></canvas><span class="duelt"></span>` + $('resp').innerHTML; $('resp').querySelector('.duelt').textContent = `Ty ${mmss(r.ms)}, ${d.n} ${mmss(d.t)}`; ghostPic($('resduch').getContext('2d'), 110, 110, 190, 0); $('resnext').textContent = d.win ? 'Dalej' : 'Rewanż'; }
+  $('resnext').onclick = () => { $('dres').close(); if (r.duel) { if (r.duel.win) go('modes'); else { S.games[k] = { m: [], p: [], h: 0, ms: 0, duel: r.duel.game }; open(k); } } else if (leg) { if (leg[1] < 4) open(`l:${leg[0]}:${leg[1] + 1}`); else sub(legendsView()); } else if (lin) open(`${k[0]}:${S.lin[k[0]]}`); else if (f) freeGo(); else if (r.sprint !== undefined) startSprint(); else if (k[0] === 'e') sub(eventView()); else go('today'); };
+  $('resshare').hidden = r.sprint !== undefined || !S.ghost || S.ghost.from !== k; $('resshare').textContent = r.duel ? 'Odeślij swojego ducha' : 'Wyzwij znajomego na pojedynek'; $('resshare').onclick = () => invite();
   $('dres').showModal(); lift();
 };
 $('resclose').onclick = () => $('dres').close();
 const copy = async (text, shown) => { try { if (window.Telefon) Telefon.kopiuj(text); else await navigator.clipboard.writeText(text); toast('Skopiowane, możesz wkleić znajomemu'); } catch { $('dres').close(); $('dset').close(); ask('Skopiuj ręcznie', '', 'Gotowe', () => {}); const t = document.createElement('textarea'); t.readOnly = true; t.value = text; t.id = 'manual'; $('askp').append(t); t.select(); } };
 const freeGo = () => { const f = freeSet, sh = SHAPED.includes(f.mode); open(`f:${sh ? f.shape : 0}:${f.diff}:${f.mode}:${Math.floor(Math.random() * 1e6)}`); };
-const enter = v => { const m = /P-([0-9A-Z]+)-([0-3])-([0-7])-([0-9A-Z]+)-([0-9A-Z]+)/i.exec(v); if (!m) return false; const [a, b, c, d, s] = m.slice(1).map(x => parseInt(x, 36)); if (a >= SHAPES.length || d > 1e6 || s > 1e6) return false; const k = `f:${a}:${b}:${'ptomkiwn'[c]}:${d}`; delete S.games[k]; Object.assign(freeSet, { shape: a, diff: b, mode: 'ptomkiwn'[c] }); S.games[k] = { m: [], p: [], h: 0, ms: 0, goal: s }; open(k); say(`Do pobicia: ${num(s)} pkt`, 2600); return true; };
+const enter = v => { const u = readDuel(v); if (u) { duelAsk(u); return true; } const m = /P-([0-9A-Z]+)-([0-3])-([0-7])-([0-9A-Z]+)-([0-9A-Z]+)/i.exec(v); if (!m) return false; const [a, b, c, d, s] = m.slice(1).map(x => parseInt(x, 36)); if (a >= SHAPES.length || d > 1e6 || s > 1e6) return false; const k = `f:${a}:${b}:${'ptomkiwn'[c]}:${d}`; delete S.games[k]; Object.assign(freeSet, { shape: a, diff: b, mode: 'ptomkiwn'[c] }); S.games[k] = { m: [], p: [], h: 0, ms: 0, goal: s }; open(k); say(`Do pobicia: ${num(s)} pkt`, 2600); return true; };
 $('codeok').onclick = () => { if (enter($('codein').value)) { $('dcode').close(); $('codein').value = ''; } else $('codeerr').hidden = false; };
 $('codeno').onclick = () => $('dcode').close();
 // ---------- zdarzenia ekranów ----------
@@ -2141,7 +2199,7 @@ const start = d => {
   S = load(d); lastW = innerWidth; lastH = innerHeight; theme(); viewQ = lastOpen(); quests(); save();
   for (const k in S.games) if (k[0] === 's') delete S.games[k];
   if (S.last && S.games[S.last] && (S.games[S.last].m.length || S.games[S.last].paid)) open(S.last, { quiet: 1 }); else if (!S.seen.home) open('q:0:0'); else go('quilt');
-  swapNote();
+  duelFromUrl(); swapNote();
   (document.fonts?.ready || Promise.resolve()).then(() => { if (playing) layout(); });
 };
 const hot = window.claude?.hot;
