@@ -1,0 +1,20 @@
+{
+  "id": "./",
+  "name": "Mythjong",
+  "short_name": "Mythjong",
+  "description": "Mahjong in a world of legends: match pairs of tiles and defeat bosses like Medusa, Dracula and the Kraken.",
+  "lang": "en",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "any",
+  "background_color": "#1c0b3a",
+  "theme_color": "#1c0b3a",
+  "categories": ["games"],
+  "icons": [
+    { "src": "ikona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "ikona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "ikona-pelna-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
