@@ -81,7 +81,7 @@ dl{margin:0 0 20px;padding:4px 14px}dl div{display:flex;justify-content:space-be
 #qwrap{position:relative;flex:none}
 #qwrap>canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:10px}
 #qdone{transition:opacity 1.2s}
-#slots{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
+#qwrap>#qlive{display:none;border-radius:3px}.live #qwrap>#qlive{display:block}#slots{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);gap:0}
 #slots button{position:relative;display:block;width:100%;height:100%;border:1.5px dashed #ffffff66;border-radius:3px;cursor:default}
 #slots button.full{border:0;cursor:pointer}
 #slots canvas{display:block;width:100%;height:100%}
@@ -105,6 +105,7 @@ dialog p{margin:0 0 12px}
 .world i{flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font:700 1.75rem Podkova,serif;color:#fff;box-shadow:inset 0 0 0 2px #fff6}.world.none i{filter:grayscale(.8);opacity:.75}
 @media (max-width:345px){#play nav button{font-size:.8125rem}#sayt{font-size:.9375rem;padding:5px 9px}#mid{gap:3px}header h1,#count{font-size:1rem;padding:4px 8px}}
 #panel>.legend{margin:6px 0 4px;background:#3a2f6b}.mode:disabled{opacity:.55}.mode.none canvas{filter:grayscale(1)}.card:disabled{opacity:.5}.story{background:var(--felt);color:var(--dark);border-radius:16px;padding:14px 18px;box-shadow:0 0 0 1.5px var(--rim);margin-bottom:14px}.story canvas{float:left;margin:0 14px 6px 0}.story p{margin:0 0 10px;text-wrap:pretty}.story::after{content:"";display:block;clear:both}
+.live #slots button.full canvas{opacity:0;transition:opacity .9s}.live #slots button.fresh canvas{opacity:1}.live #slots button.full::after{border-color:#fff6;border-width:1px}.live #slots button.gold::after{border:2px dashed #ffd968}.alt{min-height:52px;padding:0 16px;font-weight:700;border-radius:14px;box-shadow:inset 0 0 0 2px var(--rim);color:var(--dark)}.alt[hidden]{display:none}
 claude-share{--claude-color:#1f5a54;--claude-height:48px}
 #play.wide header{position:absolute;left:calc(5px + env(safe-area-inset-left));top:calc(4px + env(safe-area-inset-top));width:var(--side);padding:2px 6px 0 2px;justify-content:center;gap:8px}
 #play.wide nav{position:absolute;right:0;top:0;bottom:0;width:calc(112px + env(safe-area-inset-right));padding:8px env(safe-area-inset-right) 8px 0;flex-flow:column nowrap;gap:clamp(4px,2.4vh,22px);box-shadow:-2px 0 0 #d99a1c}#play.wide nav button{flex:0 0 auto}
@@ -140,8 +141,8 @@ claude-share{--claude-color:#1f5a54;--claude-height:48px}
   <div id="top"><span id="level"></span><button id="full2" class="fs" hidden>Cały ekran</button><button id="coins" aria-label="Skarbiec"></button></div>
   <main id="quilt">
     <div id="qtext"><button id="qprev" aria-label="Poprzednia kołdra">‹</button><div><h1 id="qtitle"></h1><span id="qsub" aria-live="polite"></span></div><button id="qnext" aria-label="Następna kołdra">›</button></div>
-    <div id="qwrap"><canvas id="qback"></canvas><canvas id="qdone"></canvas><div id="slots"></div></div>
-    <div class="act"><button id="next" class="main"></button><button id="qsave" class="main">Zapisz obrazek</button></div>
+    <div id="qwrap"><canvas id="qback"></canvas><canvas id="qdone"></canvas><canvas id="qlive"></canvas><div id="slots"></div></div>
+    <div class="act"><button id="next" class="main"></button><button id="qsave" class="main">Zapisz obrazek</button><button id="qmode" class="alt" hidden></button></div>
   </main>
   <main id="panel" hidden></main>
   <nav id="tabs" aria-label="Główne"><button data-tab="quilt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18"/></svg>Kołdra</button><button data-tab="today"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2.500v4M16 2.500v4M9 15l2 2 4-4"/></svg>Dziś</button><button data-tab="modes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4zM3 12l9 4 9-4M3 17l9 4 9-4"/></svg>Tryby</button><button data-tab="style"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18c2 0 2-1.500 1.300-2.700-.8-1.500.2-3.300 2-3.300H18a3 3 0 0 0 3-3c0-5-4-9-9-9zM7.500 12h.01M10 7.500h.01M15 7.500h.01"/></svg>Wygląd</button><button data-tab="me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM3.500 21a8.500 8.500 0 0 1 17 0"/></svg>Ja</button></nav>
@@ -1749,6 +1750,112 @@ $('bback').onclick = leaveWorld; $('bquit').onclick = () => { if (bonus && !bonu
 addEventListener('resize', () => { if (bonus) { cancelAnimationFrame(raf2); sizeWorld(); raf2 = requestAnimationFrame(whirl); } });
 const worldList = () => `<h2>Tajne światy</h2><div class="ach">${Object.entries(WORLDS).map(([id, w]) => { const f = S.worlds[id]; return `<div class="world ${f ? '' : 'none'}"><i style="background:linear-gradient(160deg,${w.sky})">${f ? '' : '?'}</i><span><b>${f ? w.name : 'Nieodkryty świat'}</b><span>${f ? w.how : w.hint}</span>${f ? `<span>Wizyty: ${f.n}${f.full ? `, wszystkie pary: ${f.full} razy` : ''}</span>` : ''}</span></div>`; }).join('')}</div>`;
 
+// ---------- żywa kołdra ----------
+// Pod każdą kołdrą jest jeden duży haftowany obraz 300 na 400. Wszyty kwadrat odsłania swój kawałek, a wszystko w nim się rusza.
+const Scene = (() => {
+  const LAND = ['laka', 'sad', 'las', 'laka', 'morze', 'laka', 'zima', 'laka', 'laka', 'las', 'laka', 'las', 'izba', 'laka', 'sad', 'gory', 'zima', 'laka', 'izba', 'gory'];
+  const FALL = { 6: 'snieg', 16: 'snieg', 9: 'lisc', 7: 'platek', 10: 'platek', 15: 'snieg' }, FLOWER = [0, 1, 2], STEMMED = [11, 12, 3], WALK = [5, 14, 25, 20, 19], FRUIT = [8, 17, 18, 16, 32];
+  const HUES = { laka: ['#a9d3e6', '#e9efd2', '#9cbf7a', '#7dab58', '#6b9a4a', '#5c8a40'], sad: ['#b6dbe4', '#f6ead0', '#a5bf6c', '#8fb155', '#7a9e45', '#6a8f3b'], las: ['#bcd8d4', '#efe6c8', '#6f9670', '#567f55', '#67894a', '#58783f'], morze: ['#a5d4ea', '#f6e7c6', '#4f97b8', '#3d83a8', '#2f7098', '#ecd49a'], zima: ['#b9cfe4', '#eef0f2', '#cfdfea', '#dfe9f0', '#e9f0f4', '#f4f7f8'], gory: ['#a9c8e2', '#f3e3cf', '#7f8fae', '#8aa57e', '#79985f', '#688a50'], izba: ['#f0dcb4', '#ead0a2', '#a86f3f', '#8d5a30', '#a86f3f', '#8d5a30'] };
+  const isNight = () => { const h = new Date().getHours(); return h >= 20 || h < 6; };
+  const P = d => new Path2D(d), mix = (a, b, k) => { const f = (h, i) => parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return '#' + [0, 1, 2].map(i => Math.round(f(a, i) * (1 - k) + f(b, i) * k).toString(16).padStart(2, '0')).join(''); };
+  // Wypełnienie kształtu długim ściegiem
+  const sew = (g, p, c, ang, r, u = 2.6) => {
+    g.save(); g.fillStyle = mix(c, '#000000', .16); g.fill(p); g.clip(p); g.translate(150, 200); g.rotate(ang * Math.PI / 180); g.lineWidth = u * .86;
+    for (let y = -265; y < 265; y += u) { g.strokeStyle = mix(c, r() < .5 ? '#ffffff' : '#000000', r() * .14); g.setLineDash([9 + r() * 14, .9]); g.lineDashOffset = r() * 30; g.beginPath(); g.moveTo(-265, y); g.lineTo(265, y); g.stroke(); }
+    g.setLineDash([]); g.restore(); g.strokeStyle = 'rgba(40,20,10,.28)'; g.lineWidth = 1.1; g.stroke(p);
+  };
+  const hill = (r, y, a) => { const s = r() * 6, q = [`M-5 405L-5 ${y}`]; for (let x = 0; x <= 305; x += 15) q.push(`L${x} ${(y + Math.sin(x / 52 + s) * a + Math.sin(x / 23 + s * 2) * a * .3).toFixed(1)}`); return P(q.join('') + 'L305 405Z'); };
+  const blob = (x, y, w, h) => { const p = new Path2D(); for (const [a, b, c] of [[-.28, .1, .55], [.28, .1, .55], [0, -.16, .68], [0, .2, .6]]) { p.moveTo(x + a * w + c * w / 2, y + b * h); p.ellipse(x + a * w, y + b * h, c * w / 2, c * h / 2, 0, 0, 7); } return p; };
+  const memo = new Map();
+  const build = q => {
+    if (memo.has(q)) return memo.get(q);
+    const land = LAND[q], r = Engine.rng(q * 97 + 11), pool = QUILTS[q].pool.slice(0, 13), A = [], trees = [], ponds = [], add = (k, m, x, y, s, o = {}) => A.push({ k, m, x, y, s, ph: r() * 6.28, ...o }), sea = land === 'morze', room = land === 'izba';
+    const G = Engine.shuffled(room ? [[45, 205], [120, 205], [255, 205], [40, 292], [110, 292], [185, 292], [262, 292], [40, 386], [112, 386], [188, 386], [262, 386], [190, 205]] : sea ? [[48, 388], [118, 380], [185, 392], [254, 382], [84, 352], [220, 356], [150, 350]] : [[42, 252], [118, 262], [196, 250], [262, 260], [36, 314], [104, 326], [178, 316], [258, 322], [46, 385], [122, 390], [196, 384], [262, 390]], r), at = () => G.pop();
+    const size = y => room ? 50 : 26 + (y - 220) * .2, big = pool.filter(m => FRUIT.includes(m)); let fliers = 0;
+    if (!room && !sea) { const n = land === 'sad' ? 4 : land === 'las' ? 5 : 2; for (let i = 0; i < n; i++) { const x = n === 2 ? [38, 268][i] : 28 + i * 245 / (n - 1), y = 225 + (i % 2) * 14; trees.push({ x, y, h: 84 + r() * 26, pine: land === 'zima' || (land === 'las' && i % 2 === 0) || land === 'gory' }); } }
+    pool.forEach((m, i) => {
+      if (m === 7) { add('ptak', m, r() * 360, 60, 30, { v: 17 }); add('ptak', m, r() * 360, 118, 24, { v: 12 }); fliers++; }
+      else if (m === 13) for (let n = 0; n < 3; n++) add('motyl', m, 50 + n * 100, 150 + r() * 190, 24, {});
+      else if (m === 10) for (let n = 0; n < 4; n++) add('gwiazda', m, 30 + n * 80, 22 + r() * 110, 15 + r() * 7);
+      else if (m === 29) add('niebo', m, 236, 55, 52);
+      else if (m === 4) for (let n = 0; n < 3; n++) add('serce', m, 50 + n * 100, 400, 20, { v: 13 + n * 3 });
+      else if (m === 33 && !room) add('parasol', m, 90, 0, 36, { v: 9 });
+      else if (m === 28 && trees.length) { const t = trees[i % trees.length]; add('siedzi', m, t.x, t.y - t.h * .3, 32); }
+      else if (m === 21 && sea) { add('statek', m, 90, 224, 62); add('statek', m, 225, 196, 34); }
+      else if (m === 6 && sea) for (let n = 0; n < 3; n++) add('skok', m, 45 + n * 100, 285 + n % 2 * 22, 34);
+      else if (FRUIT.includes(m) && trees.some(t => !t.pine && !t.f)) { const t = trees.find(t => !t.pine && !t.f); t.f = 1; for (const [a, b] of [[-.26, -.62], [.24, -.7], [-.02, -.9], [.05, -.48]]) add('owoc', m, t.x + a * 62, t.y + b * t.h, 17, { g: t.y }); }
+      else { const p = at(); if (!p) return; const [x, y] = p, s = size(y);
+        if (FLOWER.includes(m) && !room) for (const [a, b, z] of [[-17, 3, .8], [16, 6, .9], [0, 10, 1]]) add('kwiat', m, x + a, y + b, s * .78 * z, { h: s * z * .9 });
+        else if (STEMMED.includes(m) && !room) for (const [a, b] of [[-14, 2], [13, 7]]) add('trawa', m, x + a, y + b, s * .95);
+        else if (WALK.includes(m)) add('chodzi', m, x, y, s * (m === 19 ? .6 : m === 20 ? .8 : 1.05), { v: m === 20 ? .1 : m === 5 ? .5 : .32, w: room ? 14 : 27 });
+        else if (m === 15 && !room) add('dom', m, x, y, s * 1.7);
+        else if (m === 22 || m === 23) add('stoi', m, x, y, s * 1.45); else if ((m === 6 || m === 21) && !room) { ponds.push([x, y - 7]); add(m === 6 ? 'skok' : 'statek', m, x, m === 6 ? y - 6 : y, m === 6 ? 25 : 34, { pond: 1 }); } else add('stoi', m, x, y, s); } });
+    if (!fliers) add('ptak', 7, r() * 360, room ? -80 : 92, 24, { v: 15 });
+    A.sort((a, b) => a.y - b.y); const S = { q, land, A, trees, ponds, still: new Map(), sprites: new Map() }; memo.set(q, S); return S;
+  };
+  const still = (S, W, night, done) => { // nieruchome tło, malowane raz
+    const id = [W, night, done].join(); if (S.still.has(id)) return S.still.get(id); if (S.still.size > 2) S.still.clear();
+    const z = W / 300, c = Art.canvas(W, W * 4 / 3), g = c.getContext('2d'), r = Engine.rng(S.q + 40), H = HUES[S.land], n = (x, k = .5) => night ? mix(x, '#18204a', k) : x, full = P('M-5 -5H305V405H-5Z'); g.scale(z, z); g.pxScale = z;
+    const orb = (x, y) => { if (night) { if (!S.A.some(a => a.m === 29)) Art.motif(g, 29, x, y, 48); } else { for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; g.strokeStyle = '#e2a12a'; g.lineWidth = 3; g.lineCap = 'round'; g.beginPath(); g.moveTo(x + Math.cos(a) * 24, y + Math.sin(a) * 24); g.lineTo(x + Math.cos(a) * 33, y + Math.sin(a) * 33); g.stroke(); } const p = new Path2D(); p.arc(x, y, 19, 0, 7); sew(g, p, '#f2bd3a', 20, r, 2); } };
+    if (S.land === 'izba') {
+      sew(g, full, n(H[0], .3), 90, r); g.fillStyle = n('#c98f6a', .3); for (let x = 15; x < 300; x += 30) for (let y = 12 + x % 60 / 4; y < 400; y += 34) { g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); }
+      const w = P('M70 18H230V132H70Z'); sew(g, w, n('#a9d3e6', .8), 0, r); orb(190, 50); g.save(); g.clip(w); sew(g, hill(r, 108, 8), n('#8fb155'), 12, r); g.restore();
+      for (const p of ['M64 12H236V22H64Z', 'M64 128H236V138H64Z', 'M64 12H74V138H64Z', 'M226 12H236V138H226Z', 'M146 12H154V138H146Z']) sew(g, P(p), n('#f4ecdc', .2), p[2] === '4' ? 0 : 90, r);
+      sew(g, P('M60 8H112Q104 70 62 112Z'), n('#c94a4a', .25), 70, r); sew(g, P('M240 8H188Q196 70 238 112Z'), n('#c94a4a', .25), 110, r);
+      for (const y of [205, 292, 386]) sew(g, P(`M8 ${y}H292V${y + 11}H8Z`), n(H[2], .3), 0, r);
+    } else {
+      for (let i = 0; i < 6; i++) sew(g, P(`M-5 ${i * 44 - 5}H305V${i * 44 + 52}H-5Z`), n(mix(H[0], H[1], i / 5), .82 - i * .05), 0, r); orb(58, 52);
+      if (done) ['#c94a4a', '#e8963a', '#efc84a', '#6fa85a', '#4a86b8', '#7d62a8'].forEach((k, i) => { g.strokeStyle = n(k, .45); g.lineWidth = 6.4; g.setLineDash([11, 1.2]); g.beginPath(); g.arc(150, 238, 146 - i * 6.4, Math.PI, 0); g.stroke(); }); g.setLineDash([]);
+      if (S.land === 'gory') { for (const [x, y, w] of [[70, 98, 95], [225, 82, 105], [150, 128, 80]]) { sew(g, P(`M${x - w} 260L${x} ${y}L${x + w} 260Z`), n(H[2]), 58, r); sew(g, P(`M${x - w * .22} ${y + 36}L${x} ${y}L${x + w * .22} ${y + 36}L${x + w * .08} ${y + 28}L${x} ${y + 40}L${x - w * .1} ${y + 28}Z`), n('#f4f7f8', .3), 0, r); } }
+      if (S.land === 'morze') { sew(g, P('M-5 182H305V405H-5Z'), n(H[2]), 0, r); sew(g, hill(r, 246, 4), n(H[3]), 2, r); sew(g, hill(r, 290, 5), n(H[4]), -2, r); sew(g, hill(r, 326, 6), n(H[5]), 8, r); }
+      else { if (S.land !== 'gory') sew(g, hill(r, 176, 15), n(H[2]), -14, r); sew(g, hill(r, 214, 10), n(H[3]), 10, r); sew(g, hill(r, 280, 8), n(H[4]), -7, r); sew(g, hill(r, 345, 7), n(H[5]), 6, r); }
+      for (const [x, y] of S.ponds) { const p = new Path2D(), e = new Path2D(); p.ellipse(x, y, 44, 14, 0, 0, 7); e.ellipse(x, y, 39, 11, 0, 0, 7); sew(g, p, n('#d8c08a'), 0, r); sew(g, e, n('#4f97b8'), 0, r, 2); }
+      for (const t of S.trees) { const { x, y, h } = t; sew(g, P(`M${x - 5} ${y}L${x - 3} ${y - h * .6}H${x + 3}L${x + 6} ${y}Z`), n('#7a4a2a'), 90, r); if (t.pine) for (let i = 0; i < 3; i++) { const b = y - h * (.12 + i * .25), w = 31 - i * 7; sew(g, P(`M${x - w} ${b}L${x} ${b - h * .44}L${x + w} ${b}Q${x} ${b + 7} ${x - w} ${b}Z`), n(S.land === 'zima' && i === 2 ? '#dfeaf0' : '#3f7a4a'), 74, r); } else sew(g, blob(x, y - h * .74, 76, h * .74), n(S.q === 9 ? '#d08a34' : S.q === 7 ? '#e8a8b4' : '#5f9a48'), 32, r); }
+    }
+    S.still.set(id, c); return c;
+  };
+  const sprite = (S, m, s, z) => { const px = Math.ceil(s * z * 1.1), id = m + '-' + px; if (!S.sprites.has(id)) { const c = Art.canvas(px, px); Art.motif(c.getContext('2d'), m, px / 2, px / 2, s * z); S.sprites.set(id, c); } return S.sprites.get(id); };
+  // Gdzie i jak stoi postać w chwili t: [x, y środka, obrót, skala x, skala y]
+  const pose = (a, t) => {
+    const { x, y, s, ph } = a, w = Math.sin(t * 1.3 + ph + x * .02), hit = a.hit ? t - a.hit : 9, j = hit < .7 ? Math.sin(hit / .7 * Math.PI) : 0; let o;
+    if (a.k === 'ptak') { const f = (x + t * a.v) % 380 - 40; o = [f, y + Math.sin(t * .8 + ph) * 9, w * .07, 1, 1 + Math.sin(t * 9 + ph) * .13]; }
+    else if (a.k === 'motyl') o = [x + Math.sin(t * .5 + ph) * 46, y + Math.sin(t * .83 + ph * 2) * 30, w * .25, .35 + .65 * Math.abs(Math.cos(t * 6 + ph)), 1];
+    else if (a.k === 'gwiazda') { const u = .75 + .3 * Math.sin(t * 1.8 + ph); o = [x, y, t * .15 + ph, u, u]; }
+    else if (a.k === 'niebo') o = [x, y + w * 3, w * .06, 1, 1];
+    else if (a.k === 'serce') { const u = (t * a.v / 440 + ph / 6.28) % 1; o = [x + Math.sin(t + ph) * 14, 415 - u * 440, w * .2, 1, 1]; }
+    else if (a.k === 'parasol') { const u = (t * a.v / 460 + ph / 6.28) % 1; o = [x + Math.sin(t * .5 + ph) * 60, u * 460 - 30, Math.sin(t * .5 + ph + 1) * .35, 1, 1]; }
+    else if (a.k === 'siedzi') o = [x, y - s / 2, Math.round(Math.sin(t * .5 + ph) * 1.4) * .16, 1, 1];
+    else if (a.k === 'statek') o = [x + Math.sin(t * .12 + ph) * (a.pond ? 14 : 34), y - s * .42 + w * 2, w * .06, 1, 1];
+    else if (a.k === 'skok') { const u = (t * .32 + ph) % 1.6; if (u > 1) return null; const v = u * Math.PI; o = [x + (u - .5) * (a.pond ? 40 : 56), y - Math.sin(v) * (a.pond ? 36 : 50), -Math.cos(v) * .9, 1, 1]; }
+    else if (a.k === 'owoc') { const u = (t * .07 + ph) % 4, f = u > 3.7 ? (u - 3.7) / .3 : 0; o = [x, f ? Math.min(a.g - s / 2, y + f * f * 160) : y, w * .16, f > .85 ? (1 - f) / .15 : u < .5 ? u * 2 : 1]; o[4] = o[3]; }
+    else if (a.k === 'kwiat') { const u = .9 + .12 * Math.sin(t * .9 + ph); o = [x + w * a.h * .16, y - a.h, w * .16, u, u]; }
+    else if (a.k === 'trawa') o = [x + w * s * .06, y - s / 2, w * .13, 1, 1];
+    else if (a.k === 'chodzi') { const q = t * a.v + ph, go = Math.cos(q); o = [Math.max(22, Math.min(278, x + Math.sin(q) * a.w)), y - s / 2 - Math.abs(Math.sin(t * 5 + ph)) * 2.6 * Math.min(1, Math.abs(go) * 3), Math.sin(t * 5 + ph) * .05, (go > 0 ? 1 : -1) * Math.min(1, Math.abs(go) * 6 + .15), 1]; }
+    else { const u = (t * .22 + ph) % 3, p = u < .16 ? Math.sin(u / .16 * Math.PI) : 0; o = [x, y - s / 2 - p * 5, a.k === 'dom' ? 0 : w * .035, 1 - p * .05, 1 + p * .06]; }
+    if (j) { o[1] -= j * 20; o[2] += Math.sin(hit * 18) * .3 * (1 - hit / .7); } return o;
+  };
+  // cells: które z 12 pól są wszyte; born: kiedy pole ożyło
+  const draw = (g, q, W, cells, t, born = {}, calm = false) => {
+    const S = build(q), z = W / 300, H = W * 4 / 3, night = isNight(), n = cells.filter(Boolean).length, c = still(S, W, night, n === 12); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, W, H);
+    if (n < 12) { g.globalAlpha = .13; g.drawImage(c, 0, 0); g.globalAlpha = 1; } if (!n) return;
+    g.save(); g.scale(z, z); g.pxScale = z; g.beginPath(); cells.forEach((v, i) => { if (!v) return; const u = calm || !born[i] ? 1 : clamp((t - born[i]) / .9), x = i % 3 * 100 + 50, y = (i / 3 | 0) * 100 + 50, e = 50 * out(u) + .4; if (u > 0) g.rect(x - e, y - e, 2 * e, 2 * e); }); g.clip(); g.drawImage(c, 0, 0, 300, 400);
+    if (S.land !== 'izba') for (let i = 0; i < 3; i++) { const x = (i * 137 + t * (3 + i * 1.6)) % 420 - 60, y = 38 + i * 37, p = blob(x, y, 62 - i * 9, 25 - i * 3); g.globalAlpha = night ? .3 : .9; g.fillStyle = '#fffdf6'; g.fill(p); g.globalAlpha = night ? .2 : .5; g.strokeStyle = '#9fb6c4'; g.lineWidth = 1; g.setLineDash([4, 3]); g.stroke(p); g.setLineDash([]); g.globalAlpha = 1; }
+    if (S.land === 'morze') for (let i = 0; i < 6; i++) { g.strokeStyle = '#ffffff88'; g.lineWidth = 1.7; g.setLineDash([13, 9]); g.lineDashOffset = (i % 2 ? 1 : -1) * t * 7; g.beginPath(); for (let x = 0; x <= 300; x += 10) g.lineTo(x, 200 + i * 25 + Math.sin(x / 15 + t * 1.4 + i) * 2.6); g.stroke(); g.setLineDash([]); }
+    for (const a of S.A) {
+      const o = pose(a, t); if (!o) continue;
+      if (a.k === 'kwiat') { g.strokeStyle = '#2f6236'; g.lineWidth = 2.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(a.x, a.y); g.quadraticCurveTo(a.x, a.y - a.h * .5, o[0], o[1]); g.stroke(); g.strokeStyle = '#9bbd3a'; g.lineWidth = 1; g.setLineDash([3, 3]); g.stroke(); g.setLineDash([]); }
+      if (['chodzi', 'stoi', 'dom', 'trawa'].includes(a.k)) { g.fillStyle = 'rgba(30,20,20,.2)'; g.beginPath(); g.ellipse(o[0], a.y - a.s * .04, a.s * .36, a.s * .07, 0, 0, 7); g.fill(); }
+      if (a.k === 'dom') for (let i = 0; i < 4; i++) { const u = (t * .22 + i / 4) % 1; g.globalAlpha = (1 - u) * .6; g.fillStyle = '#f4f1ea'; g.beginPath(); g.arc(a.x + a.s * .24 + Math.sin(u * 5 + a.ph) * 5 * u, a.y - a.s * .92 - u * 38, 2.5 + u * 6, 0, 7); g.fill(); g.globalAlpha = 1; }
+      const p = sprite(S, a.m, a.s, z), k = a.s * 1.1; g.save(); g.translate(o[0], o[1]); g.rotate(o[2]); g.scale(o[3], o[4]); g.drawImage(p, -k / 2, -k / 2, k, k); g.restore();
+    }
+    const f = FALL[q]; if (f) for (let i = 0; i < 26; i++) { const v = 13 + i * 7 % 15, y = (i * 83 + t * v) % 420 - 10, x = (i * 61.8 + Math.sin(t * .6 + i) * 16) % 300; if (f === 'lisc' && i % 3) continue; g.save(); g.translate(x, y); g.rotate(t * .7 + i); g.fillStyle = f === 'snieg' ? '#ffffff' : f === 'lisc' ? ['#c9682a', '#d99a2c', '#a8402c'][i % 9 / 3] : '#f3a9bd'; g.beginPath(); g.ellipse(0, 0, f === 'snieg' ? 1.9 + i % 3 * .6 : 4.6, f === 'snieg' ? 1.9 + i % 3 * .6 : 2.5, 0, 0, 7); g.fill(); g.restore(); }
+    if (night && S.land !== 'izba') { g.fillStyle = 'rgba(20,26,70,.26)'; g.fillRect(0, 0, 300, 400); for (let i = 0; i < 16; i++) { const x = (i * 71 + Math.sin(t * .4 + i * 2) * 26 + 300) % 300, y = 215 + i * 47 % 170 + Math.sin(t * .6 + i) * 12, u = Math.max(0, Math.sin(t * 1.4 + i * 1.7)); g.globalAlpha = u * .35; g.fillStyle = '#ffe98a'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); g.globalAlpha = u; g.beginPath(); g.arc(x, y, 1.8, 0, 7); g.fill(); } g.globalAlpha = 1; }
+    g.restore();
+  };
+  const tap = (q, x, y, t) => { let b = null, d = 30; for (const a of build(q).A) { const o = pose(a, t); if (!o) continue; const e = Math.hypot(o[0] - x, o[1] - y) - a.s * .35; if (e < d) { d = e; b = a; } } if (b) b.hit = t; return b; };
+  return { draw, tap, build };
+})();
+
 // Ekrany poza planszą: kołdra, dzień, tryby, wygląd, profil.
 let tab = 'quilt', viewQ = 0, placing = null, cellQ = 0, lastQ = '', calM = null, freeSet = { shape: 0, diff: 1, mode: 'p' };
 const icon = (m, s = 44, set = 'haft') => `<canvas class="ico" data-m="${m}" data-s="${s}" data-set="${set}" style="width:${s}px;height:${s}px" aria-hidden="true"></canvas>`;
@@ -1846,8 +1953,8 @@ const freeSlots = q => {
 const quiltText = html => {
   const n = sewn(viewQ), nx = nextNew(), here = nx && nx[0] === viewQ;
   $('qtitle').textContent = QUILTS[viewQ].name; $('qprev').disabled = !viewQ || !!placing; $('qnext').disabled = viewQ >= lastOpen() || !!placing;
-  if (html) $('qsub').innerHTML = html; else $('qsub').textContent = n === 12 ? 'Kołdra gotowa! Dotknij kwadratu, aby zagrać jeszcze raz' : `Kołdra ${viewQ + 1} z 20, wszyte kwadraty: ${n} z 12`;
-  const b = $('next'); b.hidden = !!placing; $('qsave').hidden = !!placing || n < 12;
+  if (html) $('qsub').innerHTML = html; else $('qsub').textContent = n === 12 ? live() ? 'Kołdra gotowa! Dotykaj postaci na obrazie' : 'Kołdra gotowa! Dotknij kwadratu, aby zagrać jeszcze raz' : `Kołdra ${viewQ + 1} z 20, wszyte kwadraty: ${n} z 12`;
+  const b = $('next'); b.hidden = !!placing; $('qsave').hidden = !!placing || n < 12; $('qmode').hidden = !!placing || !n; $('qmode').textContent = live() ? 'Kwadraty' : 'Żywy obraz';
   b.textContent = here ? canPlay(`q:${nx[0]}:${nx[1]}`) ? `Graj dalej: kwadrat ${nx[1] + 1}` : n ? 'Następny kwadrat' : 'Zacznij tę kołdrę' : nx ? 'Następna kołdra' : 'Haft dnia';
 };
 const quiltFrame = (q, w, h, b, d, done) => { // tło i girlanda na ramie
@@ -1861,14 +1968,26 @@ const quiltFrame = (q, w, h, b, d, done) => { // tło i girlanda na ramie
 const sizeQuilt = () => {
   const wide = matchMedia('(orientation:landscape) and (min-width:800px)').matches, aw = wide ? innerWidth - 112 - 340 - 60 : Math.min(document.documentElement.clientWidth - 16, 900), ah = innerHeight - 46 - 48 - (wide ? 20 : 74 + 76 + 74);
   cellQ = Math.floor(Math.max(50, Math.min(aw / 3.44, ah / 4.44))); const b = Math.round(cellQ * .22), w = cellQ * 3 + 2 * b, h = cellQ * 4 + 2 * b, d = Math.min(devicePixelRatio || 1, 3);
-  Object.assign($('qwrap').style, { width: w + 'px', height: h + 'px' }); Object.assign($('slots').style, { left: b + 'px', top: b + 'px', width: cellQ * 3 + 'px', height: cellQ * 4 + 'px', gridAutoRows: cellQ + 'px' });
+  Object.assign($('qwrap').style, { width: w + 'px', height: h + 'px' }); Object.assign($('qlive').style, { inset: 'auto', left: b + 'px', top: b + 'px', width: cellQ * 3 + 'px', height: cellQ * 4 + 'px' }); Object.assign($('slots').style, { left: b + 'px', top: b + 'px', width: cellQ * 3 + 'px', height: cellQ * 4 + 'px', gridAutoRows: cellQ + 'px' });
   for (const [id, done] of [['qback', 0], ['qdone', 1]]) { const c = quiltFrame(viewQ, w, h, b, d, done); c.id = id; c.style.opacity = $(id).style.opacity; $(id).replaceWith(c); }
 };
+// Żywy obraz: rysuje się tylko wtedy, gdy kołdra jest na ekranie
+let born = {}, liveOn = false, liveAt = 0;
+const live = () => !S.set.flat, liveT = () => performance.now() / 1000 + 40;
+const liveStep = () => {
+  const on = live() && tab === 'quilt' && !$('home').hidden && !document.hidden; if (!on) { liveOn = false; return; }
+  const n = performance.now(); if (n - liveAt > 30 || isCalm()) { liveAt = n; const c = $('qlive'), d = Math.min(devicePixelRatio || 1, 2), W = Math.round(cellQ * 3 * d); if (c.width !== W) { c.width = W; c.height = Math.round(W * 4 / 3); } Scene.draw(c.getContext('2d'), viewQ, W, quilt(viewQ), isCalm() ? 40 : liveT(), born, isCalm()); }
+  if (isCalm()) liveOn = false; else requestAnimationFrame(liveStep);
+};
+const liveGo = () => { $('quilt').classList.toggle('live', live()); if (!liveOn && live()) { liveOn = true; liveStep(); } };
+document.addEventListener('visibilitychange', () => liveGo());
+const liveTap = (e, i) => { const r = $('slots').getBoundingClientRect(), x = e.clientX ? (e.clientX - r.left) / r.width * 300 : i % 3 * 100 + 50, y = e.clientY ? (e.clientY - r.top) / r.height * 400 : (i / 3 | 0) * 100 + 50; wake(); const a = Scene.tap(viewQ, x, y, liveT()); if (a) { pluck(note(a.m % 10), 0, .09, .9); pluck(note(a.m % 10 + 2), .09, .07, .9); buzz(12); } };
+$('qmode').onclick = () => { S.set.flat = !S.set.flat; save(); wake(); go('quilt'); };
 const paintQuilt = () => {
-  const P = quilt(viewQ), spots = placing ? freeSlots(viewQ) : []; $('qdone').style.opacity = sewn(viewQ) === 12 ? 1 : 0;
+  liveGo(); const P = quilt(viewQ), spots = placing ? freeSlots(viewQ) : []; $('qdone').style.opacity = sewn(viewQ) === 12 ? 1 : 0;
   $('slots').replaceChildren(...P.map((p, i) => {
     const b = document.createElement('button');
-    if (p) { b.className = 'full'; b.append(patchFor(viewQ, p)); b.setAttribute('aria-label', `Kwadrat ${p.k + 1}, gwiazdki: ${p.st} z 3. Zagraj jeszcze raz`); b.disabled = !!placing; b.onclick = () => again(viewQ, p.k); }
+    if (p) { b.className = p.st === 3 ? 'full gold' : 'full'; b.append(patchFor(viewQ, p)); b.setAttribute('aria-label', `Kwadrat ${p.k + 1}, gwiazdki: ${p.st} z 3. ${live() ? 'Porusz obrazek' : 'Zagraj jeszcze raz'}`); b.disabled = !!placing; b.onclick = e => live() ? liveTap(e, i) : again(viewQ, p.k); }
     else if (spots.includes(i)) { b.className = 'free'; b.setAttribute('aria-label', `Wszyj tutaj: rząd ${(i / 3 | 0) + 1}, kolumna ${i % 3 + 1}`); b.onclick = () => place(i); }
     else { b.disabled = true; b.setAttribute('aria-label', 'puste miejsce'); } return b;
   }));
@@ -1890,9 +2009,9 @@ const place = i => {
   if (!placing || quilt(placing.q)[i]) return; wake(); const p = placing, q = p.q, from = $('fly')?.getBoundingClientRect() || p.from; placing = null; $('fly')?.remove();
   quilt(q)[i] = { k: p.k, st: p.stars }; delete S.games[`q:${q}:${p.k}`]; S.last = null; const full = sewn(q) === 12;
   if (full) { S.st.quilts++; award(100, 'Kołdra gotowa', GEMS.quilt); checkUp(levelOf(S.xp)); } save();
-  paintQuilt(); quiltText(lastQ); wallet(); const b = $('slots').children[i], r = b.getBoundingClientRect();
+  born = live() && !isCalm() ? { [i]: liveT() + (from ? 1.5 : 0) } : {}; paintQuilt(); quiltText(lastQ); wallet(); const b = $('slots').children[i], r = b.getBoundingClientRect();
   if (!isCalm() && from) {
-    b.style.zIndex = 3; if (full) $('qdone').style.opacity = 0;
+    b.style.zIndex = 3; b.classList.add('fresh'); setTimeout(() => b.classList.remove('fresh'), 1500); if (full) $('qdone').style.opacity = 0;
     b.firstChild.animate([{ transformOrigin: '0 0', transform: `translate(${from.left - r.left}px,${from.top - r.top}px) scale(${from.width / r.width},${from.height / r.height})` }, { transformOrigin: '0 0', transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.4,0,.2,1)' });
     setTimeout(() => { b.style.zIndex = ''; sew(b); if (full) $('qdone').style.opacity = 1; }, 600);
   }
@@ -1907,7 +2026,7 @@ const again = (q, k) => ask(`Kwadrat ${k + 1}`, quilt(q)[slotOf(q, k)].st === 3 
 $('next').onclick = () => { wake(); const n = nextNew(); if (!n) return go('today'); if (n[0] !== viewQ) { viewQ = n[0]; return go('quilt'); } open(`q:${n[0]}:${n[1]}`); };
 $('qprev').onclick = () => { viewQ--; go('quilt'); }; $('qnext').onclick = () => { viewQ++; go('quilt'); };
 $('qsave').onclick = async () => { // obrazek całej kołdry
-  const c = 300, b = 66, w = c * 3 + 2 * b, h = c * 4 + 2 * b, o = Art.canvas(w, h), x = o.getContext('2d'); x.drawImage(quiltFrame(viewQ, w, h, b, 1, 0), 0, 0); x.drawImage(quiltFrame(viewQ, w, h, b, 1, 1), 0, 0); quilt(viewQ).forEach((p, i) => p && x.drawImage(patchFor(viewQ, p, c), b + i % 3 * c, b + (i / 3 | 0) * c));
+  const c = 300, b = 66, w = c * 3 + 2 * b, h = c * 4 + 2 * b, o = Art.canvas(w, h), x = o.getContext('2d'); x.drawImage(quiltFrame(viewQ, w, h, b, 1, 0), 0, 0); x.drawImage(quiltFrame(viewQ, w, h, b, 1, 1), 0, 0); if (live()) { const z = Art.canvas(c * 3, c * 4); Scene.draw(z.getContext('2d'), viewQ, c * 3, quilt(viewQ), liveT(), {}, true); x.drawImage(z, b, b); } else quilt(viewQ).forEach((p, i) => p && x.drawImage(patchFor(viewQ, p, c), b + i % 3 * c, b + (i / 3 | 0) * c));
   const blob = await new Promise(r => o.toBlob(r, 'image/png')), name = 'petelka-koldra.png';
   try { if (window.Telefon) { if (!Telefon.zapisz(name, o.toDataURL().split(',')[1])) throw 0; toast('Obrazek jest w galerii'); } else if (window.claude?.use) { const d = await claude.use('downloads'); if (!d) throw 0; await d.save({ filename: name, data: blob }); } else { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); } }
   catch { ask('Obrazek kołdry', 'Przytrzymaj obrazek palcem, żeby go zapisać.', 'Gotowe', () => {}); const i = new Image(); i.src = o.toDataURL(); i.alt = 'Kołdra'; i.style.width = '100%'; $('askp').append(i); }
