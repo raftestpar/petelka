@@ -1129,7 +1129,7 @@ const pl = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 &
 const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, quilts: 0, chal: 0, legends: 0 };
 // Zmiana numeru zasad kasuje tylko rozpoczęte plansze mahjonga. Kołdry, złoto i reszta postępu zostają.
 const RULES = 5;
-const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, ghost: null, nick: '', worlds: {}, leg: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false, full: true } });
+const fresh = () => ({ v: 3, rules: RULES, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { filc: 1, haft: 1, znaki: 1, len: 1, mgla: 1, czerwona: 1 }, use: { skin: 'filc', set: 'haft', bg: 'len', thread: 'czerwona' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, door: { rest: 0, miss: 0, key: '' }, ghost: null, nick: '', worlds: {}, leg: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, calm: false, full: true } });
 let S = fresh();
 // coins to złoto (dawniej guziki), gems to diamenty. Jedno i drugie tylko z gry.
 const GEMS = { streak: 1, day: 2, record: 2, chal: 2, quilt: 5, event: 10, ach: 2, legend: 8 }, STREAK = 30;
@@ -1392,6 +1392,7 @@ const draw = () => {
     for (const q of fly) { const u = out((T - q.t) / 210), to = trayAt(q.at), s = 1 + (tw / W * .93 - 1) * u; tile(q.face, q.from[0] + (to[0] - q.from[0]) * u - W / 2, q.from[1] + (to[1] - q.from[1]) * u - H / 2, s); }
   }
   // zbijanie: nitka napina się, ściąga oba kafelki, stukają o siebie i znikają
+  for (const f of fx) if (f.kind === 'blink') drawBlink(f, T);
   for (const f of fx) if (f.kind === 'pair') {
     const t = T - f.t; if (t < 0) { f.tiles.forEach((i, n) => tile(f.faces[n], X(i), Y(i), 1, false, I.gold.has(i))); continue; }
     const u = inn(clamp((t - f.wait) / (FLY - 60))), h = clamp((t - f.hit) / HUG), z = clamp((t - f.hit - HUG) / POP), m = f.to, s = 1 + .1 * Math.sin(Math.PI * u), bump = Math.sin(Math.PI * h) * W * .05;
@@ -1544,7 +1545,7 @@ const starsFor = () => mem() ? ((G.miss || 0) + G.h * 3 <= L.slots.length * .45 
 const pay = () => { // nagroda za planszę, tylko raz
   const stars = starsFor(), score = G.p.reduce((a, b) => a + b, 0) + (stars === 3 ? 500 : 0), lv = levelOf(S.xp), type = key[0]; let coins = 0, gems = 0;
   if (!G.paid) {
-    G.paid = 1; coins = 5 + 5 * stars + (type === 'd' ? 10 : 0); if ((G.maxRun || 0) >= STREAK) gems += GEMS.streak; const s = S.st, n = G.pairs || Math.round(L.slots.length / 2);
+    G.paid = 1; if (S.door.rest && !(G.worlds || []).length) S.door.rest--; coins = 5 + 5 * stars + (type === 'd' ? 10 : 0); if ((G.maxRun || 0) >= STREAK) gems += GEMS.streak; const s = S.st, n = G.pairs || Math.round(L.slots.length / 2);
     s.pairs += n; S.xp += n; s.boards++; if (stars === 3) s.perfect++; s.score += score; s.chain = Math.max(s.chain, G.maxRun || 0); s.big += G.big || 0; s.ms += G.ms; s.special += G.sp || 0;
     if (tri()) s.tri++; if (L.mode === 'onet') s.onet++; if (mem()) s.mem++;
     const base = key.split(':').slice(0, -1).join(':');
@@ -1637,9 +1638,22 @@ const WORLDS = {
   lustro: { name: 'Świat po drugiej stronie lustra', in: 'Wszystko jest tu odbite', how: 'Zbij 12 par z rzędu tak, żeby kostka wpadała od razu na swoją parę', hint: 'Każda kostka powinna od razu trafić na swoje odbicie', sky: ['#5b2a72', '#8a3f7e', '#2a3f86'], ink: '#fff' },
   lot: { name: 'Świat bez grawitacji', in: 'Kostki odrywają się od ziemi', how: 'Dotknij 5 razy haftu na samym środku ekranu', hint: 'Coś ukrywa się w hafcie pod kostkami', sky: ['#ffd9a0', '#f7a8a0', '#8fc4e8'], ink: '#3a2a20' }
 };
-const SECRET = { time: 30, pairs: 12, quick: 6, within: 15e3, saves: 5, mirror: 12, taps: 5, gold: 2, found: 5, full: 3 };
+const SECRET = { time: 30, pairs: 12, quick: 6, within: 15e3, saves: 5, mirror: 12, taps: 5, gold: 2, found: 5, full: 3, chance: .25, sure: 4, rest: 5, blink: 5 };
 let bonus = null, trail = { t: [], saves: 0, mirror: 0, taps: 0, tapAt: 0 };
 const freshTrail = () => { trail = { t: [], saves: 0, mirror: 0, taps: 0, tapAt: 0 }; };
+// Spełniony warunek to dopiero próba: raz na cztery przejście się otwiera, a po trzech pechowych czwarta jest pewna.
+// Po wizycie wszystkie światy odpoczywają przez pięć ukończonych plansz. Na jednej planszy jest jedna próba, także po zagraniu jej od nowa.
+const luck = () => { const d = S.door; if (d.rest) return false; if (++d.miss >= SECRET.sure || Math.random() < SECRET.chance) { d.miss = 0; d.rest = SECRET.rest; return true; } return false; };
+const blink = id => { S.coins += SECRET.blink; if (!isCalm()) fx.push({ kind: 'blink', id, t: now(), len: 1000 }); [9, 6, 2].forEach((n, a) => pluck(note(n), .1 + a * .13, .06, .9)); buzz([15, 50, 15]); say(`${{ kosmos: 'Czarna dziura mignęła i znikła', woda: 'Woda zafalowała i opadła', lustro: 'Lustro błysnęło i zgasło', lot: 'Haft drgnął i ucichł' }[id]}. +${SECRET.blink} złota`, 2600); save(); };
+const tryDoor = id => {
+  G.tried = 1; const again = S.door.key === key; S.door.key = key; if (again) { save(); return null; }
+  if (luck()) return id; blink(id); return null;
+};
+const drawBlink = (f, T) => { // przejście otwiera się na mgnienie i gaśnie
+  const u = (T - f.t) / f.len, a = Math.sin(u * Math.PI), r = Math.min(vw, vh) * .36 * a, x = vw / 2, y = BY + bh / 2, c = WORLDS[f.id].sky, v = g.createRadialGradient(x, y, r * .1, x, y, r + 1);
+  v.addColorStop(0, c[0]); v.addColorStop(.6, c[1]); v.addColorStop(1, c[2] + '00'); g.globalAlpha = a * .92; g.fillStyle = v; g.beginPath(); g.arc(x, y, r + 1, 0, 7); g.fill(); g.lineCap = 'round'; g.setLineDash([9, 8]);
+  for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? '#ffe08a' : '#ffffff'; g.lineWidth = 3; g.beginPath(); for (let k = 0; k <= 14; k++) { const q = k / 14, w = i * 1.57 + q * 3.4 + u * 5; g.lineTo(x + Math.cos(w) * r * (.15 + q * .8), y + Math.sin(w) * r * (.15 + q * .8)); } g.stroke(); } g.setLineDash([]); g.globalAlpha = 1;
+};
 // Po każdym ruchu sprawdzamy, czy nie otworzyło się ukryte przejście
 const secretDoor = (m, before, pairs) => {
   if (sprint || mem() || m.length !== 2 || m[1] === -2) return null;
@@ -1647,17 +1661,17 @@ const secretDoor = (m, before, pairs) => {
   const t = now(), last = G.m[G.m.length - 2], left = Engine.left(B) / 2;
   trail.t = trail.t.filter(x => t - x < SECRET.within); trail.t.push(t);
   if (slot()) { if (before.tray.length === Engine.SLOTS - 1) trail.saves++; trail.mirror = last && last[1] === -1 && before.src[before.src.length - 1] === last[0] && Engine.kind(before.t[m[0]]) === Engine.kind(before.tray[before.tray.length - 1]) ? trail.mirror + 1 : 0; }
-  const ok = () => !(G.worlds || []).some(w => w !== 'lot') && left >= 6; // jeden świat na planszę, sekret w hafcie osobno
-  if (trail.t.length >= SECRET.quick && ok('kosmos')) return 'kosmos';
-  if (trail.saves >= SECRET.saves && ok('woda')) return 'woda';
-  if (trail.mirror >= SECRET.mirror && ok('lustro')) return 'lustro';
-  if (trail.t.length === SECRET.quick - 2 && ok('kosmos')) say('Szybciej! Coś się otwiera…', 1500);
+  const ok = () => !G.tried && !(G.worlds || []).length && left >= 6;
+  if (trail.t.length >= SECRET.quick && ok()) return tryDoor('kosmos');
+  if (trail.saves >= SECRET.saves && ok()) return tryDoor('woda');
+  if (trail.mirror >= SECRET.mirror && ok()) return tryDoor('lustro');
+  if (trail.t.length === SECRET.quick - 2 && !S.door.rest && ok()) say('Szybciej! Coś zadrżało…', 1500);
   return null;
 };
 const tapCloth = (x, y) => { // piąte dotknięcie środka haftu
   if (sprint || lost || G.duel || Engine.done(L, B) || Math.hypot(x - vw / 2, y - vh / 2) > Math.min(vw, vh) * .23) return;
   const t = now(); trail.taps = t - trail.tapAt < 1500 ? trail.taps + 1 : 1; trail.tapAt = t; pluck(note(trail.taps + 4), 0, .06, .5); buzz(6);
-  if (trail.taps >= SECRET.taps) { trail.taps = 0; if ((G.worlds || []).includes('lot') || S.lotDay === dayKey()) return say('Haft dziś już śpi. Wróć jutro', 2200); S.lotDay = dayKey(); enterWorld('lot'); }
+  if (trail.taps >= SECRET.taps) { trail.taps = 0; if (S.lotDay === dayKey()) return say('Haft dziś już śpi. Wróć jutro', 2200); if (S.door.rest) return say('Haft jeszcze odpoczywa', 2200); S.lotDay = dayKey(); if (luck()) enterWorld('lot'); else { blink('lot'); kick(); } }
 };
 const enterWorld = id => {
   if (bonus || !playing) return; G.worlds = [...(G.worlds || []), id]; save(); clearTimeout(finT);
@@ -1766,7 +1780,7 @@ const leaveWorld = () => { if (!bonus) return; if (!bonus.over) endBonus(); bonu
 $('bcv').addEventListener('pointerdown', e => { e.preventDefault(); tapWorld(e.clientX, e.clientY); });
 $('bback').onclick = leaveWorld; $('bquit').onclick = () => { if (bonus && !bonus.over) endBonus(); };
 addEventListener('resize', () => { if (bonus) { cancelAnimationFrame(raf2); sizeWorld(); raf2 = requestAnimationFrame(whirl); } });
-const worldList = () => `<h2>Tajne światy</h2><div class="ach">${Object.entries(WORLDS).map(([id, w]) => { const f = S.worlds[id]; return `<div class="world ${f ? '' : 'none'}"><i style="background:linear-gradient(160deg,${w.sky})">${f ? '' : '?'}</i><span><b>${f ? w.name : 'Nieodkryty świat'}</b><span>${f ? w.how : w.hint}</span>${f ? `<span>Wizyty: ${f.n}${f.full ? `, wszystkie pary: ${f.full} razy` : ''}</span>` : ''}</span></div>`; }).join('')}</div>`;
+const worldList = () => `<h2>Tajne światy</h2><p class="note" style="margin:0 0 10px">Przejście otwiera się tylko czasem, średnio przy co trzeciej próbie. Gdy zniknie, dostajesz ${SECRET.blink} złota, a czwarta próba udaje się na pewno. ${S.door.rest ? `<b>Światy odpoczywają jeszcze przez ${pl(S.door.rest, 'ukończoną planszę', 'ukończone plansze', 'ukończonych plansz')}.</b>` : '<b>Światy czuwają, możesz próbować.</b>'}</p><div class="ach">${Object.entries(WORLDS).map(([id, w]) => { const f = S.worlds[id]; return `<div class="world ${f ? '' : 'none'}"><i style="background:linear-gradient(160deg,${w.sky})">${f ? '' : '?'}</i><span><b>${f ? w.name : 'Nieodkryty świat'}</b><span>${f ? w.how : w.hint}</span>${f ? `<span>Wizyty: ${f.n}${f.full ? `, wszystkie pary: ${f.full} razy` : ''}</span>` : ''}</span></div>`; }).join('')}</div>`;
 
 // ---------- żywa kołdra ----------
 // Pod każdą kołdrą jest jeden duży haftowany obraz 300 na 400. Wszyty kwadrat odsłania swój kawałek, a wszystko w nim się rusza.
@@ -1980,7 +1994,7 @@ const freeView = () => {
   const f = freeSet, sh = SHAPED.includes(f.mode), o = [...S.fav, ...Boards['piwn'.includes(f.mode) ? 'big' : 'bySize'].filter(i => !S.fav.includes(i))], seg = (n, a) => `<div class="seg" role="group">${a.map(([v, t]) => `<button data-act="set" data-k="${n}" data-v="${v}" aria-pressed="${String(f[n]) === String(v)}">${t}</button>`).join('')}</div>`;
   return `<button class="back" data-tab="modes">‹ Tryby</button><h2>Dowolna plansza</h2>${seg('mode', Object.entries(MODES))}${seg('diff', DIFFS.map((d, i) => [i, d]))}<button class="main wide" data-act="freego">Zagraj${sh ? ': ' + SHAPES[f.shape][0] : ''}</button>${sh ? `<button class="row" data-act="fav">${S.fav.includes(f.shape) ? 'Usuń układ z ulubionych' : 'Dodaj układ do ulubionych'}</button><div class="shapes">${o.map(i => `<button data-act="set" data-k="shape" data-v="${i}" aria-pressed="${f.shape === i}">${mini(i, 'piwn'.includes(f.mode))}<span>${S.fav.includes(i) ? '♥ ' : ''}${SHAPES[i][0]}</span></button>`).join('')}</div>` : ''}`;
 };
-const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><div class="rules"><p><span><b>Mahjong.</b> Bierz kostki, na których nic nie leży i które mają wolny lewy albo prawy bok. Wskakują do okienek na górze. Dwie takie same w okienkach znikają. Gdy cztery okienka zapełnią się bez pary, przegrywasz.</span></p><p><span><b>Klasyczny.</b> Znajdziesz go w dowolnej planszy. Zbijasz pary od razu, bez okienek.</span></p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><span><b>Przyciski na dole.</b> Od lewej: strzałki przetasują kostki, żarówka podpowie ruch, magnes ściągnie brakującą kostkę, a zawinięta strzałka cofnie ruch.</span></p><p><span><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nic nie kosztuje. W Pamięci liczą się pomyłki.</span></p><p><span><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</span></p><p><span><b>Tajne światy.</b> Ukryte przejścia otwierają się w trakcie zwykłej planszy. Łapiesz tam wirujące pary przez 30 sekund, a potem wracasz tam, gdzie była Twoja plansza. Podpowiedzi są w zakładce Ja.</span></p><p><span><b>Złoto i diamenty.</b> Złoto dostajesz za każdą planszę, a diamenty za serie i wyzwania. Dotknij ich u góry, żeby zobaczyć, za co dokładnie. Kupujesz za nie wygląd. Złotem płacisz też za Magnes, który ściąga brakującą kostkę do pary, nawet spod innych, i na drugą szansę po przegranej.</span></p></div>`;
+const rules = () => `<button class="back" data-tab="modes">‹ Tryby</button><h2>Jak grać</h2><div class="rules"><p><span><b>Mahjong.</b> Bierz kostki, na których nic nie leży i które mają wolny lewy albo prawy bok. Wskakują do okienek na górze. Dwie takie same w okienkach znikają. Gdy cztery okienka zapełnią się bez pary, przegrywasz.</span></p><p><span><b>Klasyczny.</b> Znajdziesz go w dowolnej planszy. Zbijasz pary od razu, bez okienek.</span></p>${Object.entries(TIPS).map(([, [m, t, d]]) => `<p>${icon(m, 44)}<span><b>${t}.</b> ${d}</span></p>`).join('')}<p><span><b>Przyciski na dole.</b> Od lewej: strzałki przetasują kostki, żarówka podpowie ruch, magnes ściągnie brakującą kostkę, a zawinięta strzałka cofnie ruch.</span></p><p><span><b>Gwiazdki.</b> Trzy dostajesz bez pomocy, dwie po jednej lub dwóch pomocach. Cofanie nic nie kosztuje. W Pamięci liczą się pomyłki.</span></p><p><span><b>Seria.</b> Każda para bez pomocy, cofania i pomyłek podnosi punkty za następną.</span></p><p><span><b>Tajne światy.</b> Ukryte przejścia czasem otwierają się w trakcie zwykłej planszy, ale nie za każdym razem. Łapiesz tam wirujące pary przez 30 sekund, a potem wracasz tam, gdzie była Twoja plansza. Podpowiedzi są w zakładce Ja.</span></p><p><span><b>Złoto i diamenty.</b> Złoto dostajesz za każdą planszę, a diamenty za serie i wyzwania. Dotknij ich u góry, żeby zobaczyć, za co dokładnie. Kupujesz za nie wygląd. Złotem płacisz też za Magnes, który ściąga brakującą kostkę do pary, nawet spod innych, i na drugą szansę po przegranej.</span></p></div>`;
 // ---------- wygląd ----------
 // Zwykłe rzeczy są za złoto, najlepsze za diamenty
 const PRICE = { set: 300, skin: 200, bg: 120, thread: 80 }, BEST = { mahjong: 25, krzyzyk: 25, porcelana: 15, srebro: 15, zlocony: 30, diament: 40, stol: 10, wieczor: 10, noc: 10, zlota: 8 };
