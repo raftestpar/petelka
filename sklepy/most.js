@@ -13,4 +13,9 @@
   b.className = 'row'; b.id = 'prywatnosc'; b.textContent = en ? 'Privacy policy' : 'Polityka prywatności';
   b.onclick = () => Most.otworz(STRONA + (en ? 'privacy.html' : 'prywatnosc.html'));
   document.getElementById('setclose').before(b);
+  // Ekran powitalny aplikacji znika dopiero, gdy grę naprawdę widać
+  if (Most.gotowe) {
+    const widac = () => ['tytul', 'home', 'play'].some(id => !document.getElementById(id).hidden);
+    const pytaj = setInterval(() => { if (!widac()) return; clearInterval(pytaj); requestAnimationFrame(() => requestAnimationFrame(() => Most.gotowe())); }, 50);
+  }
 }

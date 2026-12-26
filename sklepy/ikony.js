@@ -2,7 +2,7 @@
 const fs = require('fs'), { chromium } = require('playwright'), zr = process.argv[2], src = ['engine.js', 'rysunki.js', 'art.js'].map(f => fs.readFileSync(`${zr}/${f}`, 'utf8')).join('\n');
 const M = __dirname + '/android/app/src/main/res/mipmap-xxxhdpi/', I = __dirname + '/ios/Assets.xcassets/AppIcon.appiconset/';
 // plik, bok, skala kostki, tło, kostka, zaokrąglenie
-const IKONY = [[M + 'ikona_tlo.png', 432, 1, true, false, 0], [M + 'ikona_przod.png', 432, .58, false, true, 0], [M + 'ikona.png', 192, .95, true, true, 22], [I + 'ikona.png', 1024, .9, true, true, 0], [__dirname + '/sklep/ikona-512.png', 512, .9, true, true, 0]];
+const IKONY = [[M + 'ikona_tlo.png', 432, 1, true, false, 0], [M + 'ikona_przod.png', 432, .58, false, true, 0], [M + 'powitanie.png', 720, .98, false, true, 0], [M + 'ikona.png', 192, .95, true, true, 22], [I + 'ikona.png', 1024, .9, true, true, 0], [__dirname + '/sklep/ikona-512.png', 512, .9, true, true, 0]];
 (async () => {
   const b = await chromium.launch(), p = await b.newPage();
   for (const [plik, bok, skala, tlo, kostka, rog] of IKONY) {

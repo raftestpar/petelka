@@ -9,6 +9,8 @@ import android.content.pm.ApplicationInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
+import android.view.Gravity;
+import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -18,6 +20,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import androidx.activity.ComponentActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.core.graphics.Insets;
@@ -36,6 +39,7 @@ public class MainActivity extends ComponentActivity {
   // Stały adres trzyma zapis gry. Jego zmiana skasowałaby graczom postęp.
   private static final String ADRES = "https://mythjong.invalid/";
   private WebView web;
+  private View powitanie;
 
   @Override protected void onCreate(Bundle stan) {
     super.onCreate(stan);
@@ -52,6 +56,12 @@ public class MainActivity extends ComponentActivity {
     web = new WebView(this);
     web.setBackgroundColor(Color.TRANSPARENT);
     rama.addView(web);
+    // Na wolnym telefonie gra rysuje się chwilę, więc do tego czasu widać jej ikonę
+    ImageView ikona = new ImageView(this);
+    ikona.setImageResource(R.mipmap.powitanie);
+    int bok = Math.round(180 * getResources().getDisplayMetrics().density);
+    rama.addView(ikona, new FrameLayout.LayoutParams(bok, bok, Gravity.CENTER));
+    powitanie = ikona;
     setContentView(rama);
     // Paski systemu są schowane, zostaje miejsce na aparat i klawiaturę
     ViewCompat.setOnApplyWindowInsetsListener(rama, (v, in) -> {
@@ -125,6 +135,10 @@ public class MainActivity extends ComponentActivity {
   @Override protected void onDestroy() { ((FrameLayout) web.getParent()).removeView(web); web.destroy(); super.onDestroy(); }
 
   private class Most {
+    @JavascriptInterface public void gotowe() {
+      runOnUiThread(() -> powitanie.animate().alpha(0).setDuration(250).withEndAction(() -> powitanie.setVisibility(View.GONE)));
+    }
+
     @JavascriptInterface public void kopiuj(String tekst) {
       runOnUiThread(() -> getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Mythjong", tekst)));
     }
