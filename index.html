@@ -1833,7 +1833,7 @@ const TIPS = {
   liana: [21, (EN?"Vine":"Liana"), (EN?"The vine lets go once you clear as many pairs as the number shows.":"Liana puści, gdy zbijesz tyle par, ile pokazuje liczba.")],
   wind: [37, (EN?"Wind":"Wiatr"), (EN?"Every few moves the wind shifts the layers and uncovers different tiles.":"Co kilka ruchów wiatr przesuwa piętra i odsłania inne kostki.")], maze: [5, (EN?"Moving Walls":"Ruchome mury"), (EN?"Every few moves the labyrinth shifts the layers and uncovers different tiles.":"Co kilka ruchów labirynt przesuwa piętra i odsłania inne kostki.")], night: [22, (EN?"Darkness":"Ciemność"), (EN?"You only see what is in the light. Tap the darkness to move the light there.":"Widać tylko to, co jest w świetle. Dotknij ciemności, żeby je tam przesunąć.")], soot: [6, (EN?"Soot":"Sadza"), (EN?"Tap a scorched tile to wipe off the soot.":"Dotknij osmalonej kostki, żeby zetrzeć sadzę.")], veil: [31, (EN?"Fog":"Mgła"), (EN?"Tap a foggy tile to clear the fog.":"Dotknij zamglonej kostki, żeby rozwiać mgłę.")],
   slot: [18, (EN?"Four Slots":"Cztery okienka"), (EN?"Take tiles that have nothing on top and a free left or right side. They jump into the slots at the top, and two matching ones disappear. Four different tiles end the game.":"Bierz kostki, na których nic nie leży i które mają wolny lewy albo prawy bok. Wskakują do okienek na górze, a dwie takie same znikają. Cztery różne kończą grę.")],
-  season: [34, (EN?"Four Elements":"Cztery żywioły"), (EN?"Tiles in a golden frame match each other, even when the elements differ.":"Kostki w złotej ramce pasują do siebie, nawet gdy żywioły są różne.")], hid: [7, (EN?"Face-down Tiles":"Zakryte kostki"), (EN?"Tap a free face-down tile to see its picture for 2 seconds. Tap it again in that time to take it.":"Dotknij uwolnionej zakrytej kostki, a pokaże obrazek na 2 sekundy. Dotknij jej w tym czasie jeszcze raz, żeby ją wziąć.")], gold: [29, (EN?"Golden Tiles":"Złote kostki"), (EN?"Collect all the golden ones to finish the board.":"Zbierz wszystkie złote, a plansza będzie gotowa.")],
+  season: [34, (EN?"Four Elements":"Cztery żywioły"), (EN?"Tiles in a golden frame match each other, even when the elements differ.":"Kostki w złotej ramce pasują do siebie, nawet gdy żywioły są różne.")], hid: [7, (EN?"Face-down Tiles":"Zakryte kostki"), (EN?"Tap a free face-down tile to see its picture for 2 seconds. Tap it again in that time to take it. Once you have peeked at a tile and its match is waiting, one tap takes it.":"Dotknij uwolnionej zakrytej kostki, a pokaże obrazek na 2 sekundy. Dotknij jej w tym czasie jeszcze raz, żeby ją wziąć. Podejrzaną kostkę, na którą czeka para, bierzesz potem jednym dotknięciem.")], gold: [29, (EN?"Golden Tiles":"Złote kostki"), (EN?"Collect all the golden ones to finish the board.":"Zbierz wszystkie złote, a plansza będzie gotowa.")],
   lock: [38, (EN?"Padlocks":"Kłódki"), (EN?"Match the pair of keys to open all the padlocks.":"Zbij parę kluczy, a wszystkie kłódki się otworzą.")], spool: [39, (EN?"Candy Bombs":"Cukrowe bomby"), (EN?"A pair of bombs takes one more pair with it.":"Para bomb zabiera ze sobą jeszcze jedną parę.")],
   tri: [14, (EN?"Triples":"Trójki"), (EN?"Tap uncovered tiles. Three matching ones disappear from the tray, which has seven places.":"Dotykaj odkrytych kostek. Trzy takie same znikają z tacki, a miejsc jest siedem.")], onet: [16, (EN?"Path":"Ścieżka"), (EN?"Connect two matching tiles. The path between them has to run through empty spaces.":"Połącz dwie takie same. Ścieżka musi przejść między nimi pustymi polami.")], mem: [20, (EN?"Memory":"Pamięć"), (EN?"Flip two tiles at a time and find all the pairs.":"Odkrywaj po dwie kostki i znajdź wszystkie pary.")], sprint: [15, (EN?"Time Attack":"Na czas"), (EN?"You have three minutes. Match as many pairs as you can.":"Masz trzy minuty. Zbij jak najwięcej par.")]
 };
@@ -2101,18 +2101,24 @@ const play = m => { // każdy ruch przechodzi tędy
 };
 // Zakryta kostka: pierwsze dotknięcie pokazuje obrazek na 2 sekundy, drugie w tym czasie ją zabiera
 const LOOK = 2000, looks = new Map(), showing = i => looks.has(i) && now() - looks.get(i) < LOOK || !!hinted && hinted.includes(i);
+// Kto już podejrzał kostkę i ma jej parę w okienku, bierze ją jednym dotknięciem. Pamiętamy numer i obrazek, bo boss albo mieszanie może go zmienić.
+const podejrzyj = i => { if (I.hid.has(i)) (G.seen ??= {})[i] = B.t[i]; };
+const maPare = i => G.seen?.[i] === B.t[i] && B.tray.some(v => Engine.kind(v) === Engine.kind(B.t[i]));
+let wzieta = null; // właśnie zabrana jednym dotknięciem: drugie, z przyzwyczajenia, nie może ruszyć kostki pod spodem
 // Samouczek: kostka, którą teraz pokazujemy, albo null, gdy gracz kończy sam
 const lesson = () => { if (key[0] !== 'u') return null; const i = KURS.findIndex((k, n) => k[4] && B.t[n] >= 0); return i < 0 ? null : i; };
 const endLesson = () => { clearTimeout(finT); finishing = 0; S.seen.nauka = S.seen.slot = 1; delete S.games[key]; S.last = null; playing = false; if ((S.q[0] || [])[0]) return go('modes'); go('swiat'); begin(0, 0); };
 $('lekno').onclick = () => { wake(); endLesson(); };
 const tap = i => {
   if (B.t[i] < 0 || finishing || lost) return;
+  if (wzieta) { if (now() - wzieta.t < 400 && Math.abs(at[i][0] - wzieta.x) < 1 && Math.abs(at[i][1] - wzieta.y) < 1) return; wzieta = null; }
   const kurs = lesson(); if (kurs !== null && kurs !== i) { felt(.1); return say((EN?"Tap the tile under the hand":"Dotknij kostki pod dłonią"), 1500); }
   if (mem()) return flip(i);
   if (busy > now()) return;
   if (sooty(i) && !(Engine.blockers(L, B, i) || {}).by?.some(j => j !== i)) { G.soot = G.soot.filter(x => x !== i); restId = null; felt(.2); buzz(6); save(); refresh(); return kick(); }
   const b = Engine.blockers(L, B, i); if (b && b.why === 'vine') { const f = Engine.free(L, B), n = Engine.touching(L.slots)[i].filter(j => f.includes(j)); if (n.length) b.by = n; } if (b) return nope(i, b); if (wolfOn(i)) return nope(i, { why: 'wolf', by: [i] });
-  if (I.hid.has(i) && !showing(i)) { looks.set(i, now()); felt(); buzz(8); S.seen.look = (S.seen.look || 0) + 1; if (S.seen.look < 5) say((EN?"Tap again to take it":"Dotknij jeszcze raz, żeby ją wziąć"), 1900); refresh(); return kick(); }
+  if (I.hid.has(i) && !showing(i) && maPare(i)) wzieta = { t: now(), x: at[i][0], y: at[i][1] };
+  else if (I.hid.has(i) && !showing(i)) { looks.set(i, now()); podejrzyj(i); felt(); buzz(8); S.seen.look = (S.seen.look || 0) + 1; if (S.seen.look < 5) say((EN?"Tap again to take it":"Dotknij jeszcze raz, żeby ją wziąć"), 1900); refresh(); return kick(); }
   if (slot()) return play([i, -1]);
   if (tri()) { if (B.tray.length >= Engine.TRAY) return nope(i, { why: 'full', by: [] }); return play([i, -1]); }
   if (sel === i) { sel = -1; refresh(); return kick(); }
@@ -2199,7 +2205,7 @@ $('hint').onclick = () => {
   wake(); if (hinted && !mem()) return kick(); if (!spend('hint', 'h')) return; G.h++; G.run = 0; G.pend = -1; sel = -1;
   if (mem()) { const m = Engine.moves(L, B), x = m[Math.floor(Math.random() * m.length)], t = now(); peek = [{ i: x[0], t }, { i: x[1], t }]; setTimeout(() => { for (const p of peek) if (p.t === t) p.end = now(); kick(); }, 1100); }
   else if (slot()) { // podpowiedź szuka całej drogi do końca i pokazuje jej początek
-    const w = Engine.solve(L, B, 60, G.m.length + 1), m = Engine.moves(L, B), a = w ? w[0] : m[0][0], b = w ? w[1] : -1; hinted = [a]; if (b >= 0 && Engine.kind(B.t[a]) === Engine.kind(B.t[b]) && !Engine.blockers(L, B, b)) hinted.push(b); if (G.soot) G.soot = G.soot.filter(i => !hinted.includes(i)); if (G.fog) for (const i of hinted) delete G.fog[i]; if (G.mark) for (const i of hinted) delete G.mark[i]; if (G.wolf && hinted.includes(G.wolf.i)) G.wolf = null; if (L.night) { lamp = null; light(mid(a)); }
+    const w = Engine.solve(L, B, 60, G.m.length + 1), m = Engine.moves(L, B), a = w ? w[0] : m[0][0], b = w ? w[1] : -1; hinted = [a]; if (b >= 0 && Engine.kind(B.t[a]) === Engine.kind(B.t[b]) && !Engine.blockers(L, B, b)) hinted.push(b); hinted.forEach(podejrzyj); if (G.soot) G.soot = G.soot.filter(i => !hinted.includes(i)); if (G.fog) for (const i of hinted) delete G.fog[i]; if (G.mark) for (const i of hinted) delete G.mark[i]; if (G.wolf && hinted.includes(G.wolf.i)) G.wolf = null; if (L.night) { lamp = null; light(mid(a)); }
   } else { const m = Engine.moves(L, B); if (!m.length) return; const x = tri() ? m[0] : m[Math.floor(Math.random() * m.length)]; hinted = x.filter(i => i >= 0); }
   save(); refresh(); kick();
 };
