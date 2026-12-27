@@ -18,4 +18,8 @@ await js(`navigator.clipboard.writeText(location.origin + '/#duch7=x')`);
 await js(`document.getElementById('setclose').click(); document.getElementById('tmapa').click()`); await spij(3); zrzut('4-mapa');
 await js(`localStorage['mythjong-lang'] = 'pl'; setTimeout(() => location.reload(), 50)`); await spij(8);
 assert.equal(await js(`document.documentElement.lang + document.title`), 'plMythjong');
+// Opinia o grze otwiera się w aplikacji pocztowej
+await js(`Most.otworz('mailto:test@example.com?subject=Test&body=Test')`); await spij(6); zrzut('7-poczta');
+const okno = execSync('adb shell "dumpsys activity activities | grep -i topResumed"').toString(); console.log('POCZTA', okno);
+assert.ok(!okno.includes('pl.mythjong.game'), 'list się nie otworzył');
 console.log('OK'); process.exit();

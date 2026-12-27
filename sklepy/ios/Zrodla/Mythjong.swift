@@ -118,7 +118,7 @@ final class Gra: UIViewController, WKURLSchemeHandler, WKScriptMessageHandler, W
       if let p = b["dane"] as? [String], p.count == 2, Self.klucze.contains(p[0]) { UserDefaults.standard.set(p[1], forKey: p[0]) }
     case "drgaj": ((b["dane"] as? Double ?? 0) < 25 ? lekko : mocno).impactOccurred()
     case "kopiuj": UIPasteboard.general.string = tekst
-    case "otworz": if let u = URL(string: tekst), u.scheme == "https" { UIApplication.shared.open(u) }
+    case "otworz": if let u = URL(string: tekst), ["https", "mailto"].contains(u.scheme ?? "") { UIApplication.shared.open(u) }
     case "udostepnij":
       let a = UIActivityViewController(activityItems: [tekst], applicationActivities: nil)
       // iPad pokazuje to okno jako dymek i musi wiedzieć, skąd

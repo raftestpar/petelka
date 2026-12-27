@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - { nazwa: iphone, model: iPhone 17 Pro Max }
-          - { nazwa: ipad, model: iPad Pro 13 }
+          - { nazwa: ipad, model: iPad Air 11 }
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate

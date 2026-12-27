@@ -149,9 +149,10 @@ public class MainActivity extends ComponentActivity {
     }
 
     @JavascriptInterface public void otworz(String adres) {
-      if (!adres.startsWith("https://")) return;
+      boolean list = adres.startsWith("mailto:");
+      if (!list && !adres.startsWith("https://")) return;
       runOnUiThread(() -> {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(adres))); } catch (ActivityNotFoundException e) { kopiuj(adres); }
+        try { startActivity(new Intent(list ? Intent.ACTION_SENDTO : Intent.ACTION_VIEW, Uri.parse(adres))); } catch (ActivityNotFoundException e) { kopiuj(list ? adres.substring(7).split("\\?")[0] : adres); }
       });
     }
   }
