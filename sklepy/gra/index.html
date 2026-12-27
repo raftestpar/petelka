@@ -1226,10 +1226,10 @@ const rura=(d,c,w,l)=>S(d,K,w+6)+S(d,c,w)+(l?`<g transform="translate(${-w*.16} 
 const bl=(x,y,a,b,r=-35,o=.85)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${r} ${x} ${y})" fill="#fff" opacity="${o}"/>`;
 const galka=(x,y,r,c,dx=0,dy=0)=>V(el(x,y,r),c,2.6)+P(el(x+dx,y+dy,r*.52),K)+P(el(x+dx-r*.22,y+dy-r*.25,r*.2),'#fff');
 const gw=(x,y,r,c='#ffd93d')=>{let d='';for(let i=0;i<8;i++){const a=i*Math.PI/4-Math.PI/2,q=i%2?r*.38:r;d+=(i?'L':'M')+(x+Math.cos(a)*q).toFixed(1)+' '+(y+Math.sin(a)*q).toFixed(1)}return `<path d="${d}Z" fill="${c}" stroke="${K}" stroke-width="1.800" stroke-linejoin="round"/>`};
-const v3=(i,a,b,c)=>`<radialGradient id="${i}" cx=".36" cy=".26" r=".88"><stop offset="0" stop-color="${a}"/><stop offset=".5" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
+const v3=(i,a,b,c)=>`<radialGradient id="${i}" cx=".36" cy=".26" r=".88"><stop offset="0" stop-color="${a}"/><stop offset=".55" stop-color="${b}"/><stop offset="1" stop-color="${c}"/></radialGradient>`;
 // Filtr wypukłości w trzech skalach: pole 100, 200 i 400
-const wyp=(i,k)=>`<filter id="${i}" x="-.08" y="-.08" width="1.160" height="1.160" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="n"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer><feOffset in="n" dx="${-3.4*k}" dy="${-4.2*k}"/><feGaussianBlur stdDeviation="${2.8*k}" result="c"/><feFlood flood-color="#3a0a5e" flood-opacity=".62"/><feComposite in2="c" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="cien"/><feOffset in="n" dx="${2.1*k}" dy="${2.5*k}"/><feGaussianBlur stdDeviation="${1.1*k}" result="s"/><feFlood flood-color="#fff" flood-opacity=".72"/><feComposite in2="s" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="swiatlo"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="cien"/><feMergeNode in="swiatlo"/></feMerge></filter>`;
-const defs2=v3('Crd','#ff8f8f','#f0283f','#a80a3c')+v3('Cpk','#ffc6ea','#ff5fb4','#d01c84')+v3('Cvi','#d2a8ff','#8f4cf0','#5520b4')+v3('Cau','#fff3a0','#ffc526','#e88208')+v3('Cgr','#d0ff86','#58c838','#1d8a3c')+v3('Cte','#a4ffe6','#1fcfae','#0a8088')+v3('Cbu','#a8ecff','#2f9cf5','#1a55c8')+v3('Cor','#ffd27a','#ff8a24','#dc4a10')+v3('Cwh','#ffffff','#efe8ff','#b6a4e4')+v3('Cst','#f4f8ff','#b4c4ec','#6c7cbc')+v3('Cdk','#7a5cc0','#412a84','#22124e')+v3('Cbr','#e8ae78','#a86238','#6a3524')+v3('Ccr','#fffbe4','#ffe6a8','#e8b060')+wyp('v',1)+wyp('v2',2)+wyp('v4',4);
+const wyp=(i,k)=>`<filter id="${i}" x="-.08" y="-.08" width="1.160" height="1.160" color-interpolation-filters="sRGB"><feComponentTransfer in="SourceAlpha" result="n"><feFuncA type="table" tableValues="1 0"/></feComponentTransfer><feOffset in="n" dx="${-3.4*k}" dy="${-4.2*k}"/><feGaussianBlur stdDeviation="${2.8*k}" result="c"/><feFlood flood-color="#1a0a30" flood-opacity=".26"/><feComposite in2="c" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="cien"/><feOffset in="n" dx="${2.1*k}" dy="${2.5*k}"/><feGaussianBlur stdDeviation="${1.1*k}" result="s"/><feFlood flood-color="#fff" flood-opacity=".8"/><feComposite in2="s" operator="in"/><feComposite in2="SourceAlpha" operator="in" result="swiatlo"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="cien"/><feMergeNode in="swiatlo"/></feMerge></filter>`;
+const defs2=v3('Crd','#ff7a70','#f5142b','#c4001c')+v3('Cpk','#ffb8e0','#ff4fb0','#e0107e')+v3('Cvi','#d08cff','#a02cf5','#7010d0')+v3('Cau','#fff27a','#ffc800','#f59a00')+v3('Cgr','#c8ff5a','#3ecf2a','#0c9a34')+v3('Cte','#7dffea','#00d6c0','#009c9c')+v3('Cbu','#8fe4ff','#0f94ff','#0a56e0')+v3('Cor','#ffc45a','#ff7a0a','#e84a00')+v3('Cwh','#ffffff','#f6f8ff','#c4d0ee')+v3('Cst','#f4faff','#a9c0ea','#5f80c4')+v3('Cdk','#5a68b0','#26306c','#10163c')+v3('Cbr','#f0a860','#b0642a','#7c3c14')+v3('Ccr','#fffbe4','#ffe6a8','#f0b850')+wyp('v',1)+wyp('v2',2)+wyp('v4',4);
 // Portret w większym polu: każdy wypełniony kawałek dostaje tę samą wypukłość
 const wyp3=(s,v)=>s.replace(/<(path|ellipse|circle)([^>]*?) stroke="#2b0f3a"([^>]*?)\/>/g,(m,t,a,b)=>/fill="(url|#(?!2b0f3a))/.test(a+b)&&!/fill="none"/.test(a+b)&&+(/stroke-width="([\d.]+)"/.exec(b)||[0,0])[1]>3.5?`<${t}${a}${b.replace(/ stroke[a-z-]*="[^"]*"/g,'')} filter="url(#${v})"/><${t}${a.replace(/ fill="[^"]*"/,'')} fill="none" stroke="${K}"${b.replace(/ fill="[^"]*"/,'')}/>`:m);
 const cr=n=>{const v={drakula:'2 52 396 396',kraken:'0 50 402 402'}[n];return v?`<svg x="2" y="2" width="96" height="96" viewBox="${v}">${wyp3(F[n](1).replace(/<g transform="translate\(330 74\).*?<\/g>/,''),'v4')}</svg>`:`<svg x="1" y="1" width="98" height="98" viewBox="-2 0 206 206">${wyp3(H[n](),'v2')}</svg>`};
@@ -1280,7 +1280,7 @@ const ik=[
  // 25 zamek
  V('M22 46H78V96H22Z','Cvi')+V('M8 40H34V96H8ZM66 40H92V96H66Z','Cwh')+V('M34 30H66V60H34Z','Cwh')+V('M3 42L21 10L39 42ZM61 42L79 10L97 42Z','Cpk')+V('M29 32L50 1L71 32Z','Cvi')+V('M38 97V76Q50 60 62 76V97Z','Cbr',2.8)+S('M50 71V96M39 84H61','#4a2014',2.2)+[[21,62],[79,62],[50,46]].map(([x,y])=>V(`M${x-5} ${y+7}V${y-2}Q${x} ${y-9} ${x+5} ${y-2}V${y+7}Z`,'Cau',2.2)).join('')+S('M10 82H18M24 88H32M68 88H76M82 80H90','#8a78c4',2.4),
  // 26 serce z blizną
- V('M50 95C24 76 3 56 4 32C6 4 38 0 50 22C62 0 94 4 96 32C97 56 76 76 50 95Z','Crd')+S('M58 40L52 50L60 58L51 70','#7a0830',3.4)+S('M49 42L63 47M48 55L64 53M46 65L60 69',K,3)+bl(23,24,10,6)+bl(13,41,3,5,10)+S('M78 66Q88 54 89 42','#ff9ab4',3.4,.8),
+ V('M50 95C24 76 3 56 4 32C6 4 38 0 50 22C62 0 94 4 96 32C97 56 76 76 50 95Z','Crd')+S('M56 32L50 72','#8a0020',2.6)+S('M46 38L64 41M44 50L62 53M42 62L60 65','#8a0020',3)+bl(23,24,10,6)+bl(13,41,3,5,10)+S('M78 66Q88 54 89 42','#ff9ab4',3.4,.8),
  // 27 wilk
  V('M18 44L10 3L38 20H62L90 3L82 44L96 62L80 68L72 84L50 97L28 84L20 68L4 62Z','Cst')+P('M20 32L17 14L32 25ZM80 32L83 14L68 25Z','#ff7ac0')+S('M20 32L17 14L32 25M80 32L83 14L68 25',K,2.2)+V('M50 46Q58 60 78 62L69 80L50 92L31 80L22 62Q42 60 50 46Z','Cwh',2.4)+P('M21 45Q34 39 45 53Q31 59 21 45ZM79 45Q66 39 55 53Q69 59 79 45Z','#ffdf3a')+S('M21 45Q34 39 45 53Q31 59 21 45ZM79 45Q66 39 55 53Q69 59 79 45Z',K,2.4)+P(el(35,49,2.6,3.6),K)+P(el(65,49,2.6,3.6),K)+S('M18 40L43 48M82 40L57 48',K,4)+V('M41 67H59Q58 75 50 77Q42 75 41 67Z','Cdk',2.2)+bl(47,70,3,1.6,0)+S('M50 77V82Q43 88 37 83M50 82Q57 88 63 83',K,2.8)+P('M41 85L43 90L46 86ZM54 86L57 90L59 85Z','#fff')+S('M50 22V34M42 24L44 32M58 24L56 32','#5a68a8',2.8,.8),
  // 28 kotwica
@@ -1561,7 +1561,13 @@ return { svg, name, MAP };
 const Art = (() => {
   const NAMES = EN ? ['Medusa', 'Dracula', 'Kraken', 'Anubis', 'Baba Yaga', 'Minotaur', 'dragon', 'skull', 'coffin', 'ankh', 'hut on chicken legs', 'poisoned apple', 'cauldron', 'pyramid', 'lollipop', 'moon', 'feather', 'sword', 'crown', 'toadstool', 'owl', 'fern flower', 'lantern', 'potion', 'raven', 'castle', 'heart', 'wolf', 'anchor', 'diamond', 'pumpkin', 'ghost', 'spider', 'cupcake', 'fire', 'water', 'earth', 'air', 'key', 'candy bomb'] :
     ['Meduza', 'Drakula', 'Kraken', 'Anubis', 'Baba Jaga', 'Minotaur', 'smok', 'czaszka', 'trumna', 'ankh', 'chatka na kurzych nóżkach', 'zatrute jabłko', 'kociołek', 'piramida', 'lizak', 'księżyc', 'pióro', 'miecz', 'korona', 'muchomor', 'sowa', 'kwiat paproci', 'latarnia', 'mikstura', 'kruk', 'zamek', 'serce', 'wilk', 'kotwica', 'diament', 'dynia', 'duch', 'pająk', 'babeczka', 'ogień', 'woda', 'ziemia', 'powietrze', 'klucz', 'cukrowa bomba'];
-  const imgs = [], load = (svg, defs = Rysunki.defs) => { const i = new Image(), [, vb] = /viewBox="([^"]+)"/.exec(svg), [, , w, h] = vb.split(' '); i.width = 400; i.height = Math.round(400 * h / w); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${i.width}" height="${i.height}"`).replace('>', `><defs>${defs}</defs>`)); imgs.push(new Promise(r => { i.onload = i.onerror = r; })); return i; };
+  // żywo: czystsza, mocniejsza barwa. Szarości, biele i czernie zostają bez zmian.
+  const zywo = h => {
+    const c = [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)), hi = Math.max(...c), lo = Math.min(...c), m = (hi + lo) / 2; if (hi - lo < 40 || hi < 70) return h;
+    const k = Math.min(1.35, m < 128 ? m / (m - lo) : (255 - m) / (hi - m)); return '#' + c.map(v => Math.max(0, Math.min(255, Math.round(m + (v - m) * k))).toString(16).padStart(2, '0')).join('');
+  };
+  // tusz: na małej kostce kontur musi być gruby i prawie czarny
+  const imgs = [], tusz = s => s.replace(/stroke="#2b0f3a" stroke-width="([\d.]+)"/g, (_, x) => `stroke="#2b0f3a" stroke-width="${Math.min(x * 1.55, +x + 2.6).toFixed(1)}"`).replaceAll('#2b0f3a', '#10051c').replace(/#[0-9a-f]{6}\b/g, zywo), load = (svg, defs = Rysunki.defs) => { svg = tusz(svg); const i = new Image(), [, vb] = /viewBox="([^"]+)"/.exec(svg), [, , w, h] = vb.split(' '); i.width = 400; i.height = Math.round(400 * h / w); i.src = 'data:image/svg+xml,' + encodeURIComponent(svg.replace('<svg', `<svg xmlns="http://www.w3.org/2000/svg" width="${i.width}" height="${i.height}"`).replace('>', `><defs>${defs}</defs>`)); imgs.push(new Promise(r => { i.onload = i.onerror = r; })); return i; };
   const BOSSES = ['smok', 'drakula', 'meduza', 'minotaur', 'anubis', 'dzin', 'yeti', 'oni', 'jaga', 'kraken', 'nessie', 'waz', 'jezdziec', 'anansi', 'nian', 'bunyip', 'mapinguari', 'banshee', 'fenrir', 'golem', 'cerber', 'cerber1', 'cerber2', 'cerberg'];
   const M = Rysunki.ik.map(s => load(`<svg viewBox="-2.5 -2.5 105 105">${s}</svg>`, Rysunki.defs2)), BOSS = Object.fromEntries(BOSSES.map(n => [n, load(Rysunki.boss(n), Rysunki.defs2)])), FULL = Object.fromEntries(['meduza', 'drakula', 'kraken'].map(n => [n, load(Rysunki.boss(n, 1), Rysunki.defs2)]));
   const ready = Promise.all(imgs);
@@ -1938,15 +1944,15 @@ const layout = () => {
 };
 // Samouczek mówi o jabłku i babeczce, więc zostaje przy zwykłych obrazkach
 const kraj = () => L.deal ? -1 : L.land ?? -1;
-const obrazek = (t, what) => Art.face(t, S.use.set, what, W / 2, H / 2, W * (what >= Engine.SEASON ? .75 : .89) * Math.max(1, Math.min(1.06, ASPECT / 1.15)), kraj());
-// Obrazek na zablokowanej kostce dostaje mniej cienia niż tło i jasną obwódkę, żeby się z nim nie zlewał
+const obrazek = (t, what) => Art.face(t, S.use.set, what, W / 2, H / 2, W * (what >= Engine.SEASON ? .78 : .93) * Math.max(1, Math.min(1.06, ASPECT / 1.15)), kraj());
+// Obrazek na zablokowanej kostce zostaje kolorowy i ma białą obwódkę, bo tło jest ciemne.
 const zywy = (c, t, what) => {
-  const n = c.width, m = c.height, [rys, cien, rim] = [0, 1, 2].map(() => Art.canvas(n, m)), a = rys.getContext('2d'), b = cien.getContext('2d'), o = rim.getContext('2d'), z = Math.max(1, W * .021) * dpr;
+  const n = c.width, m = c.height, [rys, cien, rim] = [0, 1, 2].map(() => Art.canvas(n, m)), a = rys.getContext('2d'), b = cien.getContext('2d'), o = rim.getContext('2d'), z = Math.max(1, W * .032) * dpr;
   a.scale(dpr, dpr); a.translate(4, 4); a.pxScale = dpr; obrazek(a, what);
-  b.drawImage(rys, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#fff6ff'; b.fillRect(0, 0, n, m);
+  b.drawImage(rys, 0, 0); b.globalCompositeOperation = 'source-in'; b.fillStyle = '#ffffff'; b.fillRect(0, 0, n, m);
   for (let q = 0; q < 12; q++) o.drawImage(cien, Math.cos(q * .5236) * z, Math.sin(q * .5236) * z);
-  a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-atop'; a.fillStyle = 'rgba(36,18,72,.25)'; a.fillRect(0, 0, n, m);
-  t.save(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalAlpha = .5; t.drawImage(rim, 0, 0); t.globalAlpha = 1; t.drawImage(rys, 0, 0); t.restore();
+  a.setTransform(1, 0, 0, 1, 0, 0); a.globalCompositeOperation = 'source-atop'; a.fillStyle = 'rgba(20,16,50,.04)'; a.fillRect(0, 0, n, m);
+  t.save(); t.setTransform(1, 0, 0, 1, 0, 0); t.globalAlpha = 1; t.drawImage(rim, 0, 0); t.globalAlpha = 1; t.drawImage(rys, 0, 0); t.restore();
 };
 // Kafelek: gruby spód, wierzch, obrazek. what: numer obrazka albo 'back'
 const sprite = (what, gold, dark, blank) => {
@@ -1955,10 +1961,10 @@ const sprite = (what, gold, dark, blank) => {
   t.scale(dpr, dpr); t.translate(4, 4); t.pxScale = dpr;
   const body = (a, b) => { t.beginPath(); for (let u = a; u <= b; u += .5) t.roundRect(u + i, u + i, W - 2 * i, H - 2 * i, r); };
   // Pusta kostka jest rysowana raz, a potem tylko dostaje obrazek
-  if (what !== 'back' && !blank) { t.drawImage(sprite(what, gold, dark, true), -4, -4, W + D + 16, H + D + 16); if (dark) zywy(c, t, what); else { t.shadowColor = 'rgba(70,20,110,.38)'; t.shadowBlur = W * .035 * dpr; t.shadowOffsetX = W * .012 * dpr; t.shadowOffsetY = W * .03 * dpr; obrazek(t, what); } return c; }
+  if (what !== 'back' && !blank) { t.drawImage(sprite(what, gold, dark, true), -4, -4, W + D + 16, H + D + 16); if (dark) zywy(c, t, what); else { t.shadowColor = 'rgba(20,10,40,.4)'; t.shadowBlur = W * .025 * dpr; t.shadowOffsetX = W * .012 * dpr; t.shadowOffsetY = W * .03 * dpr; obrazek(t, what); } return c; }
   if (dark) { // zablokowana kostka: tło w cieniu, żeby wolne same wpadały w oko
     t.drawImage(sprite(what, gold, false, blank), -4, -4, W + D + 16, H + D + 16); body(0, D); t.globalCompositeOperation = 'saturation'; t.globalAlpha = .3; t.fillStyle = '#808080'; t.fill();
-    t.globalCompositeOperation = 'multiply'; t.globalAlpha = 1; t.fillStyle = what === 'back' ? '#9a92bc' : tone.dim; t.fill(); return c;
+    t.globalCompositeOperation = 'multiply'; t.globalAlpha = 1; t.fillStyle = what === 'back' ? '#9a92bc' : '#2e2b4a'; t.fill(); return c;
   }
   const back = what === 'back', gem = what >= Engine.SEASON, lin = (x, y, ...c) => { const v = t.createLinearGradient(0, 0, x, y); c.forEach((q, n) => v.addColorStop(n / (c.length - 1), q)); return v; };
   // Cień i ciemny obrys całego bloku
