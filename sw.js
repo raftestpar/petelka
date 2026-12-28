@@ -1,5 +1,5 @@
 // Trzyma całą grę w telefonie, więc działa bez internetu. Numer wersji wpisuje build.js.
-const WERSJA = 'mythjong-67babe67b9', PLIKI = ['./', 'manifest.webmanifest', 'manifest-en.webmanifest', 'ikona-192.png', 'ikona-512.png', 'ikona-pelna-512.png', 'muzyka.mp3', 'boss.mp3'];
+const WERSJA = 'mythjong-31505fee4a', PLIKI = ['./', 'manifest.webmanifest', 'manifest-en.webmanifest', 'ikona-192.png', 'ikona-512.png', 'ikona-pelna-512.png', 'muzyka.mp3', 'boss.mp3'];
 self.addEventListener('install', e => e.waitUntil(caches.open(WERSJA).then(c => c.addAll(PLIKI.map(p => new Request(p, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const stare = (await caches.keys()).filter(n => /^(petelka|mythjong)-/.test(n) && n !== WERSJA);
