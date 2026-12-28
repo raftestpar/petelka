@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-  <color name="noc">#1c0b3a</color>
+  <color name="noc">#1c2a36</color>
   <style name="Gra" parent="android:Theme.Material.NoActionBar">
     <item name="android:windowBackground">@color/noc</item>
   </style>
