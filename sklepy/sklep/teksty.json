@@ -1,14 +1,108 @@
 {
  "google": {
-  "pl": {"nazwa": "Mythjong: legendy i bossowie", "krotki": "Mahjong ze światem legend: zbieraj pary kostek i pokonuj bossów."},
-  "en": {"nazwa": "Mythjong: Legends & Bosses", "krotki": "Mahjong solitaire meets world legends. Match pairs and defeat mythic bosses."}
+  "pl": {
+   "nazwa": "Mythjong: legendy i bossowie",
+   "krotki": "Mahjong ze światem legend: zbieraj pary kostek i pokonuj bossów."
+  },
+  "en": {
+   "nazwa": "Mythjong: Legends & Bosses",
+   "krotki": "Mahjong solitaire meets world legends. Match pairs and defeat mythic bosses."
+  },
+  "de": {
+   "nazwa": "Mythjong: Legenden & Bosse",
+   "krotki": "Mahjong Solitaire trifft Legenden: Finde Paare und besiege mythische Bosse."
+  },
+  "es": {
+   "nazwa": "Mythjong: leyendas y jefes",
+   "krotki": "Mahjong solitario con leyendas: forma parejas y derrota a jefes míticos."
+  },
+  "fr": {
+   "nazwa": "Mythjong : légendes et boss",
+   "krotki": "Le mahjong solitaire des légendes : forme des paires et bats des boss mythiques."
+  },
+  "it": {
+   "nazwa": "Mythjong: leggende e boss",
+   "krotki": "Mahjong solitario e leggende: forma coppie e sconfiggi boss mitici."
+  },
+  "pt": {
+   "nazwa": "Mythjong: lendas e chefes",
+   "krotki": "Mahjong solitário com lendas: forme pares e derrote chefes míticos."
+  },
+  "zh": {
+   "nazwa": "Mythjong：传说与首领",
+   "krotki": "当麻将消除遇上世界传说：配对消牌，击败神话首领。"
+  },
+  "zh-Hant": {
+   "nazwa": "Mythjong：傳說與首領",
+   "krotki": "當麻將消除遇上世界傳說：配對消牌，擊敗神話首領。"
+  },
+  "hi": {
+   "nazwa": "Mythjong: किंवदंतियाँ और बॉस",
+   "krotki": "दुनिया की किंवदंतियों वाला माहजोंग: जोड़ियाँ मिलाएँ और पौराणिक बॉस हराएँ।"
+  }
  },
  "apple": {
-  "pl": {"nazwa": "Mythjong: legendy i bossowie", "podtytul": "Mahjong, mity i potwory", "slowa": "mahjong,madżong,solitaire,pasjans,kostki,pary,mity,potwory,boss,łamigłówka,logiczna,offline,meduza"},
-  "en": {"nazwa": "Mythjong: Legends & Bosses", "podtytul": "Mahjong solitaire with myths", "slowa": "tile,match,puzzle,pairs,majong,mythology,monster,medusa,dracula,kraken,offline,brain,board,relax"}
+  "pl": {
+   "nazwa": "Mythjong: legendy i bossowie",
+   "podtytul": "Mahjong, mity i potwory",
+   "slowa": "mahjong,madżong,solitaire,pasjans,kostki,pary,mity,potwory,boss,łamigłówka,logiczna,offline,meduza"
+  },
+  "en": {
+   "nazwa": "Mythjong: Legends & Bosses",
+   "podtytul": "Mahjong solitaire with myths",
+   "slowa": "tile,match,puzzle,pairs,majong,mythology,monster,medusa,dracula,kraken,offline,brain,board,relax"
+  },
+  "de": {
+   "nazwa": "Mythjong: Legenden & Bosse",
+   "podtytul": "Mahjong, Mythen und Monster",
+   "slowa": "mahjong,solitär,steine,paare,puzzle,mythologie,monster,boss,medusa,dracula,kraken,offline,denkspiel"
+  },
+  "es": {
+   "nazwa": "Mythjong: leyendas y jefes",
+   "podtytul": "Mahjong, mitos y monstruos",
+   "slowa": "mahjong,solitario,fichas,parejas,puzle,mitología,monstruos,jefe,medusa,drácula,kraken,sin internet"
+  },
+  "fr": {
+   "nazwa": "Mythjong : légendes et boss",
+   "podtytul": "Mahjong, mythes et monstres",
+   "slowa": "mahjong,solitaire,tuiles,paires,puzzle,mythologie,monstres,boss,méduse,dracula,kraken,hors ligne"
+  },
+  "it": {
+   "nazwa": "Mythjong: leggende e boss",
+   "podtytul": "Mahjong, miti e mostri",
+   "slowa": "mahjong,solitario,tessere,coppie,puzzle,mitologia,mostri,boss,medusa,dracula,kraken,offline"
+  },
+  "pt": {
+   "nazwa": "Mythjong: lendas e chefes",
+   "podtytul": "Mahjong, mitos e monstros",
+   "slowa": "mahjong,paciência,peças,pares,quebra-cabeça,mitologia,monstros,chefe,medusa,drácula,kraken,offline"
+  },
+  "zh": {
+   "nazwa": "Mythjong：传说与首领",
+   "podtytul": "麻将消除、神话与怪物",
+   "slowa": "麻将,消除,配对,益智,神话,传说,怪物,首领,美杜莎,德古拉,年兽,离线,单机,解谜,休闲"
+  },
+  "zh-Hant": {
+   "nazwa": "Mythjong：傳說與首領",
+   "podtytul": "麻將消除、神話與怪物",
+   "slowa": "麻將,消除,配對,益智,神話,傳說,怪物,首領,美杜莎,德古拉,年獸,離線,單機,解謎,休閒"
+  },
+  "hi": {
+   "nazwa": "Mythjong: किंवदंतियाँ और बॉस",
+   "podtytul": "माहजोंग, मिथक और राक्षस",
+   "slowa": "माहजोंग,टाइल,जोड़ी,पहेली,मिथक,राक्षस,बॉस,मेडुसा,ड्रैकुला,ऑफ़लाइन,mahjong,puzzle"
+  }
  },
  "opis": {
   "pl": "Mythjong to mahjong, w którym każda kraina ma swoją legendę i swojego bossa. Cała gra wygląda jak ilustracja w tuszu i akwareli.\n\nZdejmuj z wielopiętrowych stosów takie same kostki. Odłożone kostki trafiają do czterech okienek u góry. Gdy wszystkie się zapełnią i nie ma w nich pary, przegrywasz, więc każdy ruch ma znaczenie.\n\nPODRÓŻ PRZEZ 20 LEGEND\nObracaj globus i odwiedzaj Smoka Wawelskiego, Drakulę, Meduzę, Minotaura, Anubisa, Dżina, Yeti, Oni, Babę Jagę, Krakena, Nessie, Pierzastego Węża, Jeźdźca bez głowy, Anansiego, Niana, Bunyipa, Mapinguari, Banshee, Fenrira i Golema. W podróży czeka 400 plansz.\n\nBOSSOWIE, KTÓRZY PRZESZKADZAJĄ\nSmok podpala kostki, Drakula zajmuje okienko trumną, a Meduza zamienia je w kamień. Na każdego bossa trzeba znaleźć inny sposób.\n\nSUPERPOTWÓR CERBER\nPokonaj Anubisa, a obudzisz Cerbera, strażnika podziemi. Ma trzy głowy: jedna pilnuje części planszy, druga łapie okienko, a trzecia robi to naraz.\n\nTAJNE ŚWIATY\nSzybka seria par może otworzyć przejście do kosmosu, gdzie kostki wirują wokół czarnej dziury. To jeden z kilku ukrytych światów.\n\nWIĘCEJ SPOSOBÓW NA GRĘ\n• nowe plansze każdego dnia i wydarzenia co miesiąc\n• tryby Trójki, Ścieżka, Pamięć, Na czas i Klasyczny\n• pojedynek ze znajomym: wyślij link i ścigajcie się na tej samej planszy\n• złoto i diamenty zdobywane grą, za które zmienisz wygląd kostek\n\nGra działa bez internetu i bez zakładania konta. Możesz grać w dziesięciu językach.",
-  "en": "Mythjong is mahjong solitaire where every land has its own legend and its own boss, drawn in an ink and watercolor style.\n\nTake matching tiles from towering stacks. The tiles you pick go to four slots at the top. If all four fill up without a pair, you lose, so every move counts.\n\nA JOURNEY THROUGH 20 LEGENDS\nSpin the globe and meet the Wawel Dragon, Dracula, Medusa, the Minotaur, Anubis, the Genie, the Yeti, the Oni, Baba Yaga, the Kraken, Nessie, the Feathered Serpent, the Headless Horseman, Anansi, Nian, the Bunyip, Mapinguari, the Banshee, Fenrir and the Golem. The journey has 400 boards.\n\nBOSSES THAT FIGHT BACK\nThe dragon sets tiles on fire, Dracula blocks a slot with a coffin and Medusa turns tiles to stone. Each boss calls for a different approach.\n\nCERBERUS, THE SUPER MONSTER\nDefeat Anubis and you wake Cerberus, guardian of the underworld. One head guards part of the board, the second grabs a slot and the third does both at once.\n\nSECRET WORLDS\nA fast streak of pairs may open a passage to space, where tiles whirl around a black hole. It is one of several hidden worlds.\n\nMORE WAYS TO PLAY\n• new boards every day and events every month\n• Triples, Path, Memory, Time Attack and Classic modes\n• duel a friend: send a link and race on the same board\n• gold and diamonds earned by playing, to change the look of your tiles\n\nThe game works offline and needs no account. You can play in ten languages."
+  "en": "Mythjong is mahjong solitaire where every land has its own legend and its own boss, drawn in an ink and watercolor style.\n\nTake matching tiles from towering stacks. The tiles you pick go to four slots at the top. If all four fill up without a pair, you lose, so every move counts.\n\nA JOURNEY THROUGH 20 LEGENDS\nSpin the globe and meet the Wawel Dragon, Dracula, Medusa, the Minotaur, Anubis, the Genie, the Yeti, the Oni, Baba Yaga, the Kraken, Nessie, the Feathered Serpent, the Headless Horseman, Anansi, Nian, the Bunyip, Mapinguari, the Banshee, Fenrir and the Golem. The journey has 400 boards.\n\nBOSSES THAT FIGHT BACK\nThe dragon sets tiles on fire, Dracula blocks a slot with a coffin and Medusa turns tiles to stone. Each boss calls for a different approach.\n\nCERBERUS, THE SUPER MONSTER\nDefeat Anubis and you wake Cerberus, guardian of the underworld. One head guards part of the board, the second grabs a slot and the third does both at once.\n\nSECRET WORLDS\nA fast streak of pairs may open a passage to space, where tiles whirl around a black hole. It is one of several hidden worlds.\n\nMORE WAYS TO PLAY\n• new boards every day and events every month\n• Triples, Path, Memory, Time Attack and Classic modes\n• duel a friend: send a link and race on the same board\n• gold and diamonds earned by playing, to change the look of your tiles\n\nThe game works offline and needs no account. You can play in ten languages.",
+  "de": "Mythjong ist Mahjong Solitaire, bei dem jedes Land seine eigene Legende und seinen eigenen Boss hat. Das ganze Spiel sieht aus wie eine Illustration in Tusche und Aquarell.\n\nNimm gleiche Steine von hoch aufgetürmten Stapeln. Jeder Stein, den du nimmst, landet auf einem von vier Plätzen am oberen Rand. Sind alle vier voll und kein Paar ist dabei, hast du verloren. Deshalb zählt jeder Zug.\n\nEINE REISE DURCH 20 LEGENDEN\nDrehe den Globus und triff den Wawel-Drachen, Dracula, Medusa, den Minotaurus, Anubis, den Dschinn, den Yeti, den Oni, Baba Jaga, den Kraken, Nessie, die Gefiederte Schlange, den Kopflosen Reiter, Anansi, Nian, den Bunyip, Mapinguari, die Banshee, Fenrir und den Golem. Auf der Reise warten 400 Bretter.\n\nBOSSE, DIE SICH WEHREN\nDer Drache setzt Steine in Brand, Dracula blockiert einen Platz mit einem Sarg und Medusa verwandelt Steine in Fels. Jeder Boss verlangt eine andere Taktik.\n\nSUPERMONSTER ZERBERUS\nBesiege Anubis und du weckst Zerberus, den Wächter der Unterwelt. Er hat drei Köpfe: Der erste bewacht einen Teil des Bretts, der zweite schnappt sich einen Platz und der dritte tut beides zugleich.\n\nGEHEIME WELTEN\nEine schnelle Serie von Paaren kann ein Tor ins Weltall öffnen, wo die Steine um ein Schwarzes Loch wirbeln. Es ist nur eine von mehreren verborgenen Welten.\n\nNOCH MEHR SPIELARTEN\n• jeden Tag neue Bretter und jeden Monat ein Event\n• die Modi Drillinge, Pfad, Memo, Auf Zeit und Klassisch\n• Duell mit Freunden: Schick einen Link und spielt um die Wette auf demselben Brett\n• Gold und Diamanten, die du dir erspielst und gegen neue Steine eintauschst\n\nDas Spiel läuft ohne Internet und ohne Konto. Du kannst in zehn Sprachen spielen.",
+  "es": "Mythjong es un mahjong solitario en el que cada tierra tiene su propia leyenda y su propio jefe. Todo el juego parece una ilustración a tinta y acuarela.\n\nRetira fichas iguales de pilas de varias capas. Las fichas que tomas van a las cuatro casillas de arriba. Si se llenan todas y no hay ninguna pareja, pierdes, así que cada jugada cuenta.\n\nUN VIAJE POR 20 LEYENDAS\nGira el globo y conoce al Dragón de Wawel, Drácula, Medusa, el Minotauro, Anubis, el Genio, el Yeti, el Oni, Baba Yagá, el Kraken, Nessie, la Serpiente Emplumada, el Jinete sin cabeza, Anansi, Nian, el Bunyip, el Mapinguarí, la Banshee, Fenrir y el Gólem. En el viaje te esperan 400 tableros.\n\nJEFES QUE SE DEFIENDEN\nEl dragón prende fuego a las fichas, Drácula ocupa una casilla con un ataúd y Medusa convierte las fichas en piedra. Cada jefe exige una estrategia distinta.\n\nEL SUPERMONSTRUO CERBERO\nDerrota a Anubis y despertarás a Cerbero, el guardián del inframundo. Tiene tres cabezas: una vigila parte del tablero, otra atrapa una casilla y la tercera hace las dos cosas a la vez.\n\nMUNDOS SECRETOS\nUna serie rápida de parejas puede abrir un paso al cosmos, donde las fichas giran alrededor de un agujero negro. Es uno de varios mundos ocultos.\n\nMÁS FORMAS DE JUGAR\n• tableros nuevos cada día y eventos cada mes\n• modos Tríos, Camino, Memoria, Contrarreloj y Clásico\n• duelo con un amigo: envía un enlace para competir en el mismo tablero\n• oro y diamantes que se ganan jugando y sirven para cambiar el aspecto de las fichas\n\nEl juego funciona sin internet y sin crear una cuenta. Puedes jugar en diez idiomas.",
+  "fr": "Mythjong est un mahjong solitaire où chaque contrée a sa légende et son boss. Tout le jeu ressemble à une illustration à l’encre et à l’aquarelle.\n\nRetire les tuiles identiques de piles à plusieurs couches. Les tuiles que tu prends vont dans les quatre cases du haut. Si elles se remplissent toutes sans former de paire, tu perds : chaque coup compte.\n\nUN VOYAGE À TRAVERS 20 LÉGENDES\nFais tourner le globe et rencontre le Dragon du Wawel, Dracula, Méduse, le Minotaure, Anubis, le Génie, le Yéti, l’Oni, Baba Yaga, le Kraken, Nessie, le Serpent à plumes, le Cavalier sans tête, Anansi, Nian, le Bunyip, le Mapinguari, la Banshee, Fenrir et le Golem. 400 plateaux t’attendent en chemin.\n\nDES BOSS QUI SE DÉFENDENT\nLe dragon met le feu aux tuiles, Dracula bloque une case avec un cercueil et Méduse change les tuiles en pierre. Chaque boss demande une approche différente.\n\nCERBÈRE, LE SUPER-MONSTRE\nBats Anubis et tu réveilleras Cerbère, le gardien des Enfers. Il a trois têtes : la première garde une partie du plateau, la deuxième s’empare d’une case et la troisième fait les deux à la fois.\n\nMONDES SECRETS\nUne série rapide de paires peut ouvrir un passage vers le cosmos, où les tuiles tournoient autour d’un trou noir. C’est l’un des mondes cachés du jeu.\n\nD’AUTRES FAÇONS DE JOUER\n• de nouveaux plateaux chaque jour et des événements chaque mois\n• les modes Trios, Chemin, Mémoire, Contre la montre et Classique\n• duel entre amis : envoie un lien et affrontez-vous sur le même plateau\n• de l’or et des diamants gagnés en jouant pour changer l’apparence des tuiles\n\nLe jeu fonctionne sans internet et sans compte. Tu peux jouer en dix langues.",
+  "it": "Mythjong è un mahjong solitario in cui ogni terra ha la sua leggenda e il suo boss. Tutto il gioco sembra un’illustrazione a inchiostro e acquerello.\n\nTogli le tessere uguali da pile a più strati. Le tessere che prendi vanno nelle quattro caselle in alto. Se si riempiono tutte e non c’è nessuna coppia, hai perso: ogni mossa conta.\n\nUN VIAGGIO TRA 20 LEGGENDE\nFai girare il globo e incontra il Drago del Wawel, Dracula, Medusa, il Minotauro, Anubi, il Genio, lo Yeti, l’Oni, Baba Jaga, il Kraken, Nessie, il Serpente Piumato, il Cavaliere senza testa, Anansi, Nian, il Bunyip, il Mapinguari, la Banshee, Fenrir e il Golem. Lungo il viaggio ti aspettano 400 schemi.\n\nBOSS CHE SI DIFENDONO\nIl drago incendia le tessere, Dracula occupa una casella con una bara e Medusa trasforma le tessere in pietra. Ogni boss richiede una strategia diversa.\n\nIL SUPERMOSTRO CERBERO\nSconfiggi Anubi e sveglierai Cerbero, il guardiano degli Inferi. Ha tre teste: la prima sorveglia una parte dello schema, la seconda afferra una casella e la terza fa entrambe le cose insieme.\n\nMONDI SEGRETI\nUna serie veloce di coppie può aprire un passaggio verso il cosmo, dove le tessere vorticano intorno a un buco nero. È uno dei mondi nascosti del gioco.\n\nALTRI MODI DI GIOCARE\n• nuovi schemi ogni giorno ed eventi ogni mese\n• modalità Tris, Percorso, Memoria, A tempo e Classico\n• duello con un amico: manda un link e sfidatevi sullo stesso schema\n• oro e diamanti che si guadagnano giocando, per cambiare l’aspetto delle tessere\n\nIl gioco funziona senza internet e senza account. Puoi giocare in dieci lingue.",
+  "pt": "Mythjong é um mahjong solitário em que cada terra tem sua própria lenda e seu próprio chefe. O jogo inteiro parece uma ilustração em nanquim e aquarela.\n\nRetire peças iguais de pilhas de várias camadas. As peças que você pega vão para os quatro espaços no alto da tela. Se todos ficarem cheios e não houver nenhum par, você perde. Por isso, cada jogada conta.\n\nUMA VIAGEM POR 20 LENDAS\nGire o globo e conheça o Dragão de Wawel, Drácula, Medusa, o Minotauro, Anúbis, o Gênio, o Yeti, o Oni, Baba Yaga, o Kraken, Nessie, a Serpente Emplumada, o Cavaleiro sem cabeça, Anansi, Nian, o Bunyip, o Mapinguari, a Banshee, Fenrir e o Golem. São 400 tabuleiros pelo caminho.\n\nCHEFES QUE REVIDAM\nO dragão põe fogo nas peças, Drácula ocupa um espaço com um caixão e Medusa transforma peças em pedra. Cada chefe pede uma estratégia diferente.\n\nCÉRBERO, O SUPERMONSTRO\nDerrote Anúbis e você vai acordar Cérbero, o guardião do submundo. Ele tem três cabeças: a primeira vigia parte do tabuleiro, a segunda abocanha um espaço e a terceira faz as duas coisas ao mesmo tempo.\n\nMUNDOS SECRETOS\nUma sequência rápida de pares pode abrir uma passagem para o cosmos, onde as peças giram em torno de um buraco negro. É um dos mundos escondidos do jogo.\n\nMAIS JEITOS DE JOGAR\n• tabuleiros novos todos os dias e eventos todos os meses\n• modos Trios, Caminho, Memória, Contra o tempo e Clássico\n• duelo com um amigo: envie um link e disputem no mesmo tabuleiro\n• ouro e diamantes que você ganha jogando e troca por novos visuais para as peças\n\nO jogo funciona sem internet e sem criar conta. Você pode jogar em dez idiomas.",
+  "zh": "Mythjong 是一款麻将消除游戏，每个地方都有自己的传说和首领。整个游戏就像一幅水墨淡彩插画。\n\n从层层叠起的牌堆中取走相同的牌。取下的牌会进入上方的四个槽位。如果四个槽位都满了却没有一对，你就输了，所以每一步都很重要。\n\n穿越 20 个传说的旅程\n转动地球仪，会一会瓦维尔之龙、德古拉、美杜莎、弥诺陶洛斯、阿努比斯、灯神、雪怪、赤鬼、芭芭雅嘎、海怪、尼斯水怪、羽蛇神、无头骑士、阿南西、年兽、本耶普、马平瓜里、报丧女妖、芬里尔和魔像。旅途中共有 400 个牌局等着你。\n\n会反击的首领\n恶龙点燃牌，德古拉用棺材占住一个槽位，美杜莎把牌变成石头。每个首领都需要不同的对策。\n\n超级怪物刻耳柏洛斯\n击败阿努比斯，就会唤醒冥界的守护者刻耳柏洛斯。它有三个头：第一个看守部分牌局，第二个咬住一个槽位，第三个同时做这两件事。\n\n秘密世界\n快速连续配对，有机会打开通往宇宙的通道，那里的牌绕着黑洞旋转。这只是几个隐藏世界中的一个。\n\n更多玩法\n• 每天都有新牌局，每月都有活动\n• 三连、连连看、记忆、限时和经典模式\n• 与好友对决：发送链接，在同一牌局上一较高下\n• 玩游戏即可获得金币和钻石，用来更换牌面外观\n\n无需联网，无需注册账号。支持十种语言。",
+  "zh-Hant": "Mythjong 是一款麻將消除遊戲，每個地方都有自己的傳說和首領。整個遊戲就像一幅水墨淡彩插畫。\n\n從層層疊起的牌堆中取走相同的牌。取下的牌會進入上方的四個槽位。如果四個槽位都滿了卻沒有一對，你就輸了，所以每一步都很重要。\n\n穿越 20 個傳說的旅程\n轉動地球儀，會一會瓦維爾之龍、德古拉、美杜莎、彌諾陶洛斯、阿努比斯、燈神、雪怪、赤鬼、芭芭雅嘎、海怪、尼斯水怪、羽蛇神、無頭騎士、阿南西、年獸、本耶普、馬平瓜里、報喪女妖、芬里爾和魔像。旅途中共有 400 個牌局等著你。\n\n會反擊的首領\n惡龍點燃牌，德古拉用棺材佔住一個槽位，美杜莎把牌變成石頭。每個首領都需要不同的對策。\n\n超級怪物刻耳柏洛斯\n擊敗阿努比斯，就會喚醒冥界的守護者刻耳柏洛斯。牠有三個頭：第一個看守部分牌局，第二個咬住一個槽位，第三個同時做這兩件事。\n\n秘密世界\n快速連續配對，有機會打開通往宇宙的通道，那裡的牌繞著黑洞旋轉。這只是幾個隱藏世界中的一個。\n\n更多玩法\n• 每天都有新牌局，每月都有活動\n• 三連、連連看、記憶、限時和經典模式\n• 與好友對決：傳送連結，在同一牌局上一較高下\n• 玩遊戲即可獲得金幣和鑽石，用來更換牌面外觀\n\n無需連上網路，也無需註冊帳號。支援十種語言。",
+  "hi": "Mythjong एक माहजोंग सॉलिटेयर है, जिसमें हर प्रदेश की अपनी किंवदंती और अपना बॉस है। पूरा खेल स्याही और जलरंग से बने चित्र जैसा दिखता है।\n\nकई परतों वाले ढेरों से एक जैसी टाइलें हटाएँ। आपकी चुनी हुई टाइलें ऊपर के चार स्लॉट में जाती हैं। अगर चारों स्लॉट भर जाएँ और उनमें कोई जोड़ी न हो, तो आप हार जाते हैं। इसलिए हर चाल मायने रखती है।\n\n20 किंवदंतियों का सफ़र\nग्लोब घुमाएँ और इनसे मिलें: वावेल का ड्रैगन, ड्रैकुला, मेडुसा, मिनोटौर, अनुबिस, जिन्न, यति, ओनी, बाबा यागा, क्रैकन, नेसी, पंखों वाला सर्प, बिना सिर का घुड़सवार, अनांसी, नियान, बुनयिप, मापिंगुआरी, बैनशी, फ़ेनरिर और गोलेम। इस सफ़र में 400 बोर्ड आपका इंतज़ार कर रहे हैं।\n\nपलटवार करने वाले बॉस\nड्रैगन टाइलों में आग लगाता है, ड्रैकुला ताबूत से एक स्लॉट रोक देता है और मेडुसा टाइलों को पत्थर बना देती है। हर बॉस के लिए अलग तरकीब चाहिए।\n\nमहाराक्षस सर्बेरस\nअनुबिस को हराएँ और पाताल का रखवाला सर्बेरस जाग उठेगा। उसके तीन सिर हैं: पहला बोर्ड के एक हिस्से पर पहरा देता है, दूसरा एक स्लॉट दबोच लेता है और तीसरा दोनों काम एक साथ करता है।\n\nगुप्त दुनियाएँ\nतेज़ी से लगातार जोड़ियाँ मिलाने पर अंतरिक्ष का रास्ता खुल सकता है, जहाँ टाइलें ब्लैक होल के चारों ओर घूमती हैं। यह कई छिपी हुई दुनियाओं में से एक है।\n\nखेलने के और तरीके\n• हर दिन नए बोर्ड और हर महीने नए उत्सव\n• तिकड़ी, रास्ता, स्मृति, समय की दौड़ और क्लासिक मोड\n• दोस्त से मुकाबला: लिंक भेजें और एक ही बोर्ड पर होड़ लगाएँ\n• खेलकर कमाया गया सोना और हीरे, जिनसे टाइलों का रूप बदल सकते हैं\n\nखेल बिना इंटरनेट और बिना खाता बनाए चलता है। आप इसे दस भाषाओं में खेल सकते हैं।"
  }
 }
