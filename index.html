@@ -201,6 +201,7 @@ button,dialog,input,textarea{font-variant-numeric:lining-nums}
 <dialog id="dset" aria-labelledby="sh"><h2 id="sh">Ustawienia</h2><div id="opts"></div><button class="row" id="opinia" hidden>Napisz, co myślisz</button>
   <h2 style="margin-top:18px">Kopia zapisu</h2><p>Postęp jest tylko na tym urządzeniu. Skopiuj go i zachowaj w notatkach.</p>
   <button class="row" id="bcopy">Skopiuj mój postęp</button><textarea id="backup" rows="2" aria-label="Wklej kopię zapisu" placeholder="Tu wklej kopię"></textarea><button class="row" id="bload">Wczytaj wklejoną kopię</button><button class="row" id="breset">Wyczyść cały postęp</button>
+  <p style="font-size:14px;margin-top:14px">Muzyka jest napisana dla tej gry. Brzmienia instrumentów: FluidR3 GM, licencja CC BY 3.0.</p>
   <button class="main" id="setclose">Gotowe</button></dialog>
 <dialog id="dopin" aria-labelledby="opinh"><h2 id="opinh">Napisz, co myślisz</h2><p>Co Ci się podoba, co nudzi, a co przeszkadza? Każda opinia pomaga ulepszyć grę. List otworzy się w Twojej poczcie i sam decydujesz, co wyślesz.</p><button class="main" id="opingo">Napisz e-mail</button><button class="row" id="opincopy" style="justify-content:center">Skopiuj adres</button><p id="opinadres" style="text-align:center;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere"></p><button class="row" id="opinno" style="border:0;justify-content:center">Nie teraz</button></dialog>
 <dialog id="dask" aria-labelledby="askt"><h2 id="askt"></h2><p id="askp"></p><button class="main" id="askyes"></button><button class="row" id="askno" style="border:0;justify-content:center">Zostaw</button></dialog>
@@ -219,7 +220,7 @@ const przeloz = (el, D) => {
   if (!EN) return; const w = document.createTreeWalker(el, 5), t = s => D[s.trim()] ? s.replace(s.trim(), () => D[s.trim()]) : s;
   for (let n = el; n; n = w.nextNode()) if (n.nodeType === 3) { if (!/^(SCRIPT|STYLE)$/.test(n.parentNode.tagName)) n.data = t(n.data); } else for (const a of ['aria-label', 'placeholder']) if (n.hasAttribute(a)) n.setAttribute(a, t(n.getAttribute(a)));
 };
-przeloz(document.body, {"Wyjdź, plansza poczeka":"Leave, the board will wait","Pomoc":"Helpers","Przetasuj":"Shuffle","Podpowiedź":"Hint","Magnes":"Magnet","Cofnij":"Undo","Cały ekran":"Full screen","Pomiń":"Skip","Ustawienia":"Settings","Skarbiec":"Treasury","Graj":"Play","Mapa":"Map","Dziś":"Today","Prezent":"Gift","Sklep":"Shop","Strona tytułowa":"Title screen","Poprzednie okrążenie":"Previous lap","Następne okrążenie":"Next lap","Opowieść":"Story","Główne":"Main","Świat":"World","Tryby":"Modes","Ja":"Me","Tajemna plansza":"Secret board","Zakończ":"End","Wróć na swoją planszę":"Back to your board","Wróć na globus":"Back to the globe","Codzienny prezent":"Daily Gift","Dni nie muszą iść po kolei. Kolejny prezent zawsze czeka.":"The days don't have to be in a row. The next gift always waits.","Zacznij planszę od nowa":"Restart the board","Jak grać":"How to play","Graj dalej":"Continue","Napisz, co myślisz":"Send feedback","Kopia zapisu":"Backup","Postęp jest tylko na tym urządzeniu. Skopiuj go i zachowaj w notatkach.":"Your progress is stored only on this device. Copy it and keep it in your notes.","Skopiuj mój postęp":"Copy my progress","Wklej kopię zapisu":"Paste the backup","Tu wklej kopię":"Paste the backup here","Wczytaj wklejoną kopię":"Load the pasted backup","Wyczyść cały postęp":"Clear all progress","Gotowe":"Done","Co Ci się podoba, co nudzi, a co przeszkadza? Każda opinia pomaga ulepszyć grę. List otworzy się w Twojej poczcie i sam decydujesz, co wyślesz.":"What do you like, what bores you, what gets in the way? Every opinion helps improve the game. The message opens in your mail app, and you decide what to send.","Napisz e-mail":"Write an email","Skopiuj adres":"Copy the address","Nie teraz":"Not now","Zostaw":"Keep it","Okienka pełne, przegrana":"Slots full, you lost","Zagraj od nowa":"Start over","Druga szansa":"Second chance","Wyjdź":"Leave","Zobacz, co kupić":"See what you can buy","Zamknij":"Close","Rozumiem":"Got it","Wyzwij znajomego":"Challenge a friend","Zagraj":"Play","Wyślij swojego ducha":"Send your ghost","Znajomy zagra tę samą planszę i zobaczy Twoje tempo. Cała rozgrywka mieści się w linku.":"Your friend will play the same board and see your pace. The whole game fits in the link.","Podpis, jeśli chcesz":"Sign it if you like","Imię albo pseudonim":"Name or nickname","Wyślij link":"Send link","Wróć":"Back","Link albo kod od znajomego":"Link or code from a friend","Link albo kod":"Link or code","Wklej tutaj":"Paste here","Ten link albo kod jest niepełny. Skopiuj go jeszcze raz.":"This link or code is incomplete. Copy it again."});
+przeloz(document.body, {"Wyjdź, plansza poczeka":"Leave, the board will wait","Pomoc":"Helpers","Przetasuj":"Shuffle","Podpowiedź":"Hint","Magnes":"Magnet","Cofnij":"Undo","Cały ekran":"Full screen","Pomiń":"Skip","Ustawienia":"Settings","Skarbiec":"Treasury","Graj":"Play","Mapa":"Map","Dziś":"Today","Prezent":"Gift","Sklep":"Shop","Strona tytułowa":"Title screen","Poprzednie okrążenie":"Previous lap","Następne okrążenie":"Next lap","Opowieść":"Story","Główne":"Main","Świat":"World","Tryby":"Modes","Ja":"Me","Tajemna plansza":"Secret board","Zakończ":"End","Wróć na swoją planszę":"Back to your board","Wróć na globus":"Back to the globe","Codzienny prezent":"Daily Gift","Dni nie muszą iść po kolei. Kolejny prezent zawsze czeka.":"The days don't have to be in a row. The next gift always waits.","Zacznij planszę od nowa":"Restart the board","Jak grać":"How to play","Graj dalej":"Continue","Napisz, co myślisz":"Send feedback","Kopia zapisu":"Backup","Postęp jest tylko na tym urządzeniu. Skopiuj go i zachowaj w notatkach.":"Your progress is stored only on this device. Copy it and keep it in your notes.","Skopiuj mój postęp":"Copy my progress","Wklej kopię zapisu":"Paste the backup","Tu wklej kopię":"Paste the backup here","Wczytaj wklejoną kopię":"Load the pasted backup","Wyczyść cały postęp":"Clear all progress","Muzyka jest napisana dla tej gry. Brzmienia instrumentów: FluidR3 GM, licencja CC BY 3.0.":"The music was written for this game. Instrument sounds: FluidR3 GM, CC BY 3.0 licence.","Gotowe":"Done","Co Ci się podoba, co nudzi, a co przeszkadza? Każda opinia pomaga ulepszyć grę. List otworzy się w Twojej poczcie i sam decydujesz, co wyślesz.":"What do you like, what bores you, what gets in the way? Every opinion helps improve the game. The message opens in your mail app, and you decide what to send.","Napisz e-mail":"Write an email","Skopiuj adres":"Copy the address","Nie teraz":"Not now","Zostaw":"Keep it","Okienka pełne, przegrana":"Slots full, you lost","Zagraj od nowa":"Start over","Druga szansa":"Second chance","Wyjdź":"Leave","Zobacz, co kupić":"See what you can buy","Zamknij":"Close","Rozumiem":"Got it","Wyzwij znajomego":"Challenge a friend","Zagraj":"Play","Wyślij swojego ducha":"Send your ghost","Znajomy zagra tę samą planszę i zobaczy Twoje tempo. Cała rozgrywka mieści się w linku.":"Your friend will play the same board and see your pace. The whole game fits in the link.","Podpis, jeśli chcesz":"Sign it if you like","Imię albo pseudonim":"Name or nickname","Wyślij link":"Send link","Wróć":"Back","Link albo kod od znajomego":"Link or code from a friend","Link albo kod":"Link or code","Wklej tutaj":"Paste here","Ten link albo kod jest niepełny. Skopiuj go jeszcze raz.":"This link or code is incomplete. Copy it again."});
 </script>
 <script>
 // Zasady gry. Ten plik nie zna ekranu, czasu ani zapisu.
@@ -1434,12 +1435,12 @@ const pl = (n, a, b, c) => `${num(n)} ${n === 1 ? a : n % 10 > 1 && n % 10 < 5 &
 const STATS = { pairs: 0, boards: 0, perfect: 0, score: 0, chain: 0, big: 0, tri: 0, onet: 0, mem: 0, sprint: 0, sprintBest: 0, daily: 0, ev: 0, ms: 0, special: 0, laps: 0, chal: 0, legends: 0 };
 // Zmiana numeru zasad kasuje tylko rozpoczęte plansze mahjonga. Reszta postępu zostaje.
 const RULES = 14;
-const fresh = () => ({ v: 1, rules: RULES, road: LAP, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, own: { cukier: 1, legendy: 1, znaki: 1, kraina: 1, sliwka: 1, rozowa: 1 }, use: { skin: 'cukier', set: 'legendy', bg: 'kraina', thread: 'rozowa' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', giftN: 0, basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, help: { s: 2, h: 2, m: 2, u: 2 }, run: { key: '', n: 0 }, door: { rest: 0, miss: 0, key: '' }, sup: {}, ghost: null, nick: '', worlds: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: false, vib: true, dim: true, pts: false, time: false, fx: true, calm: false, full: true } });
+const fresh = () => ({ v: 1, rules: RULES, road: LAP, q: [], games: {}, last: null, coins: 60, gems: 0, chalDay: '', xp: 0, muz: 1, own: { cukier: 1, legendy: 1, znaki: 1, kraina: 1, sliwka: 1, rozowa: 1 }, use: { skin: 'cukier', set: 'legendy', bg: 'kraina', thread: 'rozowa' }, st: { ...STATS }, ach: {}, day: {}, ev: {}, quest: null, gift: '', giftN: 0, basket: 0, lin: { t: 1, o: 1, m: 1 }, best: {}, help: { s: 2, h: 2, m: 2, u: 2 }, run: { key: '', n: 0 }, door: { rest: 0, miss: 0, key: '' }, sup: {}, ghost: null, nick: '', worlds: {}, lotDay: '', fav: [], seen: {}, set: { sound: true, music: true, vib: true, dim: true, pts: false, time: false, fx: true, calm: false, full: true } });
 let S = fresh();
 // coins to złoto, gems to diamenty. Jedno i drugie tylko z gry. q[przystanek][plansza] to zdobyte gwiazdki.
 const GEMS = { streak: 1, day: 2, record: 2, chal: 2, lap: 15, super: 10, event: 10, ach: 2, legend: 4 }, STREAK = 30;
 const gemsText = n => pl(n, (EN?"diamond":"diament"), (EN?"diamonds":"diamenty"), (EN?"diamonds":"diamentów")), prize = (gold, gems) => (gold ? `${EN?`, +${num(gold)} gold`:`, +${num(gold)} złota`}` : '') + (gems ? `, +${gemsText(gems)}` : '');
-const merge = s => { const f = fresh(), o = { ...f, ...s }; for (const k of ['own', 'use', 'st', 'lin', 'set']) o[k] = { ...f[k], ...(s[k] || {}) }; if (s.rules !== RULES) { for (const k in o.games) if (!('tm'.includes(k[0]) || /^f:\d+:\d:[tm]:/.test(k))) delete o.games[k]; if (!o.games[o.last]) o.last = null; o.rules = RULES; o.ghost = null; }
+const merge = s => { const f = fresh(), o = { ...f, ...s }; for (const k of ['own', 'use', 'st', 'lin', 'set']) o[k] = { ...f[k], ...(s[k] || {}) }; if (!s.muz) o.set.music = true; /* nowa muzyka włącza się raz także w starych zapisach */ if (s.rules !== RULES) { for (const k in o.games) if (!('tm'.includes(k[0]) || /^f:\d+:\d:[tm]:/.test(k))) delete o.games[k]; if (!o.games[o.last]) o.last = null; o.rules = RULES; o.ghost = null; }
   o.help = { ...f.help }; for (const k in f.help) o.help[k] = Math.min(HELPMAX, (s.help || f.help)[k] ?? f.help[k]);
   const was = s.road || 12; if (was < LAP) { const q = []; o.q.forEach((x, i) => { q[Math.floor(i / was) * LAP + i % was] = x; }); o.q = Array.from(q, x => x || null); } o.road = LAP; // doszły nowe legendy na końcu każdego okrążenia
   return o; };
@@ -1514,20 +1515,29 @@ const clack = (at = 0) => {
   for (const [f, d, v] of [[1150, 0, .16], [760, .012, .13]]) { const t = ac.currentTime + at + d, o = ac.createOscillator(), q = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + .06); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(v, t + .002); q.gain.exponentialRampToValueAtTime(.0004, t + .08); o.connect(q).connect(ac.destination); o.start(t); o.stop(t + .1); }
 };
 const buzz = p => { if (S.set.vib) try { navigator.vibrate && navigator.vibrate(p); } catch {} };
-// Spokojna muzyka układana na bieżąco z pięciu dźwięków
-let mus = 0, mt = 5;
-const music = () => {
-  if (mus || !S.set.music || !ac) return;
-  const beat = () => {
-    if (!S.set.music || document.hidden) { mus = 0; return; }
-    mt = Math.max(0, Math.min(11, mt + Math.floor(Math.random() * 5) - 2));
-    if (Math.random() < .8) pluck(note(mt), 0, .032, 2.4, true);
-    if (Math.random() < .3) pluck(note(mt - 7), .02, .035, 3.4, true);
-    if (Math.random() < .18) pluck(note(mt + 2), .32, .022, 2, true);
-    mus = setTimeout(beat, 640);
-  };
-  mus = setTimeout(beat, 50);
+// Muzyka: pozytywka w całej grze i jej szybsza wersja przy walce z bossem. Nagrania powstają w muzyka/pozytywka.py.
+// Adresy wstawia build.js: w wersji na stronę to osobne pliki, w jednym pliku nagrania są w środku. PETLE to długość pętli w sekundach, z przodu każde nagranie ma zapas.
+const MUZYKA = {muzyka: 'muzyka.mp3', boss: 'boss.mp3'}, PETLE = { muzyka: 192 * 60 / 104, boss: 144 * 60 / 152 }, ZAPAS = .25, GLOS = .3;
+const nagrania = {}, miejsca = { muzyka: 0, boss: 0 };
+let gra = null; // co teraz gra: { co, src, gain, od, start }
+const nagranie = async co => {
+  const u = MUZYKA[co], b = u.startsWith('data:') ? Uint8Array.from(atob(u.slice(u.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer : await (await fetch(u)).arrayBuffer();
+  return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 32000).decodeAudioData(b); // 32 kHz wystarczy, a zajmuje mniej pamięci
 };
+const ucisz = (czas = .6) => {
+  if (!gra) return; const { co, src, gain, od, start } = gra, t = ac.currentTime; miejsca[co] = co === 'boss' ? 0 : (od + t - start) % PETLE[co]; gra = null;
+  gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(0, t + czas); src.stop(t + czas + .05);
+};
+const music = () => {
+  if (!ac) return; const co = !S.set.music || document.hidden ? null : playing && boss && !boss.dead ? 'boss' : 'muzyka';
+  if (gra && gra.co === co) return; if (!co) return ucisz(.2);
+  const b = nagrania[co];
+  if (!b) { nagrania[co] = nagranie(co).then(x => { nagrania[co] = x; music(); }, () => { setTimeout(() => { delete nagrania[co]; }, 15000); }); return; }
+  if (b.then) return;
+  ucisz(); const src = ac.createBufferSource(), gain = ac.createGain(), t = ac.currentTime, od = miejsca[co];
+  src.buffer = b; src.loop = true; src.loopStart = ZAPAS; src.loopEnd = ZAPAS + PETLE[co]; gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(GLOS, t + (co === 'boss' ? .4 : 1.2)); src.connect(gain).connect(ac.destination); src.start(t, ZAPAS + od); gra = { co, src, gain, od, start: t };
+};
+setInterval(() => { if (ac && ac.state === 'running') music(); }, 400);
 
 // Plansza na Canvas: krainę i kostki rysujemy raz, potem tylko przesuwamy gotowe obrazki.
 const cv = $('cv'), TH = .13; let ASPECT = 1.15; // wysokość kostki do szerokości; na wysokim telefonie kostki rosną w górę
@@ -2867,7 +2877,7 @@ if (document.fullscreenEnabled) {
   document.addEventListener('fullscreenchange', () => { const t = document.fullscreenElement ? (EN?"Normal screen":"Zwykły ekran") : (EN?"Full screen":"Cały ekran"); $('full').querySelector('span').textContent = $('full2').textContent = t; });
 }
 // ---------- menu i ustawienia ----------
-const OPT = [['sound', (EN?"Sound":"Dźwięk")], ['music', (EN?"Calm music":"Spokojna muzyka")], ['vib', (EN?"Vibration":"Wibracje")], ['dim', (EN?"Dim blocked tiles":"Przyciemniaj zablokowane")], ['pts', (EN?"Points on the board":"Punkty na planszy")], ['time', (EN?"Time on the board":"Czas na planszy")], ['fx', (EN?"Special effects":"Wodotryski")], ['calm', (EN?"Less motion":"Mniej ruchu")], ...(document.fullscreenEnabled && touch ? [['full', (EN?"Full screen":"Pełny ekran")]] : [])];
+const OPT = [['sound', (EN?"Sound":"Dźwięk")], ['music', (EN?"Music":"Muzyka")], ['vib', (EN?"Vibration":"Wibracje")], ['dim', (EN?"Dim blocked tiles":"Przyciemniaj zablokowane")], ['pts', (EN?"Points on the board":"Punkty na planszy")], ['time', (EN?"Time on the board":"Czas na planszy")], ['fx', (EN?"Special effects":"Wodotryski")], ['calm', (EN?"Less motion":"Mniej ruchu")], ...(document.fullscreenEnabled && touch ? [['full', (EN?"Full screen":"Pełny ekran")]] : [])];
 const settings = () => { $('opts').innerHTML = `<div class="row jezyk"><span>${EN ? 'Language' : 'Język'}</span><span class="seg">${[['pl', 'Polski'], ['en', 'English']].map(([k, t]) => `<button data-jezyk="${k}" lang="${k}" aria-pressed="${EN === (k === 'en')}">${t}</button>`).join('')}</span></div>` + OPT.map(([k, t]) => `<button class="row" role="switch" aria-checked="${S.set[k]}" data-opt="${k}">${t}<i class="sw"></i></button>`).join(''); $('backup').value = ''; if (!$('dset').open) $('dset').showModal(); };
 $('opts').onclick = e => { const j = e.target.closest('[data-jezyk]')?.dataset.jezyk; if (j) { if (EN !== (j === 'en')) { save(); localStorage['mythjong-lang'] = j; location.reload(); } return; } const k = e.target.closest('[data-opt]')?.dataset.opt; if (!k) return; S.set[k] = !S.set[k]; wake(); save(); if (k === 'vib') buzz(20); if (k === 'music') music(); if (k === 'full') fullScreen(S.set.full); if (k === 'fx') power = 1; theme(); e.target.closest('button').setAttribute('aria-checked', S.set[k]); refresh(); kick(); };
 // List otwiera się w poczcie gracza i wychodzi dopiero, gdy gracz sam go wyśle. Aplikacje ze sklepów otwierają pocztę przez Most.
@@ -2907,7 +2917,7 @@ addEventListener('resize', () => { if (innerWidth === lastW && innerHeight === l
 // Paski systemu, czcionka albo pełny ekran zmieniają miejsce na planszę: liczymy je wtedy od nowa
 let boxes = ''; const watch = new ResizeObserver(() => { if (!playing) return; const id = [...$('play').querySelectorAll('header, nav, #area')].map(e => e.offsetWidth + 'x' + e.offsetHeight).join(); if (id !== boxes) { boxes = id; layout(); } });
 for (const e of [$('play'), $('area'), $('play').querySelector('nav'), $('play').querySelector('header')]) watch.observe(e);
-addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); else if (S.set.music) music(); });
+addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) save(); music(); });
 const start = d => {
   S = load(d); lastW = innerWidth; lastH = innerHeight; theme(); quests(); save();
   for (const k in S.games) if (k[0] === 's') delete S.games[k];
