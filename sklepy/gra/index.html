@@ -1526,6 +1526,11 @@ const felt = (vol = .16) => {
   for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 3;
   const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = 700; g.gain.value = vol; s.buffer = b; s.connect(f).connect(g).connect(ac.destination); s.start();
 };
+// Krótki, cichy stuk kostki pod palcem
+const puk = () => {
+  if (!S.set.sound || !ac) return; const t = ac.currentTime, o = ac.createOscillator(), q = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(920, t); o.frequency.exponentialRampToValueAtTime(430, t + .035);
+  q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(.09, t + .002); q.gain.exponentialRampToValueAtTime(.0004, t + .05); o.connect(q).connect(ac.destination); o.start(t); o.stop(t + .06);
+};
 const clack = (at = 0) => {
   if (!S.set.sound || !ac) return;
   for (const [f, d, v] of [[1150, 0, .16], [760, .012, .13]]) { const t = ac.currentTime + at + d, o = ac.createOscillator(), q = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + .06); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(v, t + .002); q.gain.exponentialRampToValueAtTime(.0004, t + .08); o.connect(q).connect(ac.destination); o.start(t); o.stop(t + .1); }
@@ -1708,7 +1713,7 @@ const draw = () => {
   const vivid = finishing ? clamp((T - finishing) / 350) : 0; if (finishing && vivid < 1) live = true;
   if (vivid) { g.globalAlpha = vivid; g.drawImage(bright, 0, 0, vw, vh); g.globalAlpha = 1; }
   const airy = !finishing && !bonus && air(T), [qx, qy] = quakeNow(T); if (quake) { live = true; g.translate(qx, qy); }
-  fx = fx.filter(f => T - f.t < f.len); if (fx.length) live = true;
+  fx = fx.filter(f => T - f.t < f.len); if (fx.length) live = true; if (ugiecie) { if (T - ugiecie.t < UGIECIE) live = true; else ugiecie = null; }
   const kurs = lesson(), guide = kurs ? [kurs] : hinted, wob = calm ? .8 : .55 + .45 * Math.sin(T / 260);
   if (guide && !calm) live = true;
   const shake = {}; for (const f of fx) if (f.kind === 'blocked') { const u = (T - f.t) / f.len; for (const i of f.by) shake[i] = Math.sin(u * 22) * (1 - u); }
@@ -1722,7 +1727,7 @@ const draw = () => {
     let face = B.t[i], sx = 1;
     if (mem()) { const q = up ? clamp((T - up.t) / (calm ? 1 : 180)) : 0, z = up && up.end ? 1 - clamp((T - up.end) / 180) : 1, f = q * z; if (up && (q < 1 || up.end)) live = true; sx = Math.max(.04, Math.abs(1 - 2 * f)); if (f < .5) face = 'back'; }
     else if (I.hid.has(i) && !finishing) { const f = lk === undefined || b ? 0 : calm ? 1 : Math.min(clamp((T - lk) / 170), clamp((lk + LOOK - T) / 170)); if (lk !== undefined) live = true; if (!(hinted && hinted.includes(i))) { sx = Math.max(.04, Math.abs(1 - 2 * f)); if (f < .5) face = 'back'; } }
-    if (gone > .02) tile(face, x, y, (1 + u * .03) * gone, !!b && b.why !== 'ice' && b.why !== 'vine' && S.set.dim, I.gold.has(i) && face !== 'back', sx);
+    if (gone > .02) tile(face, x, y, (1 + u * .03) * gone * ugnij(i), !!b && b.why !== 'ice' && b.why !== 'vine' && S.set.dim, I.gold.has(i) && face !== 'back', sx);
     const cold = b && b.why === 'ice' ? b.n : 0; if (cold) freeze(x, y, cold); if (b && b.why === 'vine') liana(x, y, i); if (!(b && b.why === 'up')) { if (sooty(i)) smear(x, y, i); if (foggy(i)) { smear(x, y, i, 1); count(x + W / 2, y + H * .78, W * .2, G.fog[i] - (B.n || 0), '#42557b'); } }
     if (!B.open && I.lock.has(i)) padlock(x + W / 2, y + H / 2, W * .58);
     if (gone === 1 && (i === sel || guide && guide.includes(i))) ring(x, y);
@@ -1751,7 +1756,7 @@ const draw = () => {
     if (slot() && Engine.cap(B) < Engine.SLOTS) live = coffin(T) || live;
     tray.forEach((m, k) => { if (fly.some(q => q.at === k && q.face === m)) return; const hit = f && f.hit.includes(k), z = hit ? 1 - inn(clamp((T - f.t - 260) / 220)) : 1; if (z <= .03) return; const p = [...trayAt(k)]; if (hit && lvl()) { const c = f.hit.reduce((a, j) => a + trayAt(j)[0], 0) / f.hit.length; p[0] += (c - p[0]) * .55 * inn(clamp((T - f.t - 200) / 100)); } small(m, p, z * (hit && z === 1 ? 1.06 : 1)); });
     B.side.forEach((m, k) => small(m, sideAt(k)));
-    for (const q of fly) { const u = out((T - q.t) / 210), to = trayAt(q.at), s = 1 + (tw / W * .93 - 1) * u, x = q.from[0] + (to[0] - q.from[0]) * u, y = q.from[1] + (to[1] - q.from[1]) * u; trail_(q, x, y, T); tile(q.face, x - W / 2, y - H / 2, s * (lvl() ? 1 + Math.sin(u * Math.PI) * .12 : 1)); }
+    for (const q of fly) { const t = T - q.t, u = out(clamp((t - 45) / 165)), z = lvl() ? ugiety(t) : 1, to = trayAt(q.at), s = 1 + (tw / W * .93 - 1) * u, x = q.from[0] + (to[0] - q.from[0]) * u, y = q.from[1] + (to[1] - q.from[1]) * u; trail_(q, x, y, T); tile(q.face, x - W / 2 + (1 - z) * D * 3, y - H / 2 + (1 - z) * D * 3, s * z * (lvl() ? 1 + Math.sin(u * Math.PI) * .12 : 1)); }
   }
   // zbijanie: magiczna smuga ściąga obie kostki, stukają o siebie i znikają
   for (const f of fx) if (f.kind === 'blink') drawBlink(f, T);
@@ -1762,7 +1767,7 @@ const draw = () => {
     const p = f.path ? [ends[0][0] + off(f.dir) * u, ends[0][1]] : [ends[0][0] + (m[0] + off(-1) - ends[0][0]) * u, ends[0][1] + (m[1] - ends[0][1]) * u], q = f.path ? [ends[1][0] - off(f.dir) * u, ends[1][1]] : [ends[1][0] + (m[0] + off(1) - ends[1][0]) * u, ends[1][1] + (m[1] - ends[1][1]) * u];
     if (z >= 1) continue; const e = 1 - inn(z);
     if (u < 1) { const c = new Path2D(); if (f.path) { const n = 24, v = f.wait > 60 ? clamp(t / (f.wait - 40)) : 1; for (let a = 0; a <= n; a++) { const o = along(f.path, u / 2 + (1 - u) * v * a / n); c[a ? 'lineTo' : 'moveTo'](...o); } } else { c.moveTo(...p); c.quadraticCurveTo((p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + (1 - clamp(t / 90)) * 26, ...q); } cord(c, 6); }
-    [p, q].forEach((c, n) => { const x = m[0] + (c[0] - m[0]) * (u < 1 ? 1 : e); tile(f.faces[n], x - W / 2, c[1] - H / 2, s * e, false, I.gold.has(f.tiles[n])); });
+    [p, q].forEach((c, n) => { const x = m[0] + (c[0] - m[0]) * (u < 1 ? 1 : e); tile(f.faces[n], x - W / 2, c[1] - H / 2, s * e * ugnij(f.tiles[n]), false, I.gold.has(f.tiles[n])); });
     if (u >= 1 && e > .08) { const w = (W * 2 + D * 2) * e * 1.06, v = (H + D) * e * 1.06, c = new Path2D(); c.roundRect(m[0] - w / 2 + D * .4, m[1] - v / 2 + D * .4, w, v, Math.min(w, v) * .28); cord(c, Math.max(3, W * .1 * e)); }
     if (h > 0) for (let n = 0; n < (f.big ? 22 : 10); n++) { const o = n * (f.big ? .286 : .628) + .3, r = W * (.55 + (f.big ? 1.6 : .9) * out(clamp((t - f.hit) / 390))), l = W * .16 * (1 - z); g.lineCap = 'round'; g.lineWidth = 3.5; g.strokeStyle = [RED[1], '#edc85f', '#91d0b5'][n % 3]; g.beginPath(); g.moveTo(m[0] + Math.cos(o) * r, m[1] + Math.sin(o) * r); g.lineTo(m[0] + Math.cos(o) * (r + l), m[1] + Math.sin(o) * (r + l)); g.stroke(); }
   }
@@ -1814,7 +1819,7 @@ const play = m => { // każdy ruch przechodzi tędy
   } else G.p.push(0);
   const calm = isCalm(), last = pairs && !sprint && !calm && lvl() && Engine.done(L, B), k_ = last ? 1 / SLOW : 1, at = (calm ? 0 : .3) * k_; if (last) slow = { t: real(), len: SLOWMS, rate: SLOW };
   if (ev.type === 'pair') { if (!calm) { pairFx(ev, 0, !aided && G.run % 10 === 0); let d = 0; for (let e = ev; e; e = e.extra, d += 260) { const f = fx[fx.length - 1], q = fx.filter(z => z.kind === 'pair' && z.tiles.includes(e.tiles[0])).pop() || f; popPair(q.to[0], q.to[1], G.run, d + q.hit); } if (boss) { const q = fx[fx.length - 1]; hitBoss(q.to, q.hit); } } else if (boss) boss.hurt = now(); clack(at); crack(at); pairTone(G.run || 1, at + .02); if (ev.extra) clack(at + .26); setTimeout(() => buzz(18), at * 1000); if (ev.opened) say((EN?TJ(276,"Padlocks open!"):"Kłódki otwarte!")); }
-  if (ev.type === 'tray') { felt(); buzz(8); if (!calm) fx.push({ kind: 'tray', from: ev.from >= 0 ? mid(ev.from) : sideAt(ev.k), at: ev.at, full: ev.full, trio: ev.trio, face: ev.face, hit: ev.hit, tiles: [ev.from], t: now(), len: ev.trio ? 480 : slot() ? 420 : 210 }); if (ev.extra && !calm) { pairFx(ev.extra, 260); const q = fx[fx.length - 1]; popPair(q.to[0], q.to[1], 1, 260 + q.hit); } if (ev.opened) say((EN?TJ(276,"Padlocks open!"):"Kłódki otwarte!")); if (ev.trio) { if (!calm) { const p = ev.hit.map(trayAt), x = p.reduce((a, q) => a + q[0], 0) / p.length, y = p[0][1]; popPair(x, y, G.run, 270, slot() ? [(trayAt(2)[0] + trayAt(3)[0]) / 2, y] : null); if (boss) hitBoss([x, y], 270); } else if (boss) boss.hurt = now(); clack(.24 * k_); crack(.27 * k_); pairTone(G.run || 1, .26 * k_); setTimeout(() => buzz(G.run >= 10 ? [22, 20, 30] : G.run >= 5 ? 28 : 18), 240 * k_); } }
+  if (ev.type === 'tray') { felt(); if (aided) buzz(8); if (!calm) fx.push({ kind: 'tray', from: ev.from >= 0 ? mid(ev.from) : sideAt(ev.k), at: ev.at, full: ev.full, trio: ev.trio, face: ev.face, hit: ev.hit, tiles: [ev.from], t: now(), len: ev.trio ? 480 : slot() ? 420 : 210 }); if (ev.extra && !calm) { pairFx(ev.extra, 260); const q = fx[fx.length - 1]; popPair(q.to[0], q.to[1], 1, 260 + q.hit); } if (ev.opened) say((EN?TJ(276,"Padlocks open!"):"Kłódki otwarte!")); if (ev.trio) { if (!calm) { const p = ev.hit.map(trayAt), x = p.reduce((a, q) => a + q[0], 0) / p.length, y = p[0][1]; popPair(x, y, G.run, 270, slot() ? [(trayAt(2)[0] + trayAt(3)[0]) / 2, y] : null); if (boss) hitBoss([x, y], 270); } else if (boss) boss.hurt = now(); clack(.24 * k_); crack(.27 * k_); pairTone(G.run || 1, .26 * k_); setTimeout(() => buzz(G.run >= 10 ? [22, 20, 30] : G.run >= 5 ? 28 : 18), 240 * k_); } }
   if (last) { const q = fx[fx.length - 1]; if (q) camera(...(q.to || (q.hit && q.hit.length ? trayAt(q.hit[0]) : [vw / 2, vh / 2])), 1.45); if (!boss) zaraz(SLOWMS - 200, () => camera()); }
   if (ev.type === 'reshuffle' || ev.type === 'aside') felt();
   track(); save(); if (tri() && (before.side.length > 0) !== (B.side.length > 0)) layout(); refresh(); kick();
@@ -1847,19 +1852,19 @@ const tap = i => {
   if (sooty(i) && !(Engine.blockers(L, B, i) || {}).by?.some(j => j !== i)) { G.soot = G.soot.filter(x => x !== i); restId = null; felt(.2); buzz(6); save(); refresh(); return kick(); }
   const b = Engine.blockers(L, B, i); if (b && b.why === 'vine') { const f = Engine.free(L, B), n = Engine.touching(L.slots)[i].filter(j => f.includes(j)); if (n.length) b.by = n; } if (b) return nope(i, b); if (wolfOn(i)) return nope(i, { why: 'wolf', by: [i] });
   if (I.hid.has(i) && !showing(i) && maPare(i)) wzieta = { t: now(), x: at[i][0], y: at[i][1] };
-  else if (I.hid.has(i) && !showing(i)) { looks.set(i, now()); podejrzyj(i); felt(); buzz(8); S.seen.look = (S.seen.look || 0) + 1; if (S.seen.look < 5) say((EN?TJ(280,"Tap again to take it"):"Dotknij jeszcze raz, żeby ją wziąć"), 1900); refresh(); return kick(); }
-  if (slot()) return play([i, -1]);
-  if (tri()) { if (B.tray.length >= Engine.TRAY) return nope(i, { why: 'full', by: [] }); return play([i, -1]); }
+  else if (I.hid.has(i) && !showing(i)) { looks.set(i, now()); podejrzyj(i); felt(); dotyk(i); S.seen.look = (S.seen.look || 0) + 1; if (S.seen.look < 5) say((EN?TJ(280,"Tap again to take it"):"Dotknij jeszcze raz, żeby ją wziąć"), 1900); refresh(); return kick(); }
+  if (slot()) { dotyk(i); return play([i, -1]); }
+  if (tri()) { if (B.tray.length >= Engine.TRAY) return nope(i, { why: 'full', by: [] }); dotyk(i); return play([i, -1]); }
   if (sel === i) { sel = -1; refresh(); return kick(); }
   const c = sel < 0 ? 'different' : Engine.check(L, B, sel, i);
-  if (c === 'pair') return play([sel, i]);
+  if (c === 'pair') { dotyk(i); return play([sel, i]); }
   if (c === 'blocked') return nope(i, { why: 'route', by: [i] }); if (sel >= 0) cut();
-  sel = i; selT = now(); hinted = null; felt(); buzz(8); refresh(); kick();
+  sel = i; selT = now(); hinted = null; felt(); dotyk(i); refresh(); kick();
 };
 const flip = i => { // Pamięć: szybki gracz nie musi czekać, aż poprzednia para się zakryje
   if (peek.some(p => p.i === i && !p.end)) return;
   const act = peek.filter(p => !p.end); if (act.length >= 2) act.forEach(p => p.end = now());
-  peek = peek.filter(p => !p.end || now() - p.end < 180); hinted = null; peek.push({ i, t: now() }); felt(); buzz(8);
+  peek = peek.filter(p => !p.end || now() - p.end < 180); hinted = null; peek.push({ i, t: now() }); felt(); dotyk(i);
   const a = peek.filter(p => !p.end); if (a.length === 2) {
     const [p, q] = a;
     if (B.t[p.i] === B.t[q.i]) setTimeout(() => { if (B.t[p.i] >= 0 && B.t[p.i] === B.t[q.i]) { peek = peek.filter(x => x !== p && x !== q); play([p.i, q.i]); } }, isCalm() ? 0 : 260);
@@ -2233,6 +2238,8 @@ const mokra = (g, c, r, n, al) => { g.beginPath(); for (let i = 0; i <= n * 4; i
 // Duża plama, która rozlewa się po papierze
 const plamy = new Map(), plamaNa = c => { if (!plamy.has(c)) plamy.set(c, Art.farba(200, 200, g => { g.fillStyle = c; g.globalAlpha = .75; g.beginPath(); for (let i = 0; i <= 72; i++) { const a = i / 72 * 6.283, q = 72 * (1 + .1 * Math.sin(a * 3) + .07 * Math.sin(a * 7 + 1) + .05 * Math.sin(a * 11)); g.lineTo(100 + Math.cos(a) * q, 100 + Math.sin(a) * q); } g.fill(); g.globalAlpha = .6; g.lineWidth = 5; g.strokeStyle = Art.mix(c, '#1b1517', .3); g.stroke(); for (let i = 0; i < 16; i++) { const a = i * 2.4, d = 82 + i * 7 % 14, r = 1.5 + i * 5 % 6; g.beginPath(); g.arc(100 + Math.cos(a) * d, 100 + Math.sin(a) * d, r, 0, 7); g.fillStyle = c; g.fill(); } }, { ile: 40e3, rozlew: 1.4, plamy: .9 })); return plamy.get(c); };
 const SHAPE = {
+  // Iskierka pod palcem: cztery nierówne pociągnięcia pędzla z obwódką tuszu
+  iskierka: (g, c) => { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * .7854 - 1.57, q = i % 2 ? 5.5 : [21, 15, 19, 16][i / 2]; g.lineTo(24 + Math.cos(a) * q, 24 + Math.sin(a) * q); } g.closePath(); g.lineWidth = 5; g.strokeStyle = Art.mix(c, '#2a2024', .72); g.stroke(); g.fillStyle = c; g.fill(); g.globalAlpha = .6; g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(22, 21, 3, 4.5, .5, 0, 7); g.fill(); g.globalAlpha = 1; },
   // Kropla farby: nierówny brzeg i ciemniejsza obwódka, jak zaschnięta akwarela
   iskra: (g, c) => mokra(g, c, 17, 9, .85), kropla: (g, c) => { mokra(g, c, 12, 8, 1); }, platek_: (g, c) => mokra(g, c, 15, 7, .9),
   mgla: (g, c) => { for (const [x, y, r] of [[24, 24, 20], [16, 27, 12], [33, 21, 12]]) { const v = g.createRadialGradient(x, y, 1, x, y, r); v.addColorStop(0, c + '55'); v.addColorStop(.7, c + '30'); v.addColorStop(1, c + '00'); g.fillStyle = v; g.fillRect(0, 0, 48, 48); } },
@@ -2277,6 +2284,13 @@ const parts = cloud(260), SWEET = ['#dd6b96', '#edc85f', '#91d0b5', '#b08bc4', '
 const burst = (x, y, n, o = {}, to = parts) => {
   const q = lvl(); if (!q) return; const { shapes = ['odlamek', 'kleks', 'gwiazdka'], colors = SWEET, speed = 260, z = 16, life = 760, up = 60, g = 620, wait = 0, glow } = o;
   for (let i = 0; i < Math.ceil(n * q); i++) { const a = rnd(0, 6.283), v = speed * rnd(.35, 1.1); to.add({ s: bit(any(shapes), any(colors)), x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - up, g, vr: rnd(-9, 9), z: z * rnd(.7, 1.3), z1: .35, life: life * rnd(.7, 1.15), wait, glow }); }
+};
+// Dotknięcie kostki: kostka ugina się pod palcem, a spod górnych rogów pryskają dwie iskierki. Rusza od razu i na nic nie czeka.
+let ugiecie = null;
+const UGIECIE = 95, ugiety = t => 1 - .13 * Math.sin(Math.PI * clamp(t / UGIECIE)), ugnij = i => ugiecie && ugiecie.i === i && !isCalm() ? ugiety(now() - ugiecie.t) : 1;
+const dotyk = i => {
+  ugiecie = { i, t: now() }; puk(); buzz(12); if (!lvl()) return; const [x, y] = mid(i);
+  for (const s of [-1, 1]) parts.add({ s: bit('iskierka', s < 0 ? '#f0c04e' : any(SWEET)), x: x + s * W * .4, y: y - H * .4, vx: s * W * rnd(2.6, 3.4), vy: -W * rnd(2.6, 3.8), g: W * 9, vr: s * rnd(4, 7), z: W * rnd(.42, .5), z1: .45, life: rnd(300, 360) });
 };
 let stamps = [], quake = null, shots = [], waves = [];
 const zaraz = (ms, fn) => { const k = key; setTimeout(() => { if (k === key && playing) fn(); }, ms); }; // tylko jeśli to wciąż ta sama plansza
