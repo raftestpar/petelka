@@ -16,4 +16,9 @@ node sklepy/test/klik.mjs || touch wynik/BLAD
 adb shell input keyevent BACK; sleep 3; Z 5-wstecz
 adb shell am force-stop $P; adb shell am start -W -n $P/.MainActivity | tee -a wynik/czasy.txt; sleep 15; Z 6-po-restarcie
 adb shell dumpsys activity lastanr | head -30 | tee -a wynik/czasy.txt
+# Gra ma od razu mówić językiem telefonu
+for j in "de-DE de Datenschutz" "zh-TW zh-Hant 隱私權"; do
+  set -- $j; adb shell pm clear $P; adb shell cmd locale set-app-locales $P --locales $1; adb shell am start -W -n $P/.MainActivity; sleep 15
+  adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $P | tr -d '\r'); node sklepy/test/jezyk.mjs $2 $3 || touch wynik/BLAD; Z 8-$2
+done
 [ ! -e wynik/BLAD ]

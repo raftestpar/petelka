@@ -25,7 +25,7 @@ targets:
         CFBundleDisplayName: Mythjong
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        CFBundleLocalizations: [en, pl]
+        CFBundleLocalizations: [en, pl, de, es, fr, it, pt-BR, zh-Hans, zh-Hant, hi]
         LSApplicationCategoryType: public.app-category.board-games
         ITSAppUsesNonExemptEncryption: false
         UILaunchScreen: { UIColorName: noc }

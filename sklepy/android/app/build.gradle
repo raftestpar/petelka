@@ -20,7 +20,7 @@ android {
     }
   }
   buildTypes { release { signingConfig signingConfigs.release } }
-  // Język zmienia się też w grze, więc oba zawsze jadą w paczce
+  // Język zmienia się też w grze, więc wszystkie zawsze jadą w paczce
   bundle { language { enableSplit = false } }
   compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
   sourceSets.main.assets.srcDir layout.buildDirectory.dir('gra')

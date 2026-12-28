@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- WebView podaje grze tylko te języki, które aplikacja sama obsługuje -->
+<resources>
+  <string name="stary_tytul">Mythjong को अपडेट चाहिए</string>
+  <string name="stary_opis">Play Store में “Android System WebView” और “Chrome” को अपडेट करें, फिर Mythjong दोबारा खोलें।</string>
+  <string name="zamknij">बंद करें</string>
+</resources>
