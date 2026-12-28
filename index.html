@@ -2840,10 +2840,28 @@ $('home').addEventListener('click', e => {
 });
 // ---------- pełny ekran ----------
 // Na dotyk gra sama chowa paski przy pierwszym dotknięciu. Kto z tego wyjdzie, nie jest wciągany z powrotem. Na laptopie jest przycisk.
-const touch = matchMedia('(pointer: coarse)').matches; let fullTried = false;
+const touch = matchMedia('(pointer: coarse)').matches;
 const fullScreen = on => { const p = on ? !document.fullscreenElement && document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }) : document.fullscreenElement && document.exitFullscreen(); if (p && p.catch) p.catch(() => {}); };
 if (document.fullscreenEnabled) {
-  if (touch) addEventListener('click', e => { if (e.target.closest?.('dialog') || fullTried || !S.set.full || matchMedia('(display-mode: fullscreen)').matches) return; fullTried = true; fullScreen(true); }, true);
+  // Na telefonie paski Androida mają być schowane przez cały czas. System pokazuje je po wyjściu z gry, telefonie albo geście Wstecz,
+  // a schować wolno je tylko po dotknięciu, więc każde dotknięcie sprawdza, czy ekran jest pełny. Gdy telefon odmawia, nie męczymy go bez końca.
+  if (touch) {
+    let proby = 0, kiedy = -9999, wszedl = 0, sami = false; const nowo = () => { proby = 0; kiedy = -9999; };
+    const brak = () => (visualViewport?.scale || 1) > 1.01 ? 0 : screen.height - innerHeight; // ile wysokości zabierają paski
+    const caly = () => document.fullscreenElement ? brak() < 60 : matchMedia('(display-mode: fullscreen)').matches && brak() < 44;
+    addEventListener('click', e => {
+      if (!S?.set.full || e.target.closest?.('#dinst')) return;
+      setTimeout(async () => {
+        if (!S.set.full || document.querySelector('dialog[open]') || /^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName) || caly() || proby >= 3 || performance.now() - kiedy < 1200) return;
+        proby++; kiedy = performance.now(); if (document.fullscreenElement) { sami = true; await document.exitFullscreen().catch(() => {}); } fullScreen(true);
+      });
+    }, true);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) nowo(); }); addEventListener('focus', nowo); addEventListener('orientationchange', nowo);
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) { if (!sami && performance.now() - wszedl > 300) nowo(); sami = false; return; } wszedl = performance.now();
+      for (const d of document.querySelectorAll('dialog[open]')) { d.close(); d.showModal(); } // pełny ekran nie może zasłonić otwartego okna
+    });
+  }
   else for (const id of ['full', 'full2']) { $(id).hidden = false; $(id).onclick = () => fullScreen(!document.fullscreenElement); }
   document.addEventListener('fullscreenchange', () => { const t = document.fullscreenElement ? (EN?"Normal screen":"Zwykły ekran") : (EN?"Full screen":"Cały ekran"); $('full').querySelector('span').textContent = $('full2').textContent = t; });
 }
