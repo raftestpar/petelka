@@ -19,5 +19,6 @@ K $NAZWA-2-pl pl "$STAN"
 K $NAZWA-3-plansza pl "document.getElementById('tgraj').click(); 'kostki ' + document.querySelectorAll('#cells [data-i]').length"
 K $NAZWA-4-ustawienia pl "document.getElementById('tust').click(); 'prywatnosc ' + !!document.getElementById('prywatnosc')"
 K $NAZWA-5-chinski zh-Hant "document.getElementById('tust').click(); document.documentElement.lang + ' ' + document.getElementById('prywatnosc').textContent"
+K $NAZWA-6-opinia hi "document.getElementById('tust').click(); document.getElementById('opinia').click(); 'poczta ' + typeof window.Most?.otworz + ' ' + document.getElementById('opinadres').textContent"
 # Druga kopia zapisu w ustawieniach aplikacji
 sleep 5; plutil -p "$D/Library/Preferences/pl.mythjong.game.plist" | cut -c1-160 | sed 's/^/WYNIK kopia /' | tee kopia.txt; grep -q 'mythjong-1' kopia.txt
