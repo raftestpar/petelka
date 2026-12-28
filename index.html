@@ -1477,7 +1477,7 @@ const nextNew = () => { for (let q = 0; q < STOPS; q++) for (let k = 0; k < STEP
 // Superpotwory: S.sup[id] to zdobyte gwiazdki
 const superOpen = i => beaten(SUPERS[i].po), superWon = i => S.sup[SUPERS[i].id] || 0;
 // Adres do listów od graczy. Bez adresu gra nie pokazuje przycisków „Napisz, co myślisz”.
-const OPINIE = '';
+const OPINIE = 'bridgeburnersgames@gmail.com';
 const starSum = () => S.q.reduce((a, x) => a + (x || []).reduce((b, n) => b + (n || 0), 0), 0);
 // ---------- poziom, zadania, osiągnięcia ----------
 const needFor = n => 20 * n * (n - 1), levelOf = xp => { let n = 1; while (needFor(n + 1) <= xp) n++; return n; };
