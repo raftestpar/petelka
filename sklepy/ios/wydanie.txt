@@ -1,2 +1,3 @@
 Zmiana tego pliku buduje wersję na iPhone i wysyła ją do TestFlight.
 1: próba budowy bez klucza
+2: pierwsza wysyłka 1.0.0 do TestFlight
