@@ -4,3 +4,4 @@ Zmiana tego pliku buduje wersję na iPhone i wysyła ją do TestFlight.
 3: próba budowy na Xcode 27, bez wysyłki
 4: 1.0.0 z powrotem dźwięku i Xcode 27
 5: to samo, dwa Maki naraz
+6: to samo, także Mac z Intelem

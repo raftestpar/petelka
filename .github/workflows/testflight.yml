@@ -9,8 +9,8 @@ concurrency: { group: testflight, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   testflight:
-    # Mac w chmurze bywa zajęty, dlatego o wysyłkę starają się dwa. Wysyła ten, który pierwszy skończy
-    strategy: { fail-fast: false, matrix: { include: [{ mac: xcode-27, x: 27 }, { mac: macos-26, x: 26 }] } }
+    # Mac w chmurze bywa zajęty, dlatego o wysyłkę stara się kilka. Wysyła ten, który pierwszy skończy
+    strategy: { fail-fast: false, matrix: { include: [{ mac: xcode-27, x: 27 }, { mac: macos-26, x: 26 }, { mac: macos-26-intel, x: 25 }] } }
     runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
