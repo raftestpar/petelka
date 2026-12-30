@@ -45,7 +45,7 @@
   "pl": {
    "nazwa": "Mythjong: legendy i bossowie",
    "podtytul": "Mahjong, mity i potwory",
-   "slowa": "mahjong,madżong,solitaire,pasjans,kostki,pary,mity,potwory,boss,łamigłówka,logiczna,offline,meduza"
+   "slowa": "mahjong,madżong,solitaire,pasjans,kostki,pary,mity,potwory,boss,łamigłówka,logiczna,offline"
   },
   "en": {
    "nazwa": "Mythjong: Legends & Bosses",
@@ -75,22 +75,22 @@
   "pt": {
    "nazwa": "Mythjong: lendas e chefes",
    "podtytul": "Mahjong, mitos e monstros",
-   "slowa": "mahjong,paciência,peças,pares,quebra-cabeça,mitologia,monstros,chefe,medusa,drácula,kraken,offline"
+   "slowa": "mahjong,paciência,peças,pares,quebra-cabeça,mitologia,monstros,medusa,drácula,kraken,offline"
   },
   "zh": {
    "nazwa": "Mythjong：传说与首领",
    "podtytul": "麻将消除、神话与怪物",
-   "slowa": "麻将,消除,配对,益智,神话,传说,怪物,首领,美杜莎,德古拉,年兽,离线,单机,解谜,休闲"
+   "slowa": "麻将,消除,配对,益智,神话,传说,怪物,首领,美杜莎,德古拉,年兽,离线,单机"
   },
   "zh-Hant": {
    "nazwa": "Mythjong：傳說與首領",
    "podtytul": "麻將消除、神話與怪物",
-   "slowa": "麻將,消除,配對,益智,神話,傳說,怪物,首領,美杜莎,德古拉,年獸,離線,單機,解謎,休閒"
+   "slowa": "麻將,消除,配對,益智,神話,傳說,怪物,首領,美杜莎,德古拉,年獸,離線,單機"
   },
   "hi": {
    "nazwa": "Mythjong: किंवदंतियाँ और बॉस",
    "podtytul": "माहजोंग, मिथक और राक्षस",
-   "slowa": "माहजोंग,टाइल,जोड़ी,पहेली,मिथक,राक्षस,बॉस,मेडुसा,ड्रैकुला,ऑफ़लाइन,mahjong,puzzle"
+   "slowa": "माहजोंग,टाइल,पहेली,मिथक,mahjong,tile,puzzle,offline"
   }
  },
  "opis": {
