@@ -1,5 +1,5 @@
 # Buduje podpisaną wersję na iPhone'a i iPada i wysyła ją do TestFlight. Nie wysyła gry do sprawdzenia przez Apple.
-# Start: zmiana w pliku sklepy/ios/wydanie.txt. Klucz App Store Connect jest tylko w sekretach repozytorium.
+# Start: nowa linia w pliku sklepy/ios/wydanie.txt. Linia ze słowem „próba” tylko buduje i niczego nie wysyła. Klucz App Store Connect jest tylko w sekretach repozytorium.
 name: TestFlight
 on:
   push:
@@ -9,7 +9,7 @@ concurrency: { group: testflight, cancel-in-progress: false }
 permissions: { contents: read }
 jobs:
   testflight:
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 60
     env:
       NUMER: ${{ github.run_number }}.${{ github.run_attempt }}
@@ -17,7 +17,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - run: xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
+      - run: if tail -n 1 sklepy/ios/wydanie.txt | grep -q próba; then echo "PROBA=tak" >> "$GITHUB_ENV"; fi
+      - run: xcode-select -p && ls -d /Applications/Xcode* && xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
       # Bez podpisu, bo podpis przy archiwizacji wymaga iPhone'a zapisanego na koncie. Podpis dochodzi przy eksporcie
       - name: Archiwum
         run: |
@@ -29,7 +30,7 @@ jobs:
       - if: env.JEST_KLUCZ != 'true'
         run: echo "::warning::Brakuje sekretów ASC_ISSUER_ID, ASC_KEY_ID lub ASC_KEY_P8. Archiwum działa, ale nic nie wysłano."
       - name: Podpis i wysyłka
-        if: env.JEST_KLUCZ == 'true'
+        if: env.JEST_KLUCZ == 'true' && env.PROBA != 'tak'
         env:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
