@@ -11,14 +11,14 @@ permissions: { contents: read }
 jobs:
   ios:
     name: ${{ matrix.nazwa }}
-    runs-on: xcode-27
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { nazwa: iphone, model: iPhone Pro Max }
-          - { nazwa: ipad, model: iPad Air 11 }
+          - { nazwa: iphone, model: iPhone Pro Max, mac: xcode-27 }
+          - { nazwa: ipad, model: iPad Air 11, mac: macos-26 }
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
