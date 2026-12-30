@@ -1,0 +1,21 @@
+# Pokazuje, co Apple robi z wysłanymi wersjami. Niczego nie wysyła i nie zmienia. Start: zmiana w sklepy/ios/stan.txt
+name: Stan TestFlight
+on:
+  push:
+    branches: [claude/project-thread-wqoco9]
+    paths: [sklepy/ios/stan.txt]
+permissions: { contents: read }
+jobs:
+  stan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install 'pyjwt[crypto]==2.10.1'
+          "$RUNNER_TEMP/v/bin/python" sklepy/ios/appstore.py stan

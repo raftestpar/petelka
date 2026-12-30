@@ -66,4 +66,17 @@ def czekaj():
     print('::warning::Plik wysłany, ale Apple jeszcze go przetwarza.')
 
 
-{'przygotuj': przygotuj, 'czekaj': czekaj}[sys.argv[1]]()
+def stan():
+    gra = pytaj('apps', **{'filter[bundleId]': GRA})[0]['id']
+    for w in pytaj('builds', **{'filter[app]': gra, 'limit': 5}):
+        a = w['attributes']
+        print('WERSJA', a['version'], a['processingState'], a['uploadedDate'], 'ważna do', a['expirationDate'])
+    try:
+        for w in pytaj(f'apps/{gra}/buildUploads', limit=5):
+            a = w['attributes']
+            print('WYSYŁKA', a.get('cfBundleVersion'), json.dumps(a.get('state'), ensure_ascii=False))
+    except urllib.error.HTTPError as e:
+        print('Lista wysyłek niedostępna:', e.code)
+
+
+{'przygotuj': przygotuj, 'czekaj': czekaj, 'stan': stan}[sys.argv[1]]()

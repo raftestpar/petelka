@@ -2,7 +2,7 @@ name: Wersja do App Store
 on:
   push:
     branches: ['claude/**']
-    paths: ['sklepy/ios/**', 'sklepy/gra/**', 'sklepy/most.js', 'sklepy/test/ios.sh', '.github/workflows/ios.yml']
+    paths: ['sklepy/ios/**', '!sklepy/ios/*.txt', '!sklepy/ios/appstore.py', 'sklepy/gra/**', 'sklepy/most.js', 'sklepy/test/ios.sh', '.github/workflows/ios.yml']
   workflow_dispatch:
 concurrency:
   group: ios-${{ github.ref }}
