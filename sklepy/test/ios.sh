@@ -20,5 +20,11 @@ K $NAZWA-3-plansza pl "document.getElementById('tgraj').click(); 'kostki ' + doc
 K $NAZWA-4-ustawienia pl "document.getElementById('tust').click(); 'prywatnosc ' + !!document.getElementById('prywatnosc')"
 K $NAZWA-5-chinski zh-Hant "document.getElementById('tust').click(); document.documentElement.lang + ' ' + document.getElementById('prywatnosc').textContent"
 K $NAZWA-6-opinia hi "document.getElementById('tust').click(); document.getElementById('opinia').click(); 'poczta ' + typeof window.Most?.otworz + ' ' + document.getElementById('opinadres').textContent"
+# Dźwięk: gra po pierwszym stuknięciu i wraca po wyjściu z gry. Symulator nie ma przełącznika wyciszenia
+rm -f "$D"/Documents/test.*
+SIMCTL_CHILD_TEST_JS="new Promise(ok => { const w = ms => new Promise(r => setTimeout(r, ms)), l = []; document.getElementById('tgraj').click(); document.addEventListener('visibilitychange', async () => { l.push((document.hidden ? 'ukryta ' : 'widoczna ') + Most.dzwiek()); if (!document.hidden) { await w(3000); l.push('po powrocie ' + Most.dzwiek()); await w(2000); l.push('na koniec ' + Most.dzwiek()); ok(l.join(' | ')); } }); w(3000).then(() => l.push('start ' + Most.dzwiek())); w(60000).then(() => ok('bez powrotu ' + l.join(' | '))); })" xcrun simctl launch --terminate-running-process $U pl.mythjong.game -AppleLanguages "(pl)"
+sleep 20; xcrun simctl launch $U com.apple.Preferences; sleep 8; xcrun simctl launch $U pl.mythjong.game
+for i in $(seq 40); do [ -s "$D/Documents/test.txt" ] && break; sleep 2; done
+echo "WYNIK $NAZWA-7-dzwiek: $(cat "$D/Documents/test.txt")"; grep -q 'na koniec running' "$D/Documents/test.txt"
 # Druga kopia zapisu w ustawieniach aplikacji
 sleep 5; plutil -p "$D/Library/Preferences/pl.mythjong.game.plist" | cut -c1-160 | sed 's/^/WYNIK kopia /' | tee kopia.txt; grep -q 'mythjong-1' kopia.txt

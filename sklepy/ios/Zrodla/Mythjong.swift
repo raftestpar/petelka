@@ -105,8 +105,14 @@ final class Gra: UIViewController, WKURLSchemeHandler, WKScriptMessageHandler, W
     guard let js = ProcessInfo.processInfo.environment["TEST_JS"] else { return }
     let katalog = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     DispatchQueue.main.asyncAfter(deadline: .now() + 5) {
-      w.evaluateJavaScript(js) { o, e in
-        try? "\(o ?? "brak"), błąd: \(e.map { "\($0)" } ?? "nie")".write(to: katalog.appendingPathComponent("test.txt"), atomically: true, encoding: .utf8)
+      // Polecenie może też zwrócić obietnicę, wtedy test czeka na jej wynik
+      w.callAsyncJavaScript("return await (0, eval)(js)", arguments: ["js": js], in: nil, in: .page) { r in
+        let wynik: String
+        switch r {
+        case .success(let o): wynik = "\(o ?? "brak"), błąd: nie"
+        case .failure(let e): wynik = "brak, błąd: \(e)"
+        }
+        try? wynik.write(to: katalog.appendingPathComponent("test.txt"), atomically: true, encoding: .utf8)
         DispatchQueue.main.asyncAfter(deadline: .now() + 4) {
           w.takeSnapshot(with: nil) { i, _ in try? i?.pngData()?.write(to: katalog.appendingPathComponent("test.png")) }
         }

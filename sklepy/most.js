@@ -9,6 +9,15 @@
   daj('share', async ({ text = '', url = '' }) => { Most.udostepnij(link([text, url].filter(Boolean).join('\n'))); });
   daj('clipboard', { writeText: async t => { Most.kopiuj(link(t)); } });
   if (Most.drgaj) daj('vibrate', p => { Most.drgaj([].concat(p)[0] || 0); return true; });
+  // iPhone zatrzymuje dźwięk po wyjściu z gry, telefonie albo budziku i sam go nie wznawia. Gra zna tylko stan „suspended”, a iPhone ma też „interrupted”
+  if (Most.drgaj && window.AudioContext) {
+    const zrodla = [], wznow = () => { if (!document.hidden) for (const z of zrodla) if (z.state !== 'running' && z.state !== 'closed') z.resume().catch(() => {}); };
+    window.AudioContext = class extends AudioContext { constructor(...a) { super(...a); zrodla.push(this); } };
+    for (const n of ['touchend', 'click']) addEventListener(n, wznow, { capture: true, passive: true });
+    for (const n of ['pageshow', 'focus']) addEventListener(n, wznow);
+    document.addEventListener('visibilitychange', wznow);
+    Most.dzwiek = () => zrodla.map(z => z.state + ' ' + z.currentTime.toFixed(1)).join();
+  }
   // Wysokie okna, na przykład ustawienia, nie wchodzą pod aparat ani pod pasek na dole
   const styl = document.createElement('style');
   styl.textContent = 'dialog{max-height:calc(100dvh - 2 * max(8px, env(safe-area-inset-top), env(safe-area-inset-bottom)))}';
