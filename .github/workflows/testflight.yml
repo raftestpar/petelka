@@ -10,7 +10,7 @@ permissions: { contents: read }
 jobs:
   testflight:
     runs-on: xcode-27
-    timeout-minutes: 60
+    timeout-minutes: 90
     env:
       NUMER: ${{ github.run_number }}.${{ github.run_attempt }}
       JEST_KLUCZ: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
@@ -19,6 +19,12 @@ jobs:
         with: { persist-credentials: false }
       - run: if tail -n 1 sklepy/ios/wydanie.txt | grep -q próba; then echo "PROBA=tak" >> "$GITHUB_ENV"; fi
       - run: xcode-select -p && ls -d /Applications/Xcode* && xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
+      # Wersja, która nie uruchamia się w symulatorze albo nie gra, nie idzie dalej
+      - name: Test w symulatorze
+        timeout-minutes: 25
+        run: |
+          xcodebuild -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Debug -sdk iphonesimulator -derivedDataPath sklepy/ios/build -quiet build
+          bash sklepy/test/ios.sh "iPhone Pro Max" iphone
       # Bez podpisu, bo podpis przy archiwizacji wymaga iPhone'a zapisanego na koncie. Podpis dochodzi przy eksporcie
       - name: Archiwum
         run: |
@@ -42,5 +48,7 @@ jobs:
             -exportOptionsPlist "$RUNNER_TEMP/eksport.plist" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/klucz.p8" \
             -authenticationKeyID "$(cat "$RUNNER_TEMP/id.txt")" -authenticationKeyIssuerID "$(cat "$RUNNER_TEMP/wydawca.txt")"
           "$RUNNER_TEMP/v/bin/python" sklepy/ios/appstore.py czekaj
+      - if: always()
+        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && (cat wynik/*.txt || true)
       - if: always()
         run: rm -f "$RUNNER_TEMP"/klucz.p8 "$RUNNER_TEMP"/id.txt "$RUNNER_TEMP"/wydawca.txt "$RUNNER_TEMP"/eksport.plist

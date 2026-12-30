@@ -2,3 +2,4 @@ Zmiana tego pliku buduje wersję na iPhone i wysyła ją do TestFlight.
 1: próba budowy bez klucza
 2: pierwsza wysyłka 1.0.0 do TestFlight
 3: próba budowy na Xcode 27, bez wysyłki
+4: 1.0.0 z powrotem dźwięku i Xcode 27
