@@ -54,6 +54,6 @@ jobs:
             -authenticationKeyID "$(cat "$RUNNER_TEMP/id.txt")" -authenticationKeyIssuerID "$(cat "$RUNNER_TEMP/wydawca.txt")"
           "$RUNNER_TEMP/v/bin/python" sklepy/ios/appstore.py czekaj
       - if: always()
-        run: python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && (cat wynik/*.txt || true)
+        run: if [ ! -d wynik ]; then exit 0; fi; python3 -m venv /tmp/v && /tmp/v/bin/pip -q install pillow && /tmp/v/bin/python sklepy/test/podglad.py && (cat wynik/*.txt || true)
       - if: always()
         run: rm -f "$RUNNER_TEMP"/klucz.p8 "$RUNNER_TEMP"/id.txt "$RUNNER_TEMP"/wydawca.txt "$RUNNER_TEMP"/eksport.plist
