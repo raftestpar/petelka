@@ -5,14 +5,16 @@ on:
   push:
     branches: [claude/project-thread-wqoco9]
     paths: [sklepy/ios/wydanie.txt]
-concurrency: { group: testflight, cancel-in-progress: false }
+concurrency: { group: testflight, cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   testflight:
-    runs-on: xcode-27
+    # Mac w chmurze bywa zajęty, dlatego o wysyłkę starają się dwa. Wysyła ten, który pierwszy skończy
+    strategy: { fail-fast: false, matrix: { include: [{ mac: xcode-27, x: 27 }, { mac: macos-26, x: 26 }] } }
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 90
     env:
-      NUMER: ${{ github.run_number }}.${{ github.run_attempt }}
+      NUMER: ${{ github.run_number }}.${{ github.run_attempt }}.${{ matrix.x }}
       JEST_KLUCZ: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
     steps:
       - uses: actions/checkout@v4
@@ -44,6 +46,7 @@ jobs:
         run: |
           python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install 'pyjwt[crypto]==2.10.1'
           "$RUNNER_TEMP/v/bin/python" sklepy/ios/appstore.py przygotuj
+          if [ -f "$RUNNER_TEMP/juz" ]; then echo "Drugi Mac już wysłał tę wersję."; exit 0; fi
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Mythjong.xcarchive" -exportPath "$RUNNER_TEMP/eksport" \
             -exportOptionsPlist "$RUNNER_TEMP/eksport.plist" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/klucz.p8" \
             -authenticationKeyID "$(cat "$RUNNER_TEMP/id.txt")" -authenticationKeyIssuerID "$(cat "$RUNNER_TEMP/wydawca.txt")"

@@ -42,6 +42,13 @@ def przygotuj():
         blad(f'Na koncie Apple nie ma identyfikatora {GRA}.')
     if not aplikacje:
         blad(f'W App Store Connect nie ma jeszcze karty gry {GRA}.')
+    # Drugi Mac z tego samego uruchomienia mógł już wysłać grę
+    try:
+        numery = [w['attributes'].get('cfBundleVersion') or '' for w in pytaj(f"apps/{aplikacje[0]['id']}/buildUploads", limit=20)]
+    except urllib.error.HTTPError:
+        numery = []
+    if any(n.split('.')[0] == os.environ['NUMER'].split('.')[0] for n in numery):
+        open(f'{T}/juz', 'w').close()
     zespol = b[0]['attributes']['seedId']
     print(f'::add-mask::{zespol}')
     for n, t in (('klucz.p8', P8), ('id.txt', ID), ('wydawca.txt', WYDAWCA)):
