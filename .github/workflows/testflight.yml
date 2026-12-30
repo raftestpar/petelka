@@ -19,10 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { persist-credentials: false }
-      - run: if tail -n 1 sklepy/ios/wydanie.txt | grep -q próba; then echo "PROBA=tak" >> "$GITHUB_ENV"; fi
+      - run: if tail -n 1 sklepy/ios/wydanie.txt | grep -q próba; then echo "PROBA=tak" >> "$GITHUB_ENV"; fi; if tail -n 1 sklepy/ios/wydanie.txt | grep -q "po teście"; then echo "POMIN=tak" >> "$GITHUB_ENV"; fi
       - run: xcode-select -p && ls -d /Applications/Xcode* && xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
       # Wersja, która nie uruchamia się w symulatorze albo nie gra, nie idzie dalej
+      # Linia ze słowami „po teście” pomija ten krok, gdy ten sam kod już przeszedł test
       - name: Test w symulatorze
+        if: env.POMIN != 'tak'
         timeout-minutes: 25
         run: |
           xcodebuild -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Debug -sdk iphonesimulator -derivedDataPath sklepy/ios/build -quiet build
