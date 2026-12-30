@@ -18,7 +18,7 @@ jobs:
       matrix:
         include:
           - { nazwa: iphone, model: iPhone Pro Max, mac: xcode-27 }
-          - { nazwa: ipad, model: iPad Air 11, mac: macos-26 }
+          - { nazwa: ipad, model: iPad Air 11, mac: xcode-27 }
     steps:
       - uses: actions/checkout@v4
       - run: xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
