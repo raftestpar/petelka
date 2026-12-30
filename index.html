@@ -1539,27 +1539,33 @@ const clack = (at = 0) => {
   for (const [f, d, v] of [[1150, 0, .16], [760, .012, .13]]) { const t = ac.currentTime + at + d, o = ac.createOscillator(), q = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * .55, t + .06); q.gain.setValueAtTime(0, t); q.gain.linearRampToValueAtTime(v, t + .002); q.gain.exponentialRampToValueAtTime(.0004, t + .08); o.connect(q).connect(ac.destination); o.start(t); o.stop(t + .1); }
 };
 const buzz = p => { if (S.set.vib) try { navigator.vibrate && navigator.vibrate(p); } catch {} };
-// Muzyka: pozytywka w całej grze i jej szybsza wersja przy walce z bossem. Nagrania powstają w muzyka/pozytywka.py.
-// Adresy wstawia build.js: w wersji na stronę to osobne pliki, w jednym pliku nagrania są w środku. PETLE to długość pętli w sekundach, z przodu każde nagranie ma zapas.
-const MUZYKA = {muzyka: 'muzyka.mp3', boss: 'boss.mp3'}, PETLE = { muzyka: 192 * 60 / 104, boss: 144 * 60 / 152 }, ZAPAS = .25, GLOS = .3;
-const nagrania = {}, miejsca = { muzyka: 0, boss: 0 };
-let gra = null; // co teraz gra: { co, src, gain, od, start }
-const nagranie = async co => {
-  const u = MUZYKA[co], b = u.startsWith('data:') ? Uint8Array.from(atob(u.slice(u.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer : await (await fetch(u)).arrayBuffer();
+// Muzyka: krótkie utwory w losowej kolejności, a między nimi cisza, żeby nic się nie zapętlało. Boss ma swoje dwa. Nagrania powstają w muzyka/utwory.py.
+// Adresy wstawia build.js: w wersji na stronę to osobne pliki, w jednym pliku nagrania są w środku. GLOS to głośność, CISZA to przerwa w sekundach: od i do.
+const MUZYKA = {u1: 'u1.mp3', u2: 'u2.mp3', u3: 'u3.mp3', u4: 'u4.mp3', u5: 'u5.mp3', u6: 'u6.mp3', b1: 'b1.mp3', b2: 'b2.mp3'}, ZESTAW = { muzyka: ['u1', 'u2', 'u3', 'u4', 'u5', 'u6'], boss: ['b1', 'b2'] }, GLOS = { muzyka: .13, boss: .16 }, CISZA = { muzyka: [8, 20], boss: [.4, 1.2] };
+const nagrania = {}, kolejka = { muzyka: [], boss: [] }, miejsca = {}; // miejsca: przerwany utwór i sekunda, od której wróci
+let gra = null, przerwa = 0, bylo = ''; // co teraz gra: { co, ut, src, gain, od, start }, do kiedy cisza i co grało ostatnio
+const nagranie = async ut => {
+  const u = MUZYKA[ut], b = u.startsWith('data:') ? Uint8Array.from(atob(u.slice(u.indexOf(',') + 1)), c => c.charCodeAt(0)).buffer : await (await fetch(u)).arrayBuffer();
   return new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 32000).decodeAudioData(b); // 32 kHz wystarczy, a zajmuje mniej pamięci
 };
-const ucisz = (czas = .6) => {
-  if (!gra) return; const { co, src, gain, od, start } = gra, t = ac.currentTime; miejsca[co] = co === 'boss' ? 0 : (od + t - start) % PETLE[co]; gra = null;
+// Każdy utwór z zestawu zagra raz, zanim któryś się powtórzy, i nigdy dwa razy z rzędu
+const nastepny = co => { const q = kolejka[co]; if (!q.length) { const a = [...ZESTAW[co]]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } if (a[0] === bylo) a.push(a.shift()); if (!bylo && co === 'muzyka') a.sort((x, y) => (y === 'u1') - (x === 'u1')); q.push(...a); } return q[0]; };
+const ucisz = (czas = .8) => {
+  if (!gra) return; const { co, ut, src, gain, od, start } = gra, t = ac.currentTime; miejsca[co] = co === 'boss' ? null : { ut, od: od + t - start }; gra = null;
   gain.gain.cancelScheduledValues(t); gain.gain.setValueAtTime(gain.gain.value, t); gain.gain.linearRampToValueAtTime(0, t + czas); src.stop(t + czas + .05);
 };
 const music = () => {
   if (!ac) return; const co = !S.set.music || document.hidden ? null : playing && boss && !boss.dead ? 'boss' : 'muzyka';
   if (gra && gra.co === co) return; if (!co) return ucisz(.2);
-  const b = nagrania[co];
-  if (!b) { nagrania[co] = nagranie(co).then(x => { nagrania[co] = x; music(); }, () => { setTimeout(() => { delete nagrania[co]; }, 15000); }); return; }
-  if (b.then) return;
-  ucisz(); const src = ac.createBufferSource(), gain = ac.createGain(), t = ac.currentTime, od = miejsca[co];
-  src.buffer = b; src.loop = true; src.loopStart = ZAPAS; src.loopEnd = ZAPAS + PETLE[co]; gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(GLOS, t + (co === 'boss' ? .4 : 1.2)); src.connect(gain).connect(ac.destination); src.start(t, ZAPAS + od); gra = { co, src, gain, od, start: t };
+  const wraca = miejsca[co], ut = wraca ? wraca.ut : nastepny(co), b = nagrania[ut];
+  if (!b) { // w pamięci zostaje to, co gra, co ma wrócić i co będzie następne
+    for (const k in nagrania) if (!nagrania[k].then && k !== (gra && gra.ut) && k !== (miejsca.muzyka && miejsca.muzyka.ut)) delete nagrania[k];
+    nagrania[ut] = nagranie(ut).then(x => { nagrania[ut] = x; music(); }, () => { setTimeout(() => { delete nagrania[ut]; }, 15000); }); return;
+  }
+  if (b.then) return; if (!gra && !wraca && co === 'muzyka' && ac.currentTime < przerwa) return; if (!gra && co === 'boss' && bylo[0] === 'b' && ac.currentTime < przerwa) return;
+  ucisz(); const src = ac.createBufferSource(), gain = ac.createGain(), t = ac.currentTime, od = wraca ? wraca.od : 0; if (!wraca) kolejka[co].shift(); miejsca[co] = null; bylo = ut;
+  src.buffer = b; gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(GLOS[co], t + (wraca ? 2.5 : .3)); src.connect(gain).connect(ac.destination); src.start(t, od); gra = { co, ut, src, gain, od, start: t };
+  src.onended = () => { if (!gra || gra.src !== src) return; gra = null; const [a, z] = CISZA[co]; przerwa = ac.currentTime + a + Math.random() * (z - a); };
 };
 setInterval(() => { if (ac && ac.state === 'running') music(); }, 400);
 
