@@ -28,6 +28,11 @@ targets:
         CFBundleLocalizations: [en, pl, de, es, fr, it, pt-BR, zh-Hans, zh-Hant, hi]
         LSApplicationCategoryType: public.app-category.board-games
         ITSAppUsesNonExemptEncryption: false
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+          UISceneConfigurations:
+            UIWindowSceneSessionRoleApplication:
+              - { UISceneConfigurationName: Gra, UISceneDelegateClassName: $(PRODUCT_MODULE_NAME).Okno }
         UILaunchScreen: { UIColorName: noc }
         UIStatusBarHidden: true
         UIViewControllerBasedStatusBarAppearance: true

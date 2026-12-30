@@ -11,13 +11,13 @@ permissions: { contents: read }
 jobs:
   ios:
     name: ${{ matrix.nazwa }}
-    runs-on: macos-latest
+    runs-on: xcode-27
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { nazwa: iphone, model: iPhone 17 Pro Max }
+          - { nazwa: iphone, model: iPhone Pro Max }
           - { nazwa: ipad, model: iPad Air 11 }
     steps:
       - uses: actions/checkout@v4

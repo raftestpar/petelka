@@ -4,15 +4,22 @@ import WebKit
 
 @main
 final class Aplikacja: UIResponder, UIApplicationDelegate {
-  var window: UIWindow?
-
   func application(_ app: UIApplication, didFinishLaunchingWithOptions o: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
     // Gra nie przerywa muzyki gracza i słucha przełącznika wyciszenia
     try? AVAudioSession.sharedInstance().setCategory(.ambient)
-    window = UIWindow(frame: UIScreen.main.bounds)
+    return true
+  }
+}
+
+/// Okno gry. Aplikacja zbudowana na iOS 27 SDK bez sceny się nie uruchamia. Klasę wskazuje Info.plist.
+final class Okno: UIResponder, UIWindowSceneDelegate {
+  var window: UIWindow?
+
+  func scene(_ scene: UIScene, willConnectTo s: UISceneSession, options o: UIScene.ConnectionOptions) {
+    guard let scena = scene as? UIWindowScene else { return }
+    window = UIWindow(windowScene: scena)
     window?.rootViewController = Gra()
     window?.makeKeyAndVisible()
-    return true
   }
 }
 

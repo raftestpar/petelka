@@ -1,9 +1,9 @@
-# Uruchamia grę w symulatorze iPhone'a albo iPada i zapisuje obraz z samej gry: ios.sh "iPhone 17 Pro Max" iphone
+# Uruchamia grę w symulatorze iPhone'a albo iPada i zapisuje obraz z samej gry: ios.sh "iPhone Pro Max" iphone
 PS4="+ \t "; set -ex
 NAZWA=$2; mkdir -p wynik; U=$(xcrun simctl list devices available -j | python3 -c "
 import json,sys
-d=[x for k,v in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in k for x in v if x['name'].startswith(sys.argv[1])]
-print(d[-1]['udid'])" "$1")
+d=[x for k,v in sorted(json.load(sys.stdin)['devices'].items()) if 'iOS' in k for x in v if all(s in x['name'] for s in sys.argv[1].split())]
+print('SYMULATOR', d[-1]['name'], file=sys.stderr); print(d[-1]['udid'])" "$1")
 xcrun simctl boot $U; xcrun simctl bootstatus $U -b > /dev/null
 xcrun simctl install $U sklepy/ios/build/Build/Products/Debug-iphonesimulator/Mythjong.app
 D=$(xcrun simctl get_app_container $U pl.mythjong.game data)
