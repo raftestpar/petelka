@@ -1,0 +1,2 @@
+Zmiana tego pliku buduje wersję na iPhone i wysyła ją do TestFlight.
+1: próba budowy bez klucza

@@ -1,0 +1,45 @@
+# Buduje podpisaną wersję na iPhone'a i iPada i wysyła ją do TestFlight. Nie wysyła gry do sprawdzenia przez Apple.
+# Start: zmiana w pliku sklepy/ios/wydanie.txt. Klucz App Store Connect jest tylko w sekretach repozytorium.
+name: TestFlight
+on:
+  push:
+    branches: [claude/project-thread-wqoco9]
+    paths: [sklepy/ios/wydanie.txt]
+concurrency: { group: testflight, cancel-in-progress: false }
+permissions: { contents: read }
+jobs:
+  testflight:
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      NUMER: ${{ github.run_number }}.${{ github.run_attempt }}
+      JEST_KLUCZ: ${{ secrets.ASC_KEY_P8 != '' && secrets.ASC_KEY_ID != '' && secrets.ASC_ISSUER_ID != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: xcodebuild -version && (which xcodegen || brew install xcodegen) && cd sklepy/ios && xcodegen generate
+      # Bez podpisu, bo podpis przy archiwizacji wymaga iPhone'a zapisanego na koncie. Podpis dochodzi przy eksporcie
+      - name: Archiwum
+        run: |
+          xcodebuild archive -project sklepy/ios/Mythjong.xcodeproj -scheme Mythjong -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/Mythjong.xcarchive" -quiet CODE_SIGNING_ALLOWED=NO CURRENT_PROJECT_VERSION="$NUMER"
+          A="$RUNNER_TEMP/Mythjong.xcarchive/Products/Applications/Mythjong.app"
+          for k in CFBundleIdentifier CFBundleShortVersionString CFBundleVersion DTSDKName MinimumOSVersion; do echo "ARCHIWUM $k $(plutil -extract $k raw "$A/Info.plist")"; done
+          cmp sklepy/gra/index.html "$A/index.html"; ls "$A"
+      - if: env.JEST_KLUCZ != 'true'
+        run: echo "::warning::Brakuje sekretów ASC_ISSUER_ID, ASC_KEY_ID lub ASC_KEY_P8. Archiwum działa, ale nic nie wysłano."
+      - name: Podpis i wysyłka
+        if: env.JEST_KLUCZ == 'true'
+        env:
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/v" && "$RUNNER_TEMP/v/bin/pip" -q install 'pyjwt[crypto]==2.10.1'
+          "$RUNNER_TEMP/v/bin/python" sklepy/ios/appstore.py przygotuj
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Mythjong.xcarchive" -exportPath "$RUNNER_TEMP/eksport" \
+            -exportOptionsPlist "$RUNNER_TEMP/eksport.plist" -allowProvisioningUpdates -authenticationKeyPath "$RUNNER_TEMP/klucz.p8" \
+            -authenticationKeyID "$(cat "$RUNNER_TEMP/id.txt")" -authenticationKeyIssuerID "$(cat "$RUNNER_TEMP/wydawca.txt")"
+          "$RUNNER_TEMP/v/bin/python" sklepy/ios/appstore.py czekaj
+      - if: always()
+        run: rm -f "$RUNNER_TEMP"/klucz.p8 "$RUNNER_TEMP"/id.txt "$RUNNER_TEMP"/wydawca.txt "$RUNNER_TEMP"/eksport.plist
